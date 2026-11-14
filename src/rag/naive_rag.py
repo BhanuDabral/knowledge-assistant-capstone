@@ -214,9 +214,20 @@ class RagIndex:
     def __len__(self) -> int:
         return len(self.chunks)
 
-    def search(self, query_vec: np.ndarray, k: int = 3) -> list[dict]:
-        """Linear scan (W6). QdrantIndex (W7, src/rag/qdrant_store.py) offers the same method."""
-        return top_k(query_vec, self, k)
+    def search(self, query_vec: np.ndarray, k: int = 3, filters: dict | None = None) -> list[dict]:
+        """Linear scan (W6). QdrantIndex (W7, src/rag/qdrant_store.py) offers the same method.
+
+        filters (W8): the same payload conditions QdrantIndex.search takes, applied in Python.
+        """
+        if not filters:
+            return top_k(query_vec, self, k)
+        from src.rag.qdrant_store import matches
+        keep = [i for i, c in enumerate(self.chunks) if matches(c, filters)]
+        if not keep:
+            return []
+        scores = self.vectors[keep] @ query_vec
+        best = np.argsort(scores)[::-1][:k]
+        return [{**self.chunks[keep[i]], "score": round(float(scores[i]), 4)} for i in best]
 
 
 async def build_index(corpus_dir: str | Path, settings: Settings, size: int = 500, overlap: int = 50,

@@ -9,7 +9,9 @@ from src.rag import naive_rag as rag
 from src.rag import qdrant_store as qs
 
 # In-memory Qdrant always searches exactly, so it warns that hnsw_ef has no effect: expected here.
-pytestmark = pytest.mark.filterwarnings("ignore:Local mode performs exact:UserWarning")
+pytestmark = [pytest.mark.filterwarnings("ignore:Local mode performs exact:UserWarning"),
+              # W8: in-memory Qdrant ignores payload indexes (Qdrant Cloud requires them for filters)
+              pytest.mark.filterwarnings("ignore:Payload indexes have no effect:UserWarning")]
 
 
 @pytest.fixture

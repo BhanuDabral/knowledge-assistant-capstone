@@ -31,7 +31,41 @@ UPSERT_BATCH = 256
 # ~106 ms median (the network dominates). Override with PIPELINE_QDRANT_HNSW_EF; 0 = exact search.
 DEFAULT_HNSW_EF = 256
 # Build settings copied into every point's payload, so a collection describes itself.
-META_KEYS = ("embedder", "chunker", "chunk_size", "chunk_overlap")
+META_KEYS = ("embedder", "chunker", "chunk_size", "chunk_overlap", "scrubber", "parser")
+# W8: payload fields that filters may use. Qdrant Cloud refuses a filter on a field without a
+# payload index ("Index required but not found", met in W8 Track A Day 2), so upsert_index
+# creates these for whichever fields the chunks carry (a W7-shaped index has only `source`).
+PAYLOAD_INDEXES = {"source": "keyword", "publisher": "keyword", "doc_type": "keyword",
+                   "language": "keyword", "year": "integer", "has_pii": "bool"}
+HIT_KEYS = ("chunk_id", "source", "page_start", "page_end", "text")
+EXTRA_HIT_KEYS = ("section_path", "publisher", "year")      # W8 collections only
+
+
+def build_filter(filters: dict | None):
+    """{"publisher": "MAS", "year": {"gte": 2024}} → a Qdrant Filter (all conditions must hold)."""
+    if not filters:
+        return None
+    from qdrant_client.models import FieldCondition, Filter, MatchValue, Range
+    must = []
+    for key, value in filters.items():
+        if isinstance(value, dict):
+            must.append(FieldCondition(key=key, range=Range(**value)))
+        else:
+            must.append(FieldCondition(key=key, match=MatchValue(value=value)))
+    return Filter(must=must)
+
+
+def matches(chunk: dict, filters: dict | None) -> bool:
+    """The same filter semantics in Python, for the NumPy backend (RagIndex.search)."""
+    for key, value in (filters or {}).items():
+        have = chunk.get(key)
+        if isinstance(value, dict):
+            if have is None or any(not {"gt": have > v, "gte": have >= v, "lt": have < v, "lte": have <= v}[op]
+                                   for op, v in value.items()):
+                return False
+        elif have != value:
+            return False
+    return True
 
 
 def search_params():
@@ -64,11 +98,16 @@ class QdrantIndex:
     def __len__(self) -> int:
         return self.client.count(self.collection, exact=True).count
 
-    def search(self, query_vec: np.ndarray, k: int = 3) -> list[dict]:
-        """Qdrant's HNSW search; cosine scores, same hit shape as RagIndex.search."""
+    def search(self, query_vec: np.ndarray, k: int = 3, filters: dict | None = None) -> list[dict]:
+        """Qdrant's HNSW search; cosine scores, same hit shape as RagIndex.search.
+
+        filters (W8): optional payload conditions, e.g. {"publisher": "MAS", "year": {"gte": 2024}}.
+        """
         points = self.client.query_points(collection_name=self.collection, query=query_vec.tolist(),
-                                          limit=k, with_payload=True, search_params=search_params()).points
-        return [{**{key: p.payload[key] for key in ("chunk_id", "source", "page_start", "page_end", "text")},
+                                          limit=k, with_payload=True, search_params=search_params(),
+                                          query_filter=build_filter(filters)).points
+        return [{**{key: p.payload[key] for key in HIT_KEYS},
+                 **{key: p.payload[key] for key in EXTRA_HIT_KEYS if key in p.payload},
                  "score": round(float(p.score), 4)} for p in points]
 
     @classmethod
@@ -101,13 +140,25 @@ def upsert_index(index, collection: str, client=None, recreate: bool = False) ->
     existing = client.get_collection(collection).config.params.vectors.size
     if existing != dim:
         raise ValueError(f"collection {collection!r} has dim {existing}, index has {dim}: use recreate=True")
-    build = {k: index.meta.get(k) for k in META_KEYS}
+    build = {k: index.meta[k] for k in META_KEYS if k in index.meta}
+    ensure_payload_indexes(client, collection, index.chunks[0] if index.chunks else {})
     for start in range(0, len(index.chunks), UPSERT_BATCH):
         batch = range(start, min(start + UPSERT_BATCH, len(index.chunks)))
         client.upsert(collection, points=[
             PointStruct(id=i, vector=index.vectors[i].tolist(), payload={**index.chunks[i], **build})
             for i in batch], wait=True)
     return QdrantIndex.connect(collection, client)
+
+
+def ensure_payload_indexes(client, collection: str, sample_chunk: dict) -> list[str]:
+    """Create a payload index for every PAYLOAD_INDEXES field the chunks carry. Returns the fields."""
+    from qdrant_client.models import PayloadSchemaType
+    kinds = {"keyword": PayloadSchemaType.KEYWORD, "integer": PayloadSchemaType.INTEGER,
+             "bool": PayloadSchemaType.BOOL}
+    fields = [f for f in PAYLOAD_INDEXES if f in sample_chunk]
+    for f in fields:
+        client.create_payload_index(collection, field_name=f, field_schema=kinds[PAYLOAD_INDEXES[f]])
+    return fields
 
 
 def open_index(spec: str, client=None):
