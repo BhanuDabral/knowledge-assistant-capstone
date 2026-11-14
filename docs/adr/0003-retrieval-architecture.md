@@ -108,3 +108,4 @@ evidence of a better configuration.
 | Date | Version | Change |
 |---|---|---|
 | 2026-11-14 | Draft | W7: embedder × chunker grid, Qdrant migration, decisions above |
+| 2026-11-14 | Draft (+W8) | Chunker re-tested against structure-aware (heading-split) chunking: rejected (doc 16/18, page 13/18, accuracy 2.20 vs 2.70). Sentence-aware kept; chunks now carry section, publisher, year and PII metadata in `capstone_chunks_v2` (ADR 0001 §14). Open question 3: sentence-aware's fully-supported count re-measured at 9/16 (W8), consistent with the W7 run |

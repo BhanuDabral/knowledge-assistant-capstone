@@ -146,6 +146,7 @@ evidence gaps to close").
 | 2026-11-08 | v1 (+DR #1) | DR #1 feedback recorded (18/20). eval-run-003 the forward baseline throughout; KPI 3 re-measured with raw results kept (p95 4.22 s); Phase 2 comparison design added to §4; §9 updated. No locked decision changed, so no eval re-run was needed |
 | 2026-11-14 | v1 (+W6) | Naive RAG live on /ask and /ask_batched (section 12). Baseline KPIs from wk6-rag-medium against the DR #1 controls; top 3 limits recorded; both API paths measured (wk6-rag-medium-stream) |
 | 2026-11-14 | v1 (+W7) | Retrieval stack decided in ADR 0003 (draft): text-embedding-3-small, sentence-aware chunker, Qdrant Cloud (cosine, HNSW, hnsw_ef 256). Migration parity 20/20; KPIs in docs/kpi/wk7-snapshot.md |
+| 2026-11-14 | v1 (+W8) | Ingestion pipeline (section 14): PDF parsing with heading detection, PII scrubbed before embedding (narrow policy), metadata payload + filters; default now `capstone_chunks_v2` (retrieval unchanged, parity 20/20). Structure-aware chunking measured and rejected. KPIs in docs/kpi/wk8-snapshot.md; audit in docs/wk8-pii-audit.md |
 
 ## 12. W6 — Naive RAG live
 
@@ -203,4 +204,58 @@ The retrieval layer is now decided in its own record, `docs/adr/0003-retrieval-a
 M2): text-embedding-3-small, a sentence-aware chunker (≤ 500 characters) and Qdrant Cloud (`capstone_chunks`,
 cosine, HNSW, hnsw_ef = 256), chosen from a measured grid of 3 embedders × 2 chunkers. The app's behaviour and
 contract are unchanged; the W6 NumPy index remains as the reference backend.
+
+## 14. W8 — Ingestion pipeline + PII discipline
+
+> Drafted by Claude Code from the W8 runs — review and reword.
+
+**Decision:** the corpus is ingested by `src/ingest/pipeline.py` (`scripts/ingest_corpus.py`) into
+`capstone_chunks_v2`, now the app's default (`PIPELINE_RAG_INDEX=qdrant:capstone_chunks_v2`); W7's `capstone_chunks`
+stays as the rollback.
+
+**Pipeline steps:**
+1. Parse: PyMuPDF; headings recovered from font size (none of the 15 PDFs has bookmarks); 529 headings found
+2. Check: fewer than 50 characters extracted → warn and skip (scanned-PDF trap; none in this corpus)
+3. Chunk: W7's sentence-aware chunks (≤ 500 characters), each labelled with its `section_path`
+4. Scrub PII: regex (email, phone, Singapore NRIC/FIN, obfuscated formats) → Presidio (`en_core_web_sm`; PERSON,
+   EMAIL, PHONE, IBAN, CREDIT_CARD; score ≥ 0.6) → audit rules; typed placeholders such as `[PERSON]`
+5. Enrich: the course's 9 fields plus page span, title, publisher, numeric year, PII flags
+   (document facts from `data/corpus/metadata.json`)
+6. Embed the scrubbed text (text-embedding-3-small) → 7. Upsert with payload indexes (source, publisher, doc_type,
+   language, year, has_pii)
+
+**Chunking:** structure-aware (cut at headings) was measured against sentence-aware with section labels and
+**rejected**: document hit 16/18 vs 17/18, page hit 13/18 vs 15/18, accuracy 2.20 vs 2.70. Headings guessed from
+fonts split short definitional pages into fragments (g001). Revisit if the corpus gains documents with real
+heading structure (DOCX/HTML).
+
+**PII policy (narrow):** only personal entities are detected. Presidio's defaults (LOCATION, ORGANIZATION,
+DATE_TIME) would redact "Singapore", "MAS", "PDPC" and durations: the substance of this public corpus. Manual audit
+of 10 random chunks plus a residual regex scan on every ingestion run (`docs/wk8-pii-audit.md`). Result: 761 flags in
+371 of 5,230 chunks (7.1%), almost all fictional example people and bibliography authors; 0 residual emails/phones.
+
+**Known gaps** (audit + `docs/adr/pii_stress_test_findings.md`): names in list or table lines without sentence
+context; repeat mentions of a name not always redacted in the same chunk; phone formats Presidio scores below 0.6;
+organisation-specific ID formats; full street addresses (no LOCATION). Acceptable for a public corpus; to revisit
+before any confidential document is added.
+
+**Data residency:**
+- Embeddings computed by: OpenAI API (US)
+- Vectors stored at: Qdrant Cloud, Google Cloud `australia-southeast1` (Sydney)
+- LLM inference at: OpenAI API (US)
+- App layer and source documents: this laptop (Singapore); the PDFs are public and stay out of the repo
+- Cross-border flows: Singapore ↔ US (OpenAI) ↔ Australia (Qdrant). Only scrubbed chunk text and questions leave
+  the machine.
+
+**Rejected alternatives:**
+- Structure-aware chunking as the default: measured worse on this corpus (above).
+- Presidio's default entity list: destroys the corpus's key terms.
+- Lowering Presidio's phone threshold to 0.4 / trimming punctuation before the PERSON rules: each fixed 1–2
+  stress-test items but added 35 and 62 false redactions on the real corpus.
+- The large spaCy model: 400 MB for recall the corpus doesn't need (almost no real PII); revisit for confidential data.
+- Semantic chunking: an embedding per sentence, and Track A's demo split every sentence apart at the course threshold.
+
+**Operational KPIs** (`docs/kpi/wk8-snapshot.md`): document hit 17/18, page hit 15/18 (unchanged from W7),
+accuracy 2.50 (inside the ±0.25 noise; the same chunks scored 2.70 on NumPy), 0/18 unnecessary refusals,
+$0.000164 per query, p50 3.28 s.
 

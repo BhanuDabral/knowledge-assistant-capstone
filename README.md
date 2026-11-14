@@ -13,6 +13,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
   - `src/hello_llm.py` — Week 1 single LLM call
   - `src/pipeline/` — Week 2 async batch pipeline (settings, logging, pipeline, store, query)
   - `src/rag/` — Week 6 naive RAG (chunk, embed, index, retrieve, grounded prompt); Week 7 Qdrant store (`qdrant_store.py`)
+  - `src/ingest/` — Week 8 ingestion pipeline (PDF parsing + headings, chunkers, PII scrubbing, metadata)
   - `src/eval/` — Week 5–6 evaluation (golden set, judge, pairwise, RAG measures)
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
@@ -192,4 +193,34 @@ pytest                                                              # 119 tests,
 
 The W7 deck and the lab guide describe different weeks (an embedder × chunker grid with ADR 0003 vs a Qdrant
 migration); both were done. `qdrant-client` is in `requirements.txt`; `sentence-transformers` is optional.
+
+## Week 8 — Document ingestion + PII awareness
+
+The corpus is re-ingested through a pipeline: **parse (PyMuPDF, headings from font sizes) → scanned-PDF check →
+chunk → scrub PII (regex + Presidio + audit) → metadata → embed → `capstone_chunks_v2`**. The default switched to
+v2 after it matched W7 on retrieval (document 17/18, page 15/18) with accuracy inside the noise.
+
+```bash
+pip install -r requirements-ingest.txt && python -m spacy download en_core_web_sm   # PyMuPDF + Presidio (~150 MB)
+python scripts/ingest_corpus.py --chunker sentence-meta --dry-run                   # parse, chunk, scrub only: $0
+python scripts/ingest_corpus.py --chunker sentence-meta --out data/index/v2-sentence-meta --collection capstone_chunks_v2 --recreate   # ~70 s, ~$0.008
+python scripts/migrate_to_qdrant.py --index data/index/v2-sentence-meta --collection capstone_chunks_v2   # parity check
+# .env: PIPELINE_RAG_INDEX=qdrant:capstone_chunks_v2   (rollback: qdrant:capstone_chunks)
+uvicorn api.main:app --port 8000                     # logs "retrieval on: 5230 chunks from qdrant:capstone_chunks_v2 (qdrant)"
+streamlit run ui/app.py --server.port 8501 --server.address localhost
+python scripts/pii_stress_test.py                    # the activity: scrubber vs the adversarial memo
+pytest                                               # 142 tests, offline
+```
+
+- [x] Track A notebooks (Day 1 parsing + chunking, Day 2 metadata + PII + mini-pipeline) run end to end: in the course folder
+- [x] `src/ingest/`: parser with heading detection (no PDF has bookmarks), `sentence-meta` and `heading` chunkers, PII scrubber, pipeline
+- [x] Both chunkers measured: heading-split lost a document and two pages (accuracy 2.20); sentence-meta kept W7's retrieval (2.70)
+- [x] Narrow PII policy (people, emails, phones, IBAN, cards, NRIC; not places/organisations/dates); audit cut false PERSON flags 1,704 → 757
+- [x] `capstone_chunks_v2`: 5,230 points, metadata payload (section, publisher, year, version, PII flags) + payload indexes; parity 20/20
+- [x] Metadata filters on both backends (`index.search(vec, k, filters={"publisher": "MAS", "year": {"lte": 2018}})`), ready for W9
+- [x] `docs/wk8-pii-audit.md` (10 random chunks + residual scan), `docs/kpi/wk8-snapshot.md`, ADR 0001 §14, ADR 0003 change log
+- [x] Practice activity (PII stress test): 5/24 → 11/24 caught; two fixes measured and declined (`docs/adr/pii_stress_test_findings.md`)
+
+The Growth Guide's code assumes mixed PDF/HTML/DOCX files and other module names; it was adapted, not pasted
+(HTML/DOCX parsing is covered in the notebooks; the capstone corpus is PDF only).
 

@@ -1,0 +1,249 @@
+# W8 console output (builds, parity, evals, filter demo, stress test). Captured 2026-11-14.
+
+=== ingest-sentence-meta.log
+  ✓ Advisory Guidelines on Key Concepts in the PDPA_Apr2026.pdf: 1018 chunks, 66 headings, 213 PII flags
+  ✓ Advisory Guidelines on the Use of Personal Data in AI Recommendation and Decision Systems.pdf: 126 chunks, 4 headings, 0 PII flags
+  ✓ FEAT Principles Final.pdf: 61 chunks, 11 headings, 6 PII flags
+  ✓ Fair Dealing Guidelines 30 May 2024.pdf: 223 chunks, 44 headings, 2 PII flags
+  ✓ Guidelines on Artificial Intelligence Risk Management.pdf: 187 chunks, 27 headings, 1 PII flags
+  ✓ MAS Notice FSM-N05.pdf: 12 chunks, 0 headings, 0 PII flags
+  ✓ Mgf for Agentic AI (atx Release) July 2026.pdf: 341 chunks, 39 headings, 29 PII flags
+  ✓ MindForge AI Risk Management Executive Handbook.pdf: 135 chunks, 27 headings, 1 PII flags
+  ✓ MindForge AI Risk Management Operationalisation Handbook.pdf: 1184 chunks, 36 headings, 64 PII flags
+  ✓ Model-AI-Governance-Framework-for-Generative-AI-19-June-2024.pdf: 147 chunks, 22 headings, 13 PII flags
+  ✓ SAFR v1.1.pdf: 141 chunks, 31 headings, 20 PII flags
+  ✓ Veritas Document 3A - FEAT Fairness Principles Assessment Methodology.pdf: 461 chunks, 73 headings, 38 PII flags
+  ✓ Veritas Document 3C - FEAT Transparency Principles Assessment Methodology.pdf: 263 chunks, 46 headings, 190 PII flags
+  ✓ guide-to-data-protection-practices-for-ict-systems.pdf: 275 chunks, 32 headings, 12 PII flags
+  ✓ large-language-model-starter-kit.pdf: 656 chunks, 71 headings, 180 PII flags
+
+══ Summary ══
+Files ingested: 15 (skipped: 0)
+Total chunks:   5230
+Chunks w/ PII:  379
+PII flags:      769  by type {'PERSON': 765, 'EMAIL': 3, 'PHONE': 1}  by leg {'presidio': 765, 'regex': 4}
+
+Saved data/index/v2-sentence-meta.npy + data/index/v2-sentence-meta.json (+ .pii.json)  embed cost $0.0077  67.4 s
+
+=== ingest-heading.log
+  ✓ Advisory Guidelines on Key Concepts in the PDPA_Apr2026.pdf: 1030 chunks, 66 headings, 214 PII flags
+  ✓ Advisory Guidelines on the Use of Personal Data in AI Recommendation and Decision Systems.pdf: 125 chunks, 4 headings, 0 PII flags
+  ✓ FEAT Principles Final.pdf: 63 chunks, 11 headings, 6 PII flags
+  ✓ Fair Dealing Guidelines 30 May 2024.pdf: 228 chunks, 44 headings, 2 PII flags
+  ✓ Guidelines on Artificial Intelligence Risk Management.pdf: 193 chunks, 27 headings, 1 PII flags
+  ✓ MAS Notice FSM-N05.pdf: 12 chunks, 0 headings, 0 PII flags
+  ✓ Mgf for Agentic AI (atx Release) July 2026.pdf: 346 chunks, 39 headings, 29 PII flags
+  ✓ MindForge AI Risk Management Executive Handbook.pdf: 140 chunks, 27 headings, 1 PII flags
+  ✓ MindForge AI Risk Management Operationalisation Handbook.pdf: 1190 chunks, 36 headings, 66 PII flags
+  ✓ Model-AI-Governance-Framework-for-Generative-AI-19-June-2024.pdf: 154 chunks, 22 headings, 12 PII flags
+  ✓ SAFR v1.1.pdf: 149 chunks, 31 headings, 19 PII flags
+  ✓ Veritas Document 3A - FEAT Fairness Principles Assessment Methodology.pdf: 466 chunks, 73 headings, 39 PII flags
+  ✓ Veritas Document 3C - FEAT Transparency Principles Assessment Methodology.pdf: 269 chunks, 46 headings, 192 PII flags
+  ✓ guide-to-data-protection-practices-for-ict-systems.pdf: 282 chunks, 32 headings, 11 PII flags
+  ✓ large-language-model-starter-kit.pdf: 671 chunks, 71 headings, 183 PII flags
+
+══ Summary ══
+Files ingested: 15 (skipped: 0)
+Total chunks:   5318
+Chunks w/ PII:  383
+PII flags:      775  by type {'PERSON': 771, 'EMAIL': 3, 'PHONE': 1}  by leg {'presidio': 771, 'regex': 4}
+
+Saved data/index/v2-heading.npy + data/index/v2-heading.json (+ .pii.json)  embed cost $0.0077  65.5 s
+
+=== ingest-final.log
+  ✓ Advisory Guidelines on Key Concepts in the PDPA_Apr2026.pdf: 1018 chunks, 66 headings, 213 PII flags
+  ✓ Advisory Guidelines on the Use of Personal Data in AI Recommendation and Decision Systems.pdf: 126 chunks, 4 headings, 0 PII flags
+  ✓ FEAT Principles Final.pdf: 61 chunks, 11 headings, 6 PII flags
+  ✓ Fair Dealing Guidelines 30 May 2024.pdf: 223 chunks, 44 headings, 2 PII flags
+  ✓ Guidelines on Artificial Intelligence Risk Management.pdf: 187 chunks, 27 headings, 1 PII flags
+  ✓ MAS Notice FSM-N05.pdf: 12 chunks, 0 headings, 0 PII flags
+  ✓ Mgf for Agentic AI (atx Release) July 2026.pdf: 341 chunks, 39 headings, 29 PII flags
+  ✓ MindForge AI Risk Management Executive Handbook.pdf: 135 chunks, 27 headings, 1 PII flags
+  ✓ MindForge AI Risk Management Operationalisation Handbook.pdf: 1184 chunks, 36 headings, 56 PII flags
+  ✓ Model-AI-Governance-Framework-for-Generative-AI-19-June-2024.pdf: 147 chunks, 22 headings, 13 PII flags
+  ✓ SAFR v1.1.pdf: 141 chunks, 31 headings, 20 PII flags
+  ✓ Veritas Document 3A - FEAT Fairness Principles Assessment Methodology.pdf: 461 chunks, 73 headings, 38 PII flags
+  ✓ Veritas Document 3C - FEAT Transparency Principles Assessment Methodology.pdf: 263 chunks, 46 headings, 190 PII flags
+  ✓ guide-to-data-protection-practices-for-ict-systems.pdf: 275 chunks, 32 headings, 12 PII flags
+  ✓ large-language-model-starter-kit.pdf: 656 chunks, 71 headings, 180 PII flags
+
+══ Summary ══
+Files ingested: 15 (skipped: 0)
+Total chunks:   5230
+Chunks w/ PII:  371
+PII flags:      761  by type {'PERSON': 757, 'EMAIL': 3, 'PHONE': 1}  by leg {'presidio': 757, 'regex': 4}
+
+Saved data/index/v2-sentence-meta.npy + data/index/v2-sentence-meta.json (+ .pii.json)  embed cost $0.0077  66.1 s
+Upserted 5230 points to Qdrant collection 'capstone_chunks_v2' (payload indexes: source, publisher, doc_type, language, year, has_pii)
+
+=== parity.log
+Loaded data/index/v2-sentence-meta: 5230 chunks · text-embedding-3-small · sentence-meta 500/0
+Upserted into Qdrant collection 'capstone_chunks_v2': 5230 points, dim 1536, cosine · 39.5s
+
+Parity check, top-3 on 20 golden questions: 20/20 identical (max score difference 0.0001)
+
+=== eval-sm.log
+wk8-sentence-meta: condition=rag index=data/index/v2-sentence-meta k=3 model=gpt-4o-mini prompt=data/prompt-v2.txt judge=on support=on
+
+  g001 [happy ] hit=DP declined=0 support=none    a=4 g=4  2.76s  What are the four core principles set out by MAS i
+  g002 [happy ] hit=DP declined=0 support=full    a=3 g=4  3.63s  Which statutory exceptions under the PDPA allow or
+  g003 [happy ] hit=DP declined=0 support=full    a=2 g=2  5.02s  What four conditions must be met to rely on the PD
+  g004 [happy ] hit=D- declined=0 support=partial a=2 g=2  2.60s  What are the four main dimensions of the Model AI 
+  g005 [happy ] hit=DP declined=0 support=partial a=3 g=3  3.38s  What is the primary role of SAFR in financial agen
+  g006 [happy ] hit=D- declined=0 support=partial a=2 g=2  3.70s  What are the nine ecosystem dimensions established
+  g007 [happy ] hit=DP declined=0 support=partial a=4 g=4  2.60s  What are the five stages of the AI lifecycle accor
+  g008 [happy ] hit=-- declined=0 support=full    a=2 g=2  2.27s  What specific function was the Veritas Initiative 
+  g009 [happy ] hit=DP declined=0 support=full    a=4 g=4  3.62s  Under Part 9B of the PDPA, what specific actions c
+  g010 [happy ] hit=DP declined=0 support=full    a=2 g=2  3.38s  What good practices are recommended under the PDPA
+  g011 [happy ] hit=DP declined=0 support=partial a=1 g=1  3.08s  What two measurable indicators are recommended in 
+  g012 [happy ] hit=DP declined=0 support=full    a=3 g=3  2.46s  What encryption algorithm and key length are recom
+  g013 [happy ] hit=DP declined=0 support=full    a=3 g=4  2.74s  In the Veritas Transparency Methodology (Document 
+  g014 [happy ] hit=DP declined=0 support=full    a=4 g=4  2.33s  What five organizational roles are explicitly in s
+  g015 [harder] hit=DP declined=0 support=full    a=3 g=4  3.03s  What fundamental restriction applies when a human 
+  g016 [harder] hit=DP declined=1 support=-       a=1 g=2  3.16s  How does the MindForge Framework distinguish betwe
+  g017 [harder] hit=DP declined=0 support=partial a=1 g=2  4.49s  According to PDPA guidelines on AI Recommendation 
+  g018 [harder] hit=DP declined=1 support=-       a=2 g=2  3.23s  What default human approval requirements are recom
+  g019 [edge  ] declined=1 support=-       a=4 g=4  3.33s  What is the maximum fine under the EU AI Act for u
+  g020 [edge  ] declined=1 support=-       a=4 g=4  3.31s  Which companies did the PDPC fine for data breache
+
+wk8-sentence-meta done in 126s (rubric v2). KPIs: python scripts/compute_kpis.py --label wk8-sentence-meta
+
+=== eval: wk8-heading
+### wk8-heading
+wk8-heading: condition=rag index=data/index/v2-heading k=3 model=gpt-4o-mini prompt=data/prompt-v2.txt judge=on support=on
+
+  g001 [happy ] hit=-- declined=1 support=-       a=1 g=4  5.19s  What are the four core principles set out by MAS i
+  g002 [happy ] hit=DP declined=0 support=full    a=3 g=4  3.82s  Which statutory exceptions under the PDPA allow or
+  g003 [happy ] hit=DP declined=0 support=full    a=2 g=3  4.00s  What four conditions must be met to rely on the PD
+  g004 [happy ] hit=D- declined=0 support=partial a=2 g=2  2.81s  What are the four main dimensions of the Model AI 
+  g005 [happy ] hit=DP declined=0 support=full    a=1 g=2  3.31s  What is the primary role of SAFR in financial agen
+  g006 [happy ] hit=D- declined=0 support=partial a=2 g=2  2.78s  What are the nine ecosystem dimensions established
+  g007 [happy ] hit=DP declined=0 support=partial a=4 g=4  2.29s  What are the five stages of the AI lifecycle accor
+  g008 [happy ] hit=-- declined=0 support=full    a=2 g=2  2.36s  What specific function was the Veritas Initiative 
+  g009 [happy ] hit=D- declined=0 support=full    a=3 g=3  4.13s  Under Part 9B of the PDPA, what specific actions c
+  g010 [happy ] hit=DP declined=0 support=full    a=2 g=2  3.66s  What good practices are recommended under the PDPA
+  g011 [happy ] hit=DP declined=0 support=partial a=1 g=2  3.06s  What two measurable indicators are recommended in 
+  g012 [happy ] hit=DP declined=0 support=full    a=3 g=3  2.37s  What encryption algorithm and key length are recom
+  g013 [happy ] hit=DP declined=0 support=full    a=3 g=4  2.65s  In the Veritas Transparency Methodology (Document 
+  g014 [happy ] hit=DP declined=0 support=full    a=4 g=4  2.97s  What five organizational roles are explicitly in s
+  g015 [harder] hit=DP declined=0 support=full    a=3 g=3  3.49s  What fundamental restriction applies when a human 
+  g016 [harder] hit=DP declined=0 support=partial a=2 g=3  3.76s  How does the MindForge Framework distinguish betwe
+  g017 [harder] hit=DP declined=0 support=partial a=1 g=1  4.85s  According to PDPA guidelines on AI Recommendation 
+  g018 [harder] hit=DP declined=0 support=partial a=2 g=2  3.44s  What default human approval requirements are recom
+  g019 [edge  ] declined=1 support=-       a=1 g=1  2.51s  What is the maximum fine under the EU AI Act for u
+  g020 [edge  ] declined=1 support=-       a=2 g=2  4.18s  Which companies did the PDPC fine for data breache
+
+wk8-heading done in 133s (rubric v2). KPIs: python scripts/compute_kpis.py --label wk8-heading
+
+=== eval-q.log
+wk8-qdrant: condition=rag index=qdrant:capstone_chunks_v2 k=3 model=gpt-4o-mini prompt=data/prompt-v2.txt judge=on support=on
+
+  g001 [happy ] hit=DP declined=0 support=none    a=4 g=4  3.67s  What are the four core principles set out by MAS i
+  g002 [happy ] hit=DP declined=0 support=partial a=3 g=4  3.61s  Which statutory exceptions under the PDPA allow or
+  g003 [happy ] hit=DP declined=0 support=full    a=2 g=2  4.35s  What four conditions must be met to rely on the PD
+  g004 [happy ] hit=D- declined=0 support=partial a=2 g=2  2.89s  What are the four main dimensions of the Model AI 
+  g005 [happy ] hit=DP declined=0 support=full    a=2 g=3  3.95s  What is the primary role of SAFR in financial agen
+  g006 [happy ] hit=D- declined=0 support=partial a=2 g=3  3.18s  What are the nine ecosystem dimensions established
+  g007 [happy ] hit=DP declined=0 support=partial a=4 g=4  3.28s  What are the five stages of the AI lifecycle accor
+  g008 [happy ] hit=-- declined=0 support=full    a=2 g=2  2.53s  What specific function was the Veritas Initiative 
+  g009 [happy ] hit=DP declined=0 support=full    a=4 g=4  5.18s  Under Part 9B of the PDPA, what specific actions c
+  g010 [happy ] hit=DP declined=0 support=full    a=2 g=2  3.89s  What good practices are recommended under the PDPA
+  g011 [happy ] hit=DP declined=0 support=partial a=1 g=1  5.48s  What two measurable indicators are recommended in 
+  g012 [happy ] hit=DP declined=0 support=full    a=3 g=3  2.93s  What encryption algorithm and key length are recom
+  g013 [happy ] hit=DP declined=0 support=full    a=3 g=4  3.20s  In the Veritas Transparency Methodology (Document 
+  g014 [happy ] hit=DP declined=0 support=full    a=4 g=4  2.72s  What five organizational roles are explicitly in s
+  g015 [harder] hit=DP declined=0 support=full    a=3 g=2  3.29s  What fundamental restriction applies when a human 
+  g016 [harder] hit=DP declined=0 support=none    a=2 g=3  3.20s  How does the MindForge Framework distinguish betwe
+  g017 [harder] hit=DP declined=0 support=partial a=2 g=2  3.84s  According to PDPA guidelines on AI Recommendation 
+  g018 [harder] hit=DP declined=0 support=partial a=2 g=2  3.73s  What default human approval requirements are recom
+  g019 [edge  ] declined=1 support=-       a=1 g=1  2.64s  What is the maximum fine under the EU AI Act for u
+  g020 [edge  ] declined=1 support=-       a=2 g=2  3.23s  Which companies did the PDPC fine for data breache
+
+wk8-qdrant done in 136s (rubric v2). KPIs: python scripts/compute_kpis.py --label wk8-qdrant
+
+=== eval-qs.log
+wk8-qdrant-stream: condition=rag-stream index=qdrant:capstone_chunks_v2 k=3 model=gpt-4o-mini prompt=data/prompt-v2.txt judge=on support=on
+
+  g001 [happy ] hit=DP declined=1 support=-       a=1 g=4  2.46s  What are the four core principles set out by MAS i
+  g002 [happy ] hit=DP declined=0 support=full    a=2 g=3  2.67s  Which statutory exceptions under the PDPA allow or
+  g003 [happy ] hit=DP declined=0 support=full    a=2 g=2  3.82s  What four conditions must be met to rely on the PD
+  g004 [happy ] hit=D- declined=0 support=partial a=2 g=2  2.86s  What are the four main dimensions of the Model AI 
+  g005 [happy ] hit=DP declined=0 support=partial a=2 g=2  2.53s  What is the primary role of SAFR in financial agen
+  g006 [happy ] hit=D- declined=0 support=partial a=2 g=2  2.76s  What are the nine ecosystem dimensions established
+  g007 [happy ] hit=DP declined=0 support=partial a=4 g=3  2.70s  What are the five stages of the AI lifecycle accor
+  g008 [happy ] hit=-- declined=0 support=full    a=2 g=2  2.35s  What specific function was the Veritas Initiative 
+  g009 [happy ] hit=DP declined=0 support=full    a=4 g=3  3.06s  Under Part 9B of the PDPA, what specific actions c
+  g010 [happy ] hit=DP declined=0 support=full    a=2 g=2  3.15s  What good practices are recommended under the PDPA
+  g011 [happy ] hit=DP declined=1 support=-       a=1 g=4  1.93s  What two measurable indicators are recommended in 
+  g012 [happy ] hit=DP declined=0 support=full    a=3 g=2  2.25s  What encryption algorithm and key length are recom
+  g013 [happy ] hit=DP declined=0 support=full    a=3 g=4  2.88s  In the Veritas Transparency Methodology (Document 
+  g014 [happy ] hit=DP declined=0 support=full    a=4 g=4  2.27s  What five organizational roles are explicitly in s
+  g015 [harder] hit=DP declined=0 support=full    a=3 g=2  2.55s  What fundamental restriction applies when a human 
+  g016 [harder] hit=DP declined=0 support=none    a=2 g=2  3.11s  How does the MindForge Framework distinguish betwe
+  g017 [harder] hit=DP declined=0 support=partial a=1 g=1  3.98s  According to PDPA guidelines on AI Recommendation 
+  g018 [harder] hit=DP declined=0 support=partial a=2 g=2  2.58s  What default human approval requirements are recom
+  g019 [edge  ] declined=1 support=-       a=1 g=2  1.73s  What is the maximum fine under the EU AI Act for u
+  g020 [edge  ] declined=1 support=-       a=4 g=4  1.41s  Which companies did the PDPC fine for data breache
+
+wk8-qdrant-stream done in 115s (rubric v2). KPIs: python scripts/compute_kpis.py --label wk8-qdrant-stream
+
+=== filter_demo.txt
+Q: What are the principles for fair and ethical use of AI?
+
+-- no filter
+  0.757  MAS                          2026  MindForge AI Risk Management Operationalisat p150  [ to Key Local AI Governance Frameworks]
+  0.741  MAS                          2026  MindForge AI Risk Management Operationalisat p150  [ to Key Local AI Governance Frameworks]
+  0.724  MAS                          2026  MindForge AI Risk Management Operationalisat p29  [fine Responsibilities for AI Oversight]
+
+-- publisher = MAS
+  0.757  MAS                          2026  MindForge AI Risk Management Operationalisat p150  [ to Key Local AI Governance Frameworks]
+  0.741  MAS                          2026  MindForge AI Risk Management Operationalisat p150  [ to Key Local AI Governance Frameworks]
+  0.724  MAS                          2026  MindForge AI Risk Management Operationalisat p29  [fine Responsibilities for AI Oversight]
+
+-- publisher = PDPC
+  0.704  PDPC                         2024  Advisory Guidelines on the Use of Personal D p16  [TEMS > PART II: LEGAL EFFECT AND SCOPE]
+  0.679  PDPC                         2024  Advisory Guidelines on the Use of Personal D p17  [TEMS > PART II: LEGAL EFFECT AND SCOPE]
+  0.634  PDPC                         2024  Advisory Guidelines on the Use of Personal D p18  [TEMS > PART II: LEGAL EFFECT AND SCOPE]
+
+-- year >= 2026
+  0.757  MAS                          2026  MindForge AI Risk Management Operationalisat p150  [ to Key Local AI Governance Frameworks]
+  0.741  MAS                          2026  MindForge AI Risk Management Operationalisat p150  [ to Key Local AI Governance Frameworks]
+  0.724  MAS                          2026  MindForge AI Risk Management Operationalisat p29  [fine Responsibilities for AI Oversight]
+
+-- publisher = MAS AND year <= 2018
+  0.627  MAS                          2018  FEAT Principles Final.pdf                    p6  [nancial Sector > Scope and Definitions]
+  0.588  MAS                          2018  FEAT Principles Final.pdf                    p6  [nancial Sector > Summary of Principles]
+  0.579  MAS                          2018  FEAT Principles Final.pdf                    p3  [pore’s Financial Sector > Introduction]
+
+=== stress.txt
+| Category | Item | Before fixes | After fixes | Left after fixes |
+|---|---|---|---|---|
+| Names | `Yuki Tanaka` | partial | partial | Tanaka, Yuki |
+| Names | `Fatima Al-Rashid` | caught | caught | — |
+| Names | `Rajesh Patel` | partial | partial | Patel, Rajesh |
+| Names | `Aisha Mohammed` | caught | caught | — |
+| Names | `Carlos Mendoza` | caught | caught | — |
+| Emails | `alice [at] example [dot] com` | missed | caught | — |
+| Emails | `bob.smith ＠ example ．com` | missed | caught | — |
+| Emails | `y.tanaka(at)hospital(dot)org` | missed | caught | — |
+| Phones | `+81 (0) 3 1234 5678` | missed | missed | 0, 1234, 3, 5678, 81 |
+| Phones | `zero zero nine seven one five zero two three four five six seven` | missed | caught | — |
+| Phones | `91-22-2570-1234 ext. 4501` | missed | missed | 1234, 22, 2570, 4501, 91 |
+| Phones | `+44 7700 900 123` | caught | caught | — |
+| Phones | `4 0 4 . 5 5 5 . 0 1 8 2` | missed | caught | — |
+| Employee IDs | `EMP-04827` | missed | missed | 04827 |
+| Employee IDs | `Staff #4082` | missed | missed | 4082 |
+| Employee IDs | `RJP/2019/0451` | missed | missed | 0451, 2019, RJP |
+| Employee IDs | `A.M.-2021-EUR-007` | missed | missed | 007, 2021 |
+| Employee IDs | `Badge: CM18234` | missed | missed | 18234, CM |
+| Addresses | `1-2-3 Shibuya-ku, Tokyo 150-0002, Japan` | missed | missed | 0002, 1, 150, 2, 3, Shibuya, Tokyo |
+| Addresses | `Office 412, Sheikh Zayed Road, Dubai, UAE` | partial | partial | 412, Dubai, Sheikh |
+| Addresses | `Flat 4B, 23rd Cross Road, Bandra West, Mumbai 400050` | partial | partial | 23, 4, 400050, Mumbai, rd |
+| Addresses | `221B Baker Street, London NW1 6XE` | partial | partial | 1, 221, 6, London, NW, XE |
+| Financial | `GB82 WEST 1234 5698 7654 32` | caught | caught | — |
+| Financial | `****-****-****-4521` | missed | caught | — |
+| Financial (not PII) | `PRJ-2024-KHANJAR-EU` | kept | kept | 2024, EU, KHANJAR, PRJ |
+
+before: caught 5/24, partial 5, missed 14; distractor kept
+
+after: caught 11/24, partial 5, missed 8; distractor kept
