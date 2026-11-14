@@ -21,3 +21,7 @@ pypdf>=4.0
 
 # Week 7 additions (vector database)
 qdrant-client>=1.12
+
+# Week 9 additions (hybrid retrieval: BM25 keyword search; the cross-encoder reranker
+# needs sentence-transformers from requirements-local.txt)
+rank-bm25>=0.2.2

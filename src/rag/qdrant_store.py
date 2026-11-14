@@ -110,6 +110,17 @@ class QdrantIndex:
                  **{key: p.payload[key] for key in EXTRA_HIT_KEYS if key in p.payload},
                  "score": round(float(p.score), 4)} for p in points]
 
+    def all_chunks(self) -> list[dict]:
+        """Every point's payload (no vectors), in point-id order: what W9's BM25 index is built from."""
+        out, offset = [], None
+        while True:
+            points, offset = self.client.scroll(self.collection, limit=1000, offset=offset,
+                                                with_payload=True, with_vectors=False)
+            out.extend(points)
+            if offset is None:
+                break
+        return [p.payload for p in sorted(out, key=lambda p: p.id)]
+
     @classmethod
     def connect(cls, collection: str = DEFAULT_COLLECTION, client=None) -> "QdrantIndex":
         """Open an existing collection; its build settings come from a point's payload."""

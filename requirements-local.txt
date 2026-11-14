@@ -1,4 +1,5 @@
-# Optional: local embeddings (W7 grid, model "local:minilm"). Pulls in PyTorch (~1 GB).
+# Optional: local embeddings (W7 grid, model "local:minilm") and the W9 cross-encoder reranker
+# (PIPELINE_RETRIEVAL=dense_rerank / hybrid_rerank). Pulls in PyTorch (~1 GB).
 #   pip install -r requirements-local.txt
 -r requirements.txt
 sentence-transformers>=3.0

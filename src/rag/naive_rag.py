@@ -281,12 +281,22 @@ def top_k(query_vec: np.ndarray, index: RagIndex, k: int = 3) -> list[dict]:
 
 
 async def retrieve(question: str, index, settings: Settings, k: int = 3) -> tuple[list[dict], float]:
-    """Embed the question (same model as the index) and return (top-K hits, embedding cost)."""
+    """Embed the question (same model as the index) and return (top-K hits, embedding cost).
+
+    W9: settings.retrieval_mode picks the strategy (src/rag/retrieval.py); "dense" is W6–W8 unchanged.
+    """
     model = index.meta.get("embedder", EMBED_MODEL)
     if (model == "fake") != settings.use_fake:
         raise ValueError(f"index embedder {model!r} doesn't match use_fake={settings.use_fake}")
+    mode = settings.retrieval_mode
+    if mode == "bm25":                                  # keyword search needs no embedding
+        from src.rag.retrieval import ranked_async
+        return (await ranked_async(question, None, index, mode))[:k], 0.0
     vecs, cost = await embed_texts([question], settings, model=EMBED_MODEL if model == "fake" else model)
-    return index.search(vecs[0], k), cost              # RagIndex (NumPy) or QdrantIndex: same interface
+    if mode == "dense":
+        return index.search(vecs[0], k), cost          # RagIndex (NumPy) or QdrantIndex: same interface
+    from src.rag.retrieval import ranked_async
+    return (await ranked_async(question, vecs[0], index, mode))[:k], cost
 
 
 # ─── Generation ──────────────────────────────────────────────────────────────

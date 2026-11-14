@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field, SecretStr
 
@@ -42,6 +43,11 @@ def _rag_k_from_env() -> int:
     return int(os.getenv("PIPELINE_RAG_K", "3"))
 
 
+def _retrieval_mode_from_env() -> str:
+    """PIPELINE_RETRIEVAL (W9): dense | bm25 | hybrid | dense_rerank | hybrid_rerank. Default dense (W8)."""
+    return os.getenv("PIPELINE_RETRIEVAL", "dense").strip() or "dense"
+
+
 class Settings(BaseModel):
     """Runtime configuration. Validated at construction."""
 
@@ -68,6 +74,11 @@ class Settings(BaseModel):
     # W6 — naive RAG. rag_index is a path prefix: <prefix>.npy + <prefix>.json (scripts/build_index.py).
     rag_index: Path | None = Field(default_factory=_rag_index_from_env)
     rag_k:     int         = Field(default_factory=_rag_k_from_env, ge=1, le=20)
+
+    # W9 — how chunks are found (src/rag/retrieval.py). Literal + validate_default: a typo in
+    # PIPELINE_RETRIEVAL fails at start-up (pydantic skips validating default_factory values otherwise).
+    retrieval_mode: Literal["dense", "bm25", "hybrid", "dense_rerank", "hybrid_rerank"] = Field(
+        default_factory=_retrieval_mode_from_env, validate_default=True)
 
 
 class RunSummary(BaseModel):

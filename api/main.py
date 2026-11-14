@@ -59,9 +59,22 @@ def _load_rag_index(settings: Settings):
         raise RuntimeError(f"PIPELINE_RAG_INDEX={spec} but no index there; "
                            f"run: python scripts/build_index.py --out {spec}")
     index = open_index(spec)
-    log.info("retrieval on: %d chunks from %s (%s), k=%d", len(index), spec,
-             index.meta.get("backend", "numpy"), settings.rag_k)
+    log.info("retrieval on: %d chunks from %s (%s), k=%d, mode=%s", len(index), spec,
+             index.meta.get("backend", "numpy"), settings.rag_k, settings.retrieval_mode)
+    _warm_up(index, settings.retrieval_mode)
     return index
+
+
+def _warm_up(index, mode: str) -> None:
+    """W9: build BM25 and load the cross-encoder at start-up, not on the first user's question.
+    A rerank mode without sentence-transformers stops the server here (no silent fallback)."""
+    from src.rag.retrieval import bm25_for, get_reranker, needs_bm25, needs_reranker
+    if needs_bm25(mode):
+        store = bm25_for(index)
+        log.info("BM25 ready: %d chunks in %.2f s", len(store.chunks), store.build_seconds)
+    if needs_reranker(mode):
+        get_reranker()
+        log.info("cross-encoder ready")
 
 
 _index = _load_rag_index(_settings)
@@ -164,6 +177,7 @@ async def metrics():
         "endpoints": request_counts,
         "total": sum(request_counts.values()),
         # W6: is retrieval on? (/health stays exactly {"status": "ok"}: the W3 contract test pins it)
-        "retrieval": ({"chunks": len(_index), "k": _settings.rag_k, "index": str(_settings.rag_index)}
+        "retrieval": ({"chunks": len(_index), "k": _settings.rag_k, "index": str(_settings.rag_index),
+                       "mode": _settings.retrieval_mode}
                       if _index is not None else None),
     }
