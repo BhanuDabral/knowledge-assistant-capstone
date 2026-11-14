@@ -88,6 +88,7 @@ def check_prompt_size(text: str, settings: Settings) -> int:
 
 # ─── Local models via Ollama (W4 activity) ─────────────────────────────────
 OLLAMA_BASE_URL = "http://localhost:11434/v1"
+OPENAI_TIMEOUT_S = 60.0          # seconds per OpenAI request (SDK default: 600)
 # One explicit list (not a name-prefix guess) of models routed to Ollama.
 LOCAL_MODELS = frozenset({"llama3.2:3b", "llama3.1:8b", "qwen2.5:7b", "mistral:7b"})
 
@@ -137,7 +138,9 @@ def _client(settings: Settings) -> AsyncOpenAI:
     if is_local(settings.model):
         return AsyncOpenAI(base_url=OLLAMA_BASE_URL, api_key="ollama")   # key required by the SDK, ignored by Ollama
     key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
-    return AsyncOpenAI(api_key=key)
+    # W8: the SDK's default is 600 s per request (+2 retries), and one stalled connection hung the
+    # W8 eval for 25 minutes. Every call here completes in seconds, so fail fast and let it retry.
+    return AsyncOpenAI(api_key=key, timeout=OPENAI_TIMEOUT_S)
 
 
 async def _call_once(q: Question, settings: Settings, context: str | None = None) -> Answer:
