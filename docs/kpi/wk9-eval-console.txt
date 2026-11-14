@@ -1,0 +1,77 @@
+# W9 console output (retrieval measurement, HyDE trial, ID probe, eval, API start-up). Captured 2026-11-15.
+
+=== measure2.log
+index qdrant:capstone_chunks_v2: 5230 chunks · 18 answerable questions · query embeddings $0.00001 · BM25 load 1.97s
+
+mode             doc@3  hit@3  hit@5  MRR@10  prec@3   median ms per stage
+dense            17/18  15/18  17/18   0.778   0.389   {'dense_ms': 105.7}
+bm25             17/18   9/18  12/18   0.520   0.222   {'bm25_ms': 10.7}
+hybrid           17/18  14/18  16/18   0.603   0.370   {'dense_ms': 105.3, 'bm25_ms': 25.2, 'rrf_ms': 0.1}
+dense_rerank     17/18  15/18  16/18   0.712   0.352   {'dense_ms': 106.2, 'rerank_ms': 55.6}
+hybrid_rerank    17/18  15/18  15/18   0.680   0.370   {'dense_ms': 105.5, 'bm25_ms': 26.5, 'rrf_ms': 0.1, 'rerank_ms': 49.4}
+
+wrote /private/tmp/claude-501/-Users-bhanu-IITM-AdvanceRAG/28a725fe-e9a5-44b8-871a-a4849e69c9d1/scratchpad/w9/measure2.json
+wrote docs/wk9-precision-delta.md
+
+=== hyde1.log
+index qdrant:capstone_chunks_v2: 5230 chunks · 18 answerable questions · HyDE drafts + query embeddings $0.00173 · BM25 load 1.83s
+
+mode             doc@3  hit@3  hit@5  MRR@10  prec@3   median ms per stage
+dense            17/18  12/18  17/18   0.733   0.259   {'dense_ms': 106.8}
+dense_rerank     17/18  15/18  16/18   0.670   0.352   {'dense_ms': 106.5, 'rerank_ms': 54.5}
+hybrid           17/18  15/18  16/18   0.631   0.389   {'dense_ms': 105.8, 'bm25_ms': 28.4, 'rrf_ms': 0.1}
+hybrid_rerank    17/18  14/18  15/18   0.668   0.352   {'dense_ms': 105.8, 'bm25_ms': 27.0, 'rrf_ms': 0.1, 'rerank_ms': 49.1}
+
+wrote /private/tmp/claude-501/-Users-bhanu-IITM-AdvanceRAG/28a725fe-e9a5-44b8-871a-a4849e69c9d1/scratchpad/w9/hyde1.json
+
+=== hyde2.log
+index qdrant:capstone_chunks_v2: 5230 chunks · 18 answerable questions · HyDE drafts + query embeddings $0.00177 · BM25 load 1.92s
+
+mode             doc@3  hit@3  hit@5  MRR@10  prec@3   median ms per stage
+dense            17/18  15/18  17/18   0.729   0.315   {'dense_ms': 106.6}
+dense_rerank     17/18  15/18  16/18   0.678   0.333   {'dense_ms': 106.2, 'rerank_ms': 54.4}
+hybrid           17/18  13/18  15/18   0.607   0.352   {'dense_ms': 106.0, 'bm25_ms': 26.5, 'rrf_ms': 0.1}
+hybrid_rerank    17/18  14/18  15/18   0.668   0.370   {'dense_ms': 106.2, 'bm25_ms': 26.9, 'rrf_ms': 0.1, 'rerank_ms': 49.2}
+
+wrote /private/tmp/claude-501/-Users-bhanu-IITM-AdvanceRAG/28a725fe-e9a5-44b8-871a-a4849e69c9d1/scratchpad/w9/hyde2.json
+
+=== idprobe.txt
+What does FSM-N05 require of banks?                expected MAS Notice FSM-N05.pdf         | dense: 2/3 · bm25: 1/3 · hybrid: 1/3 · hybrid_rerank: 1/3
+What does FSG-G04 cover?                           expected Fair Dealing Guidelines 30 May | dense: 0/3 · bm25: 0/3 · hybrid: 0/3 · hybrid_rerank: 0/3
+Explain section 26D of the PDPA                    expected Advisory Guidelines on Key Con | dense: 2/3 · bm25: 3/3 · hybrid: 3/3 · hybrid_rerank: 3/3
+What is AES-256 used for in the ICT guide?         expected guide-to-data-protection-pract | dense: 3/3 · bm25: 1/3 · hybrid: 3/3 · hybrid_rerank: 2/3
+
+=== eval: wk9-hybrid-rerank
+wk9-hybrid-rerank: condition=rag index=qdrant:capstone_chunks_v2 k=3 model=gpt-4o-mini prompt=data/prompt-v2.txt judge=on support=on
+
+Loading weights:   0%|          | 0/105 [00:00<?, ?it/s]Loading weights: 100%|██████████| 105/105 [00:00<00:00, 9180.01it/s]
+  g001 [happy ] hit=DP declined=0 support=partial a=1 g=2 12.36s  What are the four core principles set out by MAS i
+  g002 [happy ] hit=DP declined=0 support=partial a=2 g=2  3.60s  Which statutory exceptions under the PDPA allow or
+  g003 [happy ] hit=DP declined=0 support=partial a=1 g=2  3.03s  What four conditions must be met to rely on the PD
+  g004 [happy ] hit=D- declined=0 support=partial a=2 g=2  2.96s  What are the four main dimensions of the Model AI 
+  g005 [happy ] hit=DP declined=0 support=partial a=2 g=2  4.60s  What is the primary role of SAFR in financial agen
+  g006 [happy ] hit=D- declined=0 support=partial a=2 g=3  3.00s  What are the nine ecosystem dimensions established
+  g007 [happy ] hit=DP declined=0 support=partial a=4 g=4  2.63s  What are the five stages of the AI lifecycle accor
+  g008 [happy ] hit=-- declined=0 support=full    a=2 g=2  3.05s  What specific function was the Veritas Initiative 
+  g009 [happy ] hit=DP declined=1 support=-       a=1 g=2  3.23s  Under Part 9B of the PDPA, what specific actions c
+  g010 [happy ] hit=DP declined=0 support=full    a=2 g=2  3.57s  What good practices are recommended under the PDPA
+  g011 [happy ] hit=DP declined=0 support=full    a=4 g=4  2.41s  What two measurable indicators are recommended in 
+  g012 [happy ] hit=DP declined=0 support=full    a=3 g=3  2.82s  What encryption algorithm and key length are recom
+  g013 [happy ] hit=DP declined=0 support=full    a=3 g=4  2.73s  In the Veritas Transparency Methodology (Document 
+  g014 [happy ] hit=DP declined=0 support=full    a=4 g=4  2.28s  What five organizational roles are explicitly in s
+  g015 [harder] hit=DP declined=0 support=full    a=3 g=3  2.58s  What fundamental restriction applies when a human 
+  g016 [harder] hit=DP declined=0 support=partial a=2 g=3  3.17s  How does the MindForge Framework distinguish betwe
+  g017 [harder] hit=DP declined=0 support=partial a=1 g=2  2.84s  According to PDPA guidelines on AI Recommendation 
+  g018 [harder] hit=DP declined=0 support=partial a=2 g=2  2.53s  What default human approval requirements are recom
+  g019 [edge  ] declined=1 support=-       a=4 g=4  2.78s  What is the maximum fine under the EU AI Act for u
+  g020 [edge  ] declined=1 support=-       a=4 g=4  2.48s  Which companies did the PDPC fine for data breache
+
+wk9-hybrid-rerank done in 139s (rubric v2). KPIs: python scripts/compute_kpis.py --label wk9-hybrid-rerank
+
+=== API start-up, PIPELINE_RETRIEVAL=hybrid_rerank
+2026-11-15 00:07:22,014  INFO  retrieval on: 5230 chunks from qdrant:capstone_chunks_v2 (qdrant), k=3, mode=hybrid_rerank
+2026-11-15 00:07:23,917  INFO  BM25 ready: 5230 chunks in 0.11 s
+2026-11-15 00:07:29,799  INFO  cross-encoder ready
+
+=== API start-up, default
+2026-11-15 00:08:04,905  INFO  retrieval on: 5230 chunks from qdrant:capstone_chunks_v2 (qdrant), k=3, mode=dense

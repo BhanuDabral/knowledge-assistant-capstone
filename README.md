@@ -14,6 +14,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
   - `src/pipeline/` — Week 2 async batch pipeline (settings, logging, pipeline, store, query)
   - `src/rag/` — Week 6 naive RAG (chunk, embed, index, retrieve, grounded prompt); Week 7 Qdrant store (`qdrant_store.py`)
   - `src/ingest/` — Week 8 ingestion pipeline (PDF parsing + headings, chunkers, PII scrubbing, metadata)
+  - `src/rag/retrieval.py` — Week 9 retrieval modes (BM25, hybrid RRF, cross-encoder rerank); `query_rewrite.py` (HyDE trial)
   - `src/eval/` — Week 5–6 evaluation (golden set, judge, pairwise, RAG measures)
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
@@ -223,4 +224,29 @@ pytest                                               # 142 tests, offline
 
 The Growth Guide's code assumes mixed PDF/HTML/DOCX files and other module names; it was adapted, not pasted
 (HTML/DOCX parsing is covered in the notebooks; the capstone corpus is PDF only).
+
+## Week 9 — Hybrid search, reranking, query rewriting
+
+Built and measured the course's advanced retrieval stack, **BM25 + dense fused with RRF → cross-encoder rerank**,
+plus HyDE. On this golden set it does not beat W8's dense retrieval (precision@3 15/18 both; MRR 0.778 → 0.680), so
+**the default stays dense**; every mode is one setting away.
+
+```bash
+pip install -r requirements.txt                    # adds rank-bm25
+pip install -r requirements-local.txt              # cross-encoder for the rerank modes (PyTorch)
+python scripts/measure_retrieval.py --delta docs/wk9-precision-delta.md     # 5 modes, retrieval metrics, ~$0
+PIPELINE_RETRIEVAL=hybrid_rerank uvicorn api.main:app --port 8000          # logs "BM25 ready" + "cross-encoder ready"
+uvicorn api.main:app --port 8000                                            # default: mode=dense
+pytest                                                                      # 158 tests, offline
+```
+
+- [x] Track A notebooks (Day 1 hybrid search, Day 2 rerank + rewrite) run end to end: in the course folder
+- [x] `src/rag/retrieval.py`: BM25, RRF, cross-encoder; `PIPELINE_RETRIEVAL` = dense | bm25 | hybrid | dense_rerank | hybrid_rerank
+- [x] `scripts/measure_retrieval.py`: hit@3/@5 (the guide's precision@k), MRR@10, true precision, per-stage latency
+- [x] Core: `docs/kpi/wk9-snapshot.md`, `docs/wk9-precision-delta.md`, ADR 0001 §15, ADR 0003 change log
+- [x] Stretch: HyDE (`src/rag/query_rewrite.py`), measured twice and dropped (`docs/wk9-query-rewrite-trial.md`)
+- [x] Activity: failure analysis of 5 questions (`docs/wk9-failure-analysis.md`)
+
+The course's `qdrant_rag.py` doesn't exist here: retrieval is selected in `naive_rag.retrieve()`, which the API,
+the UI stream and the eval all call. Precision is page-based because the golden set records pages, not chunk ids.
 

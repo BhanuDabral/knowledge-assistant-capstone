@@ -109,3 +109,4 @@ evidence of a better configuration.
 |---|---|---|
 | 2026-11-14 | Draft | W7: embedder × chunker grid, Qdrant migration, decisions above |
 | 2026-11-14 | Draft (+W8) | Chunker re-tested against structure-aware (heading-split) chunking: rejected (doc 16/18, page 13/18, accuracy 2.20 vs 2.70). Sentence-aware kept; chunks now carry section, publisher, year and PII metadata in `capstone_chunks_v2` (ADR 0001 §14). Open question 3: sentence-aware's fully-supported count re-measured at 9/16 (W8), consistent with the W7 run |
+| 2026-11-15 | Draft (+W9) | Hybrid (BM25 + dense, RRF k = 60) and cross-encoder reranking measured: no gain (P@3 15/18 = dense; MRR 0.680 vs 0.778). Dense stays the default retrieval; other modes selectable via PIPELINE_RETRIEVAL (ADR 0001 §15) |

@@ -147,6 +147,7 @@ evidence gaps to close").
 | 2026-11-14 | v1 (+W6) | Naive RAG live on /ask and /ask_batched (section 12). Baseline KPIs from wk6-rag-medium against the DR #1 controls; top 3 limits recorded; both API paths measured (wk6-rag-medium-stream) |
 | 2026-11-14 | v1 (+W7) | Retrieval stack decided in ADR 0003 (draft): text-embedding-3-small, sentence-aware chunker, Qdrant Cloud (cosine, HNSW, hnsw_ef 256). Migration parity 20/20; KPIs in docs/kpi/wk7-snapshot.md |
 | 2026-11-14 | v1 (+W8) | Ingestion pipeline (section 14): PDF parsing with heading detection, PII scrubbed before embedding (narrow policy), metadata payload + filters; default now `capstone_chunks_v2` (retrieval unchanged, parity 20/20). Structure-aware chunking measured and rejected. KPIs in docs/kpi/wk8-snapshot.md; audit in docs/wk8-pii-audit.md |
+| 2026-11-15 | v1 (+W9) | Hybrid retrieval (BM25 + dense via RRF) and cross-encoder reranking built and measured (section 15): no precision gain on the golden set (P@3 15/18 both; MRR 0.778 → 0.680), so the default stays dense; stack selectable with PIPELINE_RETRIEVAL. HyDE (Stretch) dropped. KPIs in docs/kpi/wk9-snapshot.md |
 
 ## 12. W6 — Naive RAG live
 
@@ -258,4 +259,46 @@ before any confidential document is added.
 **Operational KPIs** (`docs/kpi/wk8-snapshot.md`): document hit 17/18, page hit 15/18 (unchanged from W7),
 accuracy 2.50 (inside the ±0.25 noise; the same chunks scored 2.70 on NumPy), 0/18 unnecessary refusals,
 $0.000164 per query, p50 3.28 s.
+
+## 15. W9 — Hybrid retrieval + cross-encoder reranking (measured, not adopted as default)
+
+> Drafted by Claude Code from the W9 runs — review and reword.
+
+**Decision:** the retrieval stack below is built and selectable (`PIPELINE_RETRIEVAL`), but the app's default
+**stays dense** (W8). On the 18 answerable golden questions it ties dense on precision@3 (15/18), is worse on
+precision@5 (15 vs 17), MRR@10 (0.680 vs 0.778) and fully supported answers (7/17 vs 9/18), changed one answer from
+right to wrong (g001), and adds 77 ms plus a PyTorch dependency. Rule agreed before measuring: switch only if it helps.
+
+**Retrieval stack (as built):**
+- BM25 library: rank-bm25 (BM25Okapi), built in memory over the served index's chunks (5,230; 0.11 s, plus ~1.9 s
+  to read payloads from Qdrant)
+- Tokenization: lowercase, hyphens and slashes kept inside tokens (W9 Day 1: keeps "FSM-N05", "26D" whole)
+- Dense: text-embedding-3-small on `capstone_chunks_v2` (unchanged)
+- Fusion: RRF, k = 60, 10 candidates per retriever, top 10 fused
+- Reranker: cross-encoder/ms-marco-MiniLM-L-6-v2, local CPU, ~50 ms for 10 candidates; top 3 to the prompt
+- Modes: dense (default) · bm25 · hybrid · dense_rerank · hybrid_rerank; a rerank mode without sentence-transformers
+  stops the API at start-up (no silent fallback)
+
+**Why it didn't help here:** dense already ranks the relevant chunk first for 12/18 questions; the golden questions
+are long natural-language questions with no exact identifiers, BM25's strength; and BM25 brings in chunks that
+*mention* a framework by name (reference lists, introductions), which the web-trained cross-encoder then ranks first.
+
+**Rejected alternatives:**
+- Hybrid + rerank as default: measured (above).
+- HyDE query rewriting (Stretch): hit@3 12–15/18 vs 15/18, unstable between runs, worse on its target question,
+  +3.15 s and +57% cost per query (`docs/wk9-query-rewrite-trial.md`).
+- Cohere Rerank API: paid, sends chunks to another processor; the local model already shows the effect.
+- Weighted score fusion: needs per-corpus weight tuning; RRF is tuning-free and was enough to measure the idea.
+- Larger cross-encoder (L-12): the problem was which candidates reach the reranker, not its size.
+- LlamaIndex: the stack is ~170 lines from scratch; revisit after W12.
+
+**Operational KPIs** (`docs/kpi/wk9-snapshot.md`): dense default unchanged: doc hit 17/18, page hit 15/18,
+accuracy 2.50 (W8 run), $0.000164 per query.
+
+**Known gaps to revisit:**
+- Lists split across chunks (g004, g006) and gold pages that are too narrow (g004, g006) or too broad (g001, g017):
+  ingestion and evaluation work for W10–W11 (`docs/wk9-failure-analysis.md`).
+- Hybrid may still help identifier-style questions ("section 26D"); the golden set has none. Add some before re-testing.
+- A false-premise question (g017, "three elements" where there are four) is answered with three; a prompt guard
+  is a candidate for W11.
 
