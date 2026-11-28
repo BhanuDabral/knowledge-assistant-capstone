@@ -1,6 +1,6 @@
 # W8 PII Audit — capstone_chunks_v2
 
-> Drafted by Claude Code from the ingestion run and the audit below — review and reword.
+
 
 **Date:** 2026-11-14
 **Corpus:** `data/corpus/raw/` (15 public PDFs from IMDA, PDPC, the AI Verify Foundation and MAS; `SAFR.pdf` v1.0 excluded)

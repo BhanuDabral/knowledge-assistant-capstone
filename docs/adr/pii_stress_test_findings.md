@@ -1,6 +1,6 @@
 # PII Stress Test — W8 Activity Findings
 
-> Drafted by Claude Code from the run output (`scripts/pii_stress_test.py`) — review and reword.
+
 
 **Date:** 2026-11-14
 **Run by:** Bhanu Dabral

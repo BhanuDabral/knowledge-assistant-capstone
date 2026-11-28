@@ -1,6 +1,6 @@
 # KPI Snapshot — Week 8 — Ingestion pipeline, metadata and PII
 
-> Drafted by Claude Code from the run results — review and reword the analysis before relying on it.
+
 > Numbers from `scripts/compute_kpis.py` over `data/answers.db` (`rag_runs`, `eval_runs`). Decisions: ADR 0001 §14.
 
 **Date:** 14/11/2026 · **Run:** `wk8-qdrant` · **Store:** Qdrant Cloud, `capstone_chunks_v2` (5,230 points, 1,536 dims,
