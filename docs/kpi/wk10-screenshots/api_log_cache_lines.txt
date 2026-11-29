@@ -1,0 +1,4 @@
+2026-11-29 22:38:33,967  INFO  retrieval on: 5230 chunks from qdrant:capstone_chunks_v2 (qdrant), k=3, mode=dense
+2026-11-29 22:39:32,416  INFO  cache hit (stream)  similarity=1.0000  matched="What four conditions must be met to rely on the PDPA's Research Exception?"
+2026-11-29 22:39:39,697  INFO  cache hit (stream)  similarity=0.9651  matched='How does the MindForge Framework distinguish between an AI "Model", an AI "Syste'
+2026-11-29 22:39:46,033  INFO  cache: identifier guard blocked a 0.9546 match 'What does Veritas Document 3A assess?' for 'What does Veritas Document 3C assess?'

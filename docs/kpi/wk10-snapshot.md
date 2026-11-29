@@ -103,6 +103,16 @@ Lookup scan cost (NumPy, `data/cache.db`): **0.3 ms** at 20 entries, 6.5 ms at 1
 | `--restore` to the original version | the bulk-ingest ids 1615–1626 live again; 24 tombstoned copies kept |
 | Dense hit@3 / hit@5 / MRR before, after update, after rollback | 15/18 · 17/18 · 0.778, all three times |
 
+## In the app (`wk10-screenshots/`, API + Streamlit UI, 29/11/2026, cache cleared first)
+
+| Screenshot | What it shows |
+|---|---|
+| `ui_1_cold.png` | First ask: answer + `Retrieved passages:` (full pipeline, ~2.5 s) |
+| `ui_2_warm_repeat.png` | Same question: `Served from the semantic cache (similarity 1.000; first asked as …)`, same passages |
+| `ui_3_paraphrase_hit.png` | A paraphrase of g016 served from the cache at 0.965 |
+| `ui_4_guard_blocks_3c.png` | "Veritas Document 3C" after "3A" was cached: a fresh 3C answer. API log: `identifier guard blocked a 0.9546 match` (`api_log_cache_lines.txt`) |
+| `api_metrics.png` | `/metrics`: 5,230 live chunks; cache entries, hits, threshold 0.95, guard on |
+
 ## Known risks
 
 - **False hits on word-only differences.** The guard sees digits, not words ("Read" vs "Bash" action: 0.82 today,
