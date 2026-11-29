@@ -124,8 +124,8 @@ async def main(args) -> int:
         f"  ({result['pii_flags']} PII flags, embed ${result['embed_cost_usd']:.5f}, {result['seconds']} s)"
         if action != "remove" else ""))
     if args.keep_cache:
-        print("  Cache cleared: NO (--keep-cache). Cached answers may now be STALE: run")
-        print("                 python -c \"from src.rag import cache; print(cache.clear())\"  after the last update.")
+        print("  Cache cleared: NO (--keep-cache). Cached answers may now be STALE: after the last update run")
+        print("                 python -m scripts.cache_admin clear")
     else:
         print(f"  Cache cleared: {result['cache_cleared']} entries")
     print(f"  Now live:      {index.count(source)} chunks of this document; logged in {CHANGELOG}")

@@ -207,6 +207,8 @@ async def ingest_or_update_source(path: str | Path, index, settings: Settings, s
     n_tombstoned = tombstone_source(index.client, index.collection, source)
     build = {k: index.meta[k] for k in ("embedder", "chunker", "chunk_size", "chunk_overlap", "scrubber", "parser")
              if index.meta.get(k) is not None}
+    build.setdefault("embedder", "fake" if settings.use_fake else model)     # an empty collection records none
+    build.setdefault("chunker", _update_chunker(index))
     upsert_chunks(index.client, index.collection, chunks, vectors, build)
     index.__dict__.pop("_bm25", None)                   # W9 BM25 (this process) rebuilds on next use
     n_cleared = cache.clear(settings.cache_db) if clear_cache_after else 0

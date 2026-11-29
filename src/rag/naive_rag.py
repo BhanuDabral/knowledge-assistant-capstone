@@ -284,7 +284,7 @@ def top_k(query_vec: np.ndarray, index: RagIndex, k: int = 3) -> list[dict]:
 
 
 def _check_embedder(index, settings: Settings) -> str:
-    model = index.meta.get("embedder", EMBED_MODEL)
+    model = index.meta.get("embedder") or EMBED_MODEL        # W10: a collection started empty records none
     if (model == "fake") != settings.use_fake:
         raise ValueError(f"index embedder {model!r} doesn't match use_fake={settings.use_fake}")
     return model
