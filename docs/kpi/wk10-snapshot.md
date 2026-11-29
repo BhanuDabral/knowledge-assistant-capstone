@@ -89,7 +89,7 @@ already a Layer 1 hit. Not padding the prompt to reach 1,024: that costs more th
 
 The question is embedded **once** per request; that vector serves the cache lookup and dense retrieval
 (`naive_rag.embed_question`). A miss costs one embedding, as in W9: the cache adds no API call.
-Lookup scan cost (NumPy, `data/cache.db`): **0.3 ms** at 20 entries, 6.5 ms at 1,000, 57 ms at 10,000.
+Lookup scan cost (NumPy, `data/cache.db`): **0.4 ms** at 20 entries, 6.1 ms at 1,000, 57 ms at 10,000.
 
 ## KB lifecycle (Core Step 2), on the real collection
 

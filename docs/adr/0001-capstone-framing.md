@@ -311,7 +311,7 @@ accuracy 2.50 (W8 run), $0.000164 per query.
 - **Layer 1, semantic cache:** in front of `/ask_batched` and `/ask` when retrieval is on (`PIPELINE_CACHE=on`).
   SQLite at `data/cache.db`, git-ignored: not `results.db` as the guide suggests, because that file is tracked
   in this public repo. Entries are typed (`answer` JSON vs `stream` text) and keep the passages they were built
-  from, so a hit still shows its sources. NumPy scan: 0.3 ms at 20 entries, 57 ms at 10,000; move the cache into
+  from, so a hit still shows its sources. NumPy scan: 0.4 ms at 20 entries, 57 ms at 10,000; move the cache into
   Qdrant only if it grows past ~10K entries.
 - **Threshold 0.95 + identifier guard** (`PIPELINE_CACHE_GUARD=on`): a hit is served only if both questions carry the
   same digit-bearing identifiers (years, document numbers, codes). Measured: on this corpus, questions that differ
