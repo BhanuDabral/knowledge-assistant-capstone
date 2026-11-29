@@ -55,8 +55,10 @@ def test_isempty_matches_absent_field_and_isnull_does_not(index):
 def test_tombstone_marks_only_that_source_and_only_once(index):
     n_leave = index.count("leave.txt")
     assert n_leave > 0
+    total = len(index)
     assert qs.tombstone_source(index.client, "kb", "leave.txt", at=1000.0) == n_leave
     assert index.count("leave.txt") == 0 and index.count("leave.txt", live_only=False) == n_leave
+    assert len(index) == total - n_leave and index.count(live_only=False) == total    # len = live chunks
     assert index.count("feat.txt") > 0                  # other documents untouched
     assert qs.tombstone_source(index.client, "kb", "leave.txt", at=2000.0) == 0   # already dead: not re-stamped
     stamps = {p.payload["deleted_at"] for p in index.client.scroll("kb", limit=100)[0] if "deleted_at" in p.payload}

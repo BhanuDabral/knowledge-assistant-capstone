@@ -119,7 +119,8 @@ class QdrantIndex:
     meta: dict = field(default_factory=dict)
 
     def __len__(self) -> int:
-        return self.client.count(self.collection, exact=True).count
+        """Live chunks (W10): tombstoned points are history, not part of the KB. count(live_only=False) for all."""
+        return self.count()
 
     def search(self, query_vec: np.ndarray, k: int = 3, filters: dict | None = None,
                include_deleted: bool = False) -> list[dict]:
