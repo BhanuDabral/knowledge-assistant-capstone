@@ -208,4 +208,4 @@ async def metrics():
 def _cache_stats() -> dict:
     from src.rag import cache
     return {**cache.stats(_settings.cache_db), "threshold": _settings.cache_threshold,
-            "db": str(_settings.cache_db)}
+            "identifier_guard": _settings.cache_guard, "db": str(_settings.cache_db)}

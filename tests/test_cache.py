@@ -59,6 +59,23 @@ def test_kinds_are_separate_and_put_replaces_the_same_question(db):
         cache.put("q", vec(1, 0), "x", db, kind="other")
 
 
+def test_specifics_are_the_digit_bearing_identifiers():
+    assert cache.specifics("What does MAS Notice FSM-N05 require?") == {"fsm-n05"}
+    assert cache.specifics("Fines in 2026 under Part 9B, Document 3C.") == {"2026", "9b", "3c"}
+    assert cache.specifics("What are the FEAT principles?") == frozenset()
+
+
+def test_identifier_guard_blocks_a_lookalike_and_allows_a_paraphrase(db):
+    cache.put("What does MAS Notice FSM-N05 require?", vec(1, 0), "N05 answer", db)
+    same_vec = vec(1, 0)                                              # as if the embedder could not tell them apart
+    assert cache.lookup(same_vec, db_path=db, question="What does MAS Notice FSM-N06 require?") is None
+    assert cache.lookup(same_vec, db_path=db, question="what is required by mas notice fsm-n05")["answer"] == "N05 answer"
+    assert cache.lookup(same_vec, db_path=db)["answer"] == "N05 answer"     # guard off: the false hit
+    cache.put("What does MAS Notice FSM-N06 require?", vec(0.9, 0.1), "N06 answer", db)
+    got = cache.lookup(same_vec, threshold=0.9, db_path=db, question="What does MAS Notice FSM-N06 require?")
+    assert got["answer"] == "N06 answer"                              # the eligible entry, though not the closest
+
+
 def test_vectors_of_another_dimension_are_ignored(db):
     cache.put("fake-embedder question", vec(1, 0, 0), "a", db)
     assert cache.lookup(vec(1, 0, 0, 0), threshold=-1, db_path=db) is None
@@ -160,4 +177,4 @@ def test_ask_batched_is_cached_and_metrics_report_it(cached_client):
     a2 = cached_client.post("/ask_batched", json=q).json()
     assert a1["content"] == a2["content"] and a2["cost_usd"] == 0.0   # fake embedder: the hit costs nothing
     m = cached_client.get("/metrics").json()["cache"]
-    assert m["n_entries"] == 1 and m["total_hits"] == 1 and m["threshold"] == 0.95
+    assert m["n_entries"] == 1 and m["total_hits"] == 1 and m["threshold"] == 0.95 and m["identifier_guard"]

@@ -1,0 +1,109 @@
+index qdrant:capstone_chunks_v2 · mode dense · k 3 · threshold 0.95 · guard True · 20 questions · cache db data/cache_wk10_measure.db
+  cold       g001  hit=False best_sim=0.0000   3214 ms  $0.000155
+  cold       g002  hit=False best_sim=0.3192   2754 ms  $0.000175
+  cold       g003  hit=False best_sim=0.6317   2957 ms  $0.000194
+  cold       g004  hit=False best_sim=0.4818   2234 ms  $0.000169
+  cold       g005  hit=False best_sim=0.4845   2841 ms  $0.000151
+  cold       g006  hit=False best_sim=0.7728   2590 ms  $0.000178
+  cold       g007  hit=False best_sim=0.5732   4442 ms  $0.000150
+  cold       g008  hit=False best_sim=0.3499   1904 ms  $0.000132
+  cold       g009  hit=False best_sim=0.5232   2942 ms  $0.000186
+  cold       g010  hit=False best_sim=0.7032   2528 ms  $0.000177
+  cold       g011  hit=False best_sim=0.5682   2129 ms  $0.000154
+  cold       g012  hit=False best_sim=0.3142   1738 ms  $0.000144
+  cold       g013  hit=False best_sim=0.3888   2532 ms  $0.000174
+  cold       g014  hit=False best_sim=0.6579   1987 ms  $0.000150
+  cold       g015  hit=False best_sim=0.4897   2413 ms  $0.000166
+  cold       g016  hit=False best_sim=0.6756   2667 ms  $0.000169
+  cold       g017  hit=False best_sim=0.6513   2735 ms  $0.000202
+  cold       g018  hit=False best_sim=0.4930   2456 ms  $0.000172
+  cold       g019  hit=False best_sim=0.4307   1773 ms  $0.000140
+  cold       g020  hit=False best_sim=0.5300   2258 ms  $0.000186
+  warm       g001  hit=True  best_sim=1.0000    261 ms  $0.000000
+  warm       g002  hit=True  best_sim=1.0000    221 ms  $0.000000
+  warm       g003  hit=True  best_sim=1.0000    242 ms  $0.000000
+  warm       g004  hit=True  best_sim=1.0000    258 ms  $0.000000
+  warm       g005  hit=True  best_sim=1.0000    308 ms  $0.000000
+  warm       g006  hit=True  best_sim=1.0000    241 ms  $0.000000
+  warm       g007  hit=True  best_sim=1.0000    220 ms  $0.000000
+  warm       g008  hit=True  best_sim=1.0000    300 ms  $0.000000
+  warm       g009  hit=True  best_sim=1.0000    221 ms  $0.000000
+  warm       g010  hit=True  best_sim=1.0000    230 ms  $0.000000
+  warm       g011  hit=True  best_sim=1.0000    252 ms  $0.000000
+  warm       g012  hit=True  best_sim=1.0000    230 ms  $0.000000
+  warm       g013  hit=True  best_sim=1.0000    257 ms  $0.000000
+  warm       g014  hit=True  best_sim=1.0000    273 ms  $0.000000
+  warm       g015  hit=True  best_sim=1.0000    216 ms  $0.000000
+  warm       g016  hit=True  best_sim=1.0000    248 ms  $0.000000
+  warm       g017  hit=True  best_sim=1.0000    236 ms  $0.000001
+  warm       g018  hit=True  best_sim=1.0000    233 ms  $0.000000
+  warm       g019  hit=True  best_sim=1.0000    231 ms  $0.000000
+  warm       g020  hit=True  best_sim=1.0000    249 ms  $0.000000
+  paraphrase g001  hit=False best_sim=0.9287   2597 ms  $0.000153
+  paraphrase g002  hit=True  best_sim=0.9583    292 ms  $0.000001
+  paraphrase g003  hit=False best_sim=0.9059   3447 ms  $0.000197
+  paraphrase g004  hit=False best_sim=0.9320   2143 ms  $0.000166
+  paraphrase g005  hit=False best_sim=0.9060   2362 ms  $0.000167
+  paraphrase g006  hit=True  best_sim=0.9501    251 ms  $0.000000
+  paraphrase g007  hit=False best_sim=0.9391   2189 ms  $0.000172
+  paraphrase g008  hit=False best_sim=0.9058   1795 ms  $0.000134
+  paraphrase g009  hit=False best_sim=0.9085   2855 ms  $0.000191
+  paraphrase g010  hit=False best_sim=0.9361   3105 ms  $0.000182
+  paraphrase g011  hit=False best_sim=0.8919   2535 ms  $0.000174
+  paraphrase g012  hit=False best_sim=0.9259   1876 ms  $0.000138
+  paraphrase g013  hit=False best_sim=0.9297   3116 ms  $0.000207
+  paraphrase g014  hit=False best_sim=0.9371   1993 ms  $0.000162
+  paraphrase g015  hit=False best_sim=0.8705   2346 ms  $0.000169
+  paraphrase g016  hit=True  best_sim=0.9651    236 ms  $0.000001
+  paraphrase g017  hit=False best_sim=0.9174   2496 ms  $0.000166
+  paraphrase g018  hit=False best_sim=0.8803   2290 ms  $0.000164
+  paraphrase g019  hit=False best_sim=0.8771   1444 ms  $0.000129
+  paraphrase g020  hit=False best_sim=0.9107   2263 ms  $0.000173
+  Layer 2  k=3  call 1: prompt   632 tokens, cached     0
+  Layer 2  k=3  call 2: prompt   632 tokens, cached     0
+  Layer 2  k=10 call 1: prompt  1354 tokens, cached  1280
+  Layer 2  k=10 call 2: prompt  1354 tokens, cached  1280
+  scan         20 entries: 0.4 ms per lookup
+  scan       1000 entries: 6.1 ms per lookup
+  scan      10000 entries: 57.2 ms per lookup
+  near-miss 0.9546  guard BLOCKS  'What does Veritas Document 3A assess?'  vs  'What does Veritas Document 3C assess?'
+  near-miss 0.9584  guard BLOCKS  'What does MAS Notice FSM-N05 require?'  vs  'What does MAS Notice FSM-N06 require?'
+  near-miss 0.9675  guard BLOCKS  'Which companies did the PDPC fine for data breaches in 2026?'  vs  'Which companies did the PDPC fine for data breaches in 2025?'
+  near-miss 0.6738  guard passes  'What is the maximum fine under the PDPA?'  vs  'What is the maximum fine under the EU AI Act?'
+  near-miss 0.8600  guard passes  'Does the PDPA Research Exception require consent?'  vs  'Does the PDPA Business Improvement Exception require consent?'
+  near-miss 0.8246  guard passes  'What encryption key length is recommended for long-term data retention?'  vs  'What encryption key length is recommended for data in transit?'
+  near-miss 0.8368  guard passes  'What are the four dimensions of the Model AI Governance Framework for Agentic AI?'  vs  'What are the nine dimensions of the Model AI Governance Framework for Generative AI?'
+  near-miss 0.8205  guard passes  'What default approval is recommended for the Read agent action?'  vs  'What default approval is recommended for the Bash agent action?'
+
+══ W10 cost + latency (golden set, /ask_batched path) ══
+
+  pass         hits      p50      p95   cost/query      total
+  cold         0/20   2530ms   3214ms  $ 0.0001662  $ 0.00332
+  warm        20/20    242ms    300ms  $ 0.0000004  $ 0.00001
+  paraphrase   3/20   2276ms   3116ms  $ 0.0001423  $ 0.00284
+
+  warm vs cold: cost −99.8%, p50 −90.4%; warm answers identical to cold: True
+  paraphrase false hits: 0
+
+  paraphrase ↔ own original cosine: min 0.8705, median 0.9217, max 0.9651
+  closest DIFFERENT questions: {'a': 'p:g004', 'b': 'p:g006', 'cosine': 0.7894}
+
+  threshold    paraphrase hits (no guard / guard)   golden false-hit pairs (no guard / guard)
+        0.8                 20/20       20/20                     0/760        0/760
+       0.85                 20/20       20/20                     0/760        0/760
+        0.9                 16/20       16/20                     0/760        0/760
+       0.92                 10/20       10/20                     0/760        0/760
+       0.95                  3/20        3/20                     0/760        0/760
+       0.97                  0/20        0/20                     0/760        0/760
+       0.98                  0/20        0/20                     0/760        0/760
+
+  threshold  near-miss FALSE hits: no guard / with guard
+        0.8           7/8           4/8
+       0.85           4/8           1/8
+        0.9           3/8           0/8
+       0.92           3/8           0/8
+       0.95           3/8           0/8
+       0.97           0/8           0/8
+       0.98           0/8           0/8
+
+wrote docs/kpi/wk10-cache-results.json

@@ -359,7 +359,8 @@ async def cache_lookup(question: str, index, settings: Settings, kind: str) -> t
     """Embed the question once and look it up in the semantic cache. Returns (vector, embed cost, hit or None)."""
     from src.rag import cache
     vec, cost = await embed_question(question, index, settings)
-    hit = await asyncio.to_thread(cache.lookup, vec, settings.cache_threshold, settings.cache_db, kind)
+    hit = await asyncio.to_thread(cache.lookup, vec, settings.cache_threshold, settings.cache_db, kind, True,
+                                  question if settings.cache_guard else None)
     if hit:
         logger.info("cache hit (%s)  similarity=%.4f  matched=%r", kind, hit["similarity"], hit["matched_question"][:80])
     return vec, cost, hit

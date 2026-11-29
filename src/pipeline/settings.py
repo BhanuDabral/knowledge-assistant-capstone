@@ -57,6 +57,11 @@ def _cache_threshold_from_env() -> float:
     return float(os.getenv("PIPELINE_CACHE_THRESHOLD", "0.95"))
 
 
+def _cache_guard_from_env() -> bool:
+    """PIPELINE_CACHE_GUARD (W10): on (default) | off. Same digit-bearing identifiers required for a hit."""
+    return os.getenv("PIPELINE_CACHE_GUARD", "on").strip().lower() not in {"0", "off", "false", "no"}
+
+
 def _cache_db_from_env() -> Path:
     return Path(os.getenv("PIPELINE_CACHE_DB", "").strip() or "data/cache.db")
 
@@ -98,6 +103,7 @@ class Settings(BaseModel):
     cache_threshold: float = Field(default_factory=_cache_threshold_from_env, ge=0.5, le=1.0,
                                    validate_default=True)
     cache_db:        Path  = Field(default_factory=_cache_db_from_env)
+    cache_guard:     bool  = Field(default_factory=_cache_guard_from_env)   # identifier guard (src/rag/cache.py)
 
 
 class RunSummary(BaseModel):
