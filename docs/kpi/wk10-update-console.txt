@@ -1,0 +1,93 @@
+$ # 1. The IsNull trap on the real collection (capstone_chunks_v2, never tombstoned yet)
+points: 5230   IsNull(deleted_at): 0   IsEmpty(deleted_at): 5230
+
+$ python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf" --dry-run
+W1129 22:07:46.574000 5773 .venv/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Collection 'capstone_chunks_v2': 5230 live chunks, 5230 points
+Document   'MAS Notice FSM-N05.pdf': 12 live chunks now
+Dry run: would tombstone 12 chunks and insert 12 ({'chunks': 12, 'headings': 0, 'pii_flags': 0}); cache cleared. Nothing written.
+
+$ python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf"
+W1129 22:07:52.382000 5775 .venv/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Collection 'capstone_chunks_v2': 5230 live chunks, 5230 points
+Document   'MAS Notice FSM-N05.pdf': 12 live chunks now
+
+Update complete for MAS Notice FSM-N05.pdf (replace):
+  Tombstoned:    12 old chunks (kept, deleted_at set)
+  Inserted:      12 new chunks  (0 PII flags, embed $0.00002, 4.4 s)
+  Cache cleared: 0 entries
+  Now live:      12 chunks of this document; logged in docs/kb-changelog.md
+
+$ python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf" --history
+Collection 'capstone_chunks_v2': 5230 live chunks, 5242 points
+Document   'MAS Notice FSM-N05.pdf': 12 live chunks now
+
+Versions (tombstoned oldest first, then live):
+     12 chunks  tombstoned 2026-11-29 22:07:54  --restore 1795961274.099784
+     12 chunks  LIVE
+
+$ python scripts/measure_retrieval.py --modes dense      # after the update
+
+mode             doc@3  hit@3  hit@5  MRR@10  prec@3   median ms per stage
+dense            17/18  15/18  17/18   0.778   0.389   {'dense_ms': 106.6}
+
+$ # 2. Put an answer that quotes FSM-N05 into the app's cache (data/cache.db), ask twice
+cache_hit=False similarity=None latency=2987ms answer='MAS Notice FSM-N05 requires all banks in Singapore to comply with technology risk management practices as stip'
+cache_hit=True similarity=1.0 latency=296ms answer='MAS Notice FSM-N05 requires all banks in Singapore to comply with technology risk management practices as stip'
+
+$ python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf"      # re-run: the guide expects 0 tombstoned
+Collection 'capstone_chunks_v2': 5230 live chunks, 5242 points
+Document   'MAS Notice FSM-N05.pdf': 12 live chunks now
+
+Update complete for MAS Notice FSM-N05.pdf (replace):
+  Tombstoned:    12 old chunks (kept, deleted_at set)
+  Inserted:      12 new chunks  (0 PII flags, embed $0.00002, 5.6 s)
+  Cache cleared: 1 entries
+  Now live:      12 chunks of this document; logged in docs/kb-changelog.md
+
+$ # same question after the update: the cache was cleared, so it is answered fresh from the live chunks
+cache_hit=False similarity=None latency=2107ms answer='MAS Notice FSM-N05 requires banks in Singapore to adhere to technology risk management standards as guided by '
+
+$ python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf" --history
+Collection 'capstone_chunks_v2': 5230 live chunks, 5254 points
+Document   'MAS Notice FSM-N05.pdf': 12 live chunks now
+
+Versions (tombstoned oldest first, then live):
+     12 chunks  tombstoned 2026-11-29 22:07:54  --restore 1795961274.099784
+     12 chunks  tombstoned 2026-11-29 22:08:25  --restore 1795961305.029448
+     12 chunks  LIVE
+
+$ python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf" --restore 1795961274.099784     # roll back to the original version
+Collection 'capstone_chunks_v2': 5230 live chunks, 5254 points
+Document   'MAS Notice FSM-N05.pdf': 12 live chunks now
+
+Rolled back MAS Notice FSM-N05.pdf: retired 12 live chunks, restored 12; cache cleared: 1. Logged in docs/kb-changelog.md
+
+$ python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf" --history
+Collection 'capstone_chunks_v2': 5230 live chunks, 5254 points
+Document   'MAS Notice FSM-N05.pdf': 12 live chunks now
+
+Versions (tombstoned oldest first, then live):
+     12 chunks  tombstoned 2026-11-29 22:08:25  --restore 1795961305.029448
+     12 chunks  tombstoned 2026-11-29 22:08:41  --restore 1795961321.0215008
+     12 chunks  LIVE
+
+$ # are the live FSM-N05 chunks the bulk-ingest originals (integer ids)?
+live ids: [1615, 1616, 1617, 1618, 1619, 1620, 1621, 1622, 1623, 1624, 1625, 1626]
+
+$ python scripts/measure_retrieval.py --modes dense      # after the rollback
+
+mode             doc@3  hit@3  hit@5  MRR@10  prec@3   median ms per stage
+dense            17/18  15/18  17/18   0.778   0.389   {'dense_ms': 106.9}
+
+$ cat docs/kb-changelog.md
+# KB changelog
+
+One row per document update, appended by `scripts/update_document.py` (W10). Tombstoned chunks stay in Qdrant
+with a `deleted_at` timestamp; see `docs/runbooks/document_update.md` to roll an update back.
+
+| When (local) | Collection | Document | Action | Tombstoned | Inserted | Cache cleared | kb_version |
+|---|---|---|---|---|---|---|---|
+| 2026-11-29 22:07 | capstone_chunks_v2 | MAS Notice FSM-N05.pdf | replace | 12 | 12 | 0 | 2026-Q4 |
+| 2026-11-29 22:08 | capstone_chunks_v2 | MAS Notice FSM-N05.pdf | replace | 12 | 12 | 1 | 2026-Q4 |
+| 2026-11-29 22:08 | capstone_chunks_v2 | MAS Notice FSM-N05.pdf | restore 1795961274.099784 | 12 | 12 | 1 | — |

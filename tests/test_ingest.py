@@ -189,8 +189,10 @@ def test_ingest_corpus_returns_rag_index_and_filters_work(corpus):
 
 def test_build_filter_and_matches_agree():
     f = qs.build_filter({"publisher": "MAS", "year": {"gte": 2024}})
-    assert len(f.must) == 2
+    assert len(f.must) == 3                     # W10: + the live (not tombstoned) condition, first
+    assert qs.build_filter({"publisher": "MAS"}, include_deleted=True).must[0].key == "publisher"
     assert qs.matches({"publisher": "MAS", "year": 2026}, {"publisher": "MAS", "year": {"gte": 2024}})
     assert not qs.matches({"publisher": "MAS", "year": 2018}, {"year": {"gte": 2024}})
     assert not qs.matches({"publisher": "MAS"}, {"year": {"gte": 2024}})
-    assert qs.build_filter(None) is None
+    assert qs.build_filter(None, include_deleted=True) is None
+    assert len(qs.build_filter(None).must) == 1  # W10: even with no filters, live chunks only

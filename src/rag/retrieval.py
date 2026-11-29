@@ -23,6 +23,11 @@ Capstone changes from the Growth Guide's version, and why:
     dense_rank, bm25_rank, rrf_score, rerank_score.
   • The cross-encoder is optional (requirements-local.txt). A rerank mode without it fails
     loudly at API start-up; it never silently falls back to a weaker mode.
+
+W10: no change needed here for tombstones. Every mode reads chunks through the index: dense via
+index.search and BM25 via index.all_chunks, and QdrantIndex applies the live filter
+(IsEmptyCondition on deleted_at) in both. The Growth Guide's _live_filter() therefore lives in
+src/rag/qdrant_store.py (live_condition / build_filter), one layer below this module.
 """
 from __future__ import annotations
 

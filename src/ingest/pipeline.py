@@ -17,6 +17,11 @@ The Growth Guide's version dispatches by extension and writes straight to Qdrant
 Metadata on every chunk: the W8 9-field schema (chunk_id, source, doc_type, section_path,
 page, date, language, version, ingested_at) plus page_start/page_end (W6), title, publisher,
 year (an int, for range filters), has_pii / pii_types / pii_flags_count, and the build settings.
+
+W10 — one document at a time (ingest_or_update_source, scripts/update_document.py):
+    parse → chunk → scrub → enrich → embed → TOMBSTONE the live old chunks → insert new → clear the cache
+Embedding comes before the tombstone, so the document is without live chunks only for the one
+upsert call. Every new chunk also carries kb_version.
 """
 from __future__ import annotations
 
@@ -37,6 +42,7 @@ from src.rag.naive_rag import DEFAULT_EXCLUDE, EMBED_MODEL, RagIndex, embed_text
 logger = logging.getLogger(__name__)
 
 DOC_META_PATH = Path("data/corpus/metadata.json")
+KB_VERSION = "2026-Q4"          # W10: YYYY-Q<N>; bump on a re-index or large corpus change (runbook step 4)
 SUFFIXES = (".pdf", ".md", ".txt")
 SCRUBBER = f"regex+presidio({SPACY_MODEL})"
 
@@ -84,6 +90,7 @@ def enrich(chunk: dict, doc: dict, ingested_at: str, scrubbed: str, flags: list[
         "ingested_at": ingested_at,
         "has_pii": bool(flags), "pii_types": sorted({f["type"] for f in flags}),
         "pii_flags_count": len(flags),
+        "kb_version": KB_VERSION,
     }
 
 
@@ -99,29 +106,36 @@ def chunk_corpus(corpus_dir: str | Path, chunker: str = "heading", exclude: froz
     for path in sorted(Path(corpus_dir).iterdir()):
         if path.suffix.lower() not in SUFFIXES or path.name in exclude:
             continue
-        try:
-            parsed = parse_file(path)
-        except Exception as exc:                                  # one bad file must not stop the run
-            report.files[path.name] = {"skipped": f"parse failed: {exc}"}
-            report.warnings.append(f"{path.name}: parse failed: {exc}")
-            continue
-        if warning := check_parsed(path.name, parsed):           # the scanned-PDF trap
-            report.files[path.name] = {"skipped": warning}
-            report.warnings.append(warning)
-            continue
-        doc = doc_meta.get(path.name, {})
-        if not doc:
-            report.warnings.append(f"{path.name}: no entry in metadata.json; publisher/date unknown")
-        n_flags = 0
-        chunks = chunk_parsed(path.name, parsed, chunker, title=doc.get("title", path.stem))
-        for chunk in chunks:
-            result = scrub_pii(chunk["text"], analyzer=analyzer) if scrub else None
-            flags = result.flags if result else []
-            report.flags += [{**f, "chunk_id": chunk["chunk_id"]} for f in flags]
-            n_flags += len(flags)
-            out.append(enrich(chunk, doc, ingested_at, result.text if result else chunk["text"], flags))
-        report.files[path.name] = {"chunks": len(chunks), "headings": len(parsed.headings), "pii_flags": n_flags}
+        out += chunk_file(path, chunker, analyzer, doc_meta, ingested_at, report, scrub)
     return out, report
+
+
+def chunk_file(path: Path, chunker: str, analyzer, doc_meta: dict, ingested_at: str, report: IngestReport,
+               scrub: bool = True) -> list[dict]:
+    """One file through parse, check, chunk, scrub, enrich. [] (and a warning in report) if it's skipped."""
+    try:
+        parsed = parse_file(path)
+    except Exception as exc:                                      # one bad file must not stop the run
+        report.files[path.name] = {"skipped": f"parse failed: {exc}"}
+        report.warnings.append(f"{path.name}: parse failed: {exc}")
+        return []
+    if warning := check_parsed(path.name, parsed):               # the scanned-PDF trap
+        report.files[path.name] = {"skipped": warning}
+        report.warnings.append(warning)
+        return []
+    doc = doc_meta.get(path.name, {})
+    if not doc:
+        report.warnings.append(f"{path.name}: no entry in metadata.json; publisher/date unknown")
+    out, n_flags = [], 0
+    chunks = chunk_parsed(path.name, parsed, chunker, title=doc.get("title", path.stem))
+    for chunk in chunks:
+        result = scrub_pii(chunk["text"], analyzer=analyzer) if scrub else None
+        flags = result.flags if result else []
+        report.flags += [{**f, "chunk_id": chunk["chunk_id"]} for f in flags]
+        n_flags += len(flags)
+        out.append(enrich(chunk, doc, ingested_at, result.text if result else chunk["text"], flags))
+    report.files[path.name] = {"chunks": len(chunks), "headings": len(parsed.headings), "pii_flags": n_flags}
+    return out
 
 
 async def ingest_corpus(corpus_dir: str | Path, settings: Settings, chunker: str = "heading",
@@ -142,3 +156,70 @@ async def ingest_corpus(corpus_dir: str | Path, settings: Settings, chunker: str
         "build_seconds": round(time.perf_counter() - t0, 1),
     }
     return RagIndex(vectors, chunks, meta), report
+
+
+# ─── W10: update one document in a live Qdrant collection ───────────────────
+
+def _update_chunker(index) -> str:
+    """Re-chunk with the collection's own chunker, so updated and untouched documents stay comparable."""
+    chunker = index.meta.get("chunker")
+    return chunker if chunker in INGEST_CHUNKERS else "heading"
+
+
+def prepare_source(path: str | Path, index, scrub: bool = True,
+                   doc_meta: dict | None = None) -> tuple[list[dict], IngestReport]:
+    """Parse, chunk, scrub and enrich one document the way `index` was built. No API calls, no writes."""
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    if path.suffix.lower() not in SUFFIXES:
+        raise ValueError(f"{path.name}: only {SUFFIXES} are ingested")
+    if path.name in DEFAULT_EXCLUDE:
+        raise ValueError(f"{path.name} is excluded from the KB (superseded; see data/corpus/SOURCES.md)")
+    report = IngestReport()
+    ingested_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    chunks = chunk_file(path, _update_chunker(index), get_analyzer() if scrub else None,
+                        load_doc_meta() if doc_meta is None else doc_meta, ingested_at, report, scrub)
+    return chunks, report
+
+
+async def ingest_or_update_source(path: str | Path, index, settings: Settings, scrub: bool = True,
+                                  clear_cache_after: bool = True, doc_meta: dict | None = None) -> dict:
+    """Add or replace one document in a Qdrant collection (an open QdrantIndex).
+
+    1. prepare + embed the new version (before touching the collection)
+    2. tombstone the document's live chunks (IsEmpty filter; points kept)
+    3. insert the new chunks (fresh UUID ids, no deleted_at → live)
+    4. clear the semantic cache: every cached answer may quote the old text. clear_cache_after=False
+       only for a batch of updates followed by ONE cache.clear() (docs/runbooks/document_update.md).
+    Returns {source, tombstoned, ingested, cache_cleared, pii_flags, embed_cost_usd, seconds, kb_version}.
+    """
+    from src.rag import cache
+    from src.rag.qdrant_store import tombstone_source, upsert_chunks
+    t0 = time.perf_counter()
+    chunks, report = prepare_source(path, index, scrub, doc_meta)
+    if not chunks:
+        raise ValueError(f"no chunks from {Path(path).name}: {report.warnings}")
+    model = index.meta.get("embedder") or EMBED_MODEL
+    vectors, cost = await embed_texts([c["text"] for c in chunks], settings,
+                                      EMBED_MODEL if model == "fake" else model)
+    source = Path(path).name
+    n_tombstoned = tombstone_source(index.client, index.collection, source)
+    build = {k: index.meta[k] for k in ("embedder", "chunker", "chunk_size", "chunk_overlap", "scrubber", "parser")
+             if index.meta.get(k) is not None}
+    upsert_chunks(index.client, index.collection, chunks, vectors, build)
+    index.__dict__.pop("_bm25", None)                   # W9 BM25 (this process) rebuilds on next use
+    n_cleared = cache.clear(settings.cache_db) if clear_cache_after else 0
+    return {"source": source, "tombstoned": n_tombstoned, "ingested": len(chunks), "cache_cleared": n_cleared,
+            "pii_flags": len(report.flags), "embed_cost_usd": round(cost, 6),
+            "seconds": round(time.perf_counter() - t0, 1), "kb_version": KB_VERSION}
+
+
+def remove_source(source: str, index, settings: Settings, clear_cache_after: bool = True) -> dict:
+    """Retire a document: tombstone its live chunks, insert nothing, clear the cache."""
+    from src.rag import cache
+    from src.rag.qdrant_store import tombstone_source
+    n_tombstoned = tombstone_source(index.client, index.collection, source)
+    index.__dict__.pop("_bm25", None)
+    n_cleared = cache.clear(settings.cache_db) if clear_cache_after else 0
+    return {"source": source, "tombstoned": n_tombstoned, "ingested": 0, "cache_cleared": n_cleared}
