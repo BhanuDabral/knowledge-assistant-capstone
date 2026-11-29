@@ -1,0 +1,25 @@
+  generated 2 for Advisory Guidelines on Key Concepts in the PDPA_Apr2026.pdf
+  generated 2 for Advisory Guidelines on the Use of Personal Data in AI Recommendation a
+  generated 2 for FEAT Principles Final.pdf
+  generated 2 for Fair Dealing Guidelines 30 May 2024.pdf
+  generated 2 for Guidelines on Artificial Intelligence Risk Management.pdf
+  generated 2 for MAS Notice FSM-N05.pdf
+  generated 2 for Mgf for Agentic AI (atx Release) July 2026.pdf
+  generated 2 for MindForge AI Risk Management Executive Handbook.pdf
+  generated 2 for MindForge AI Risk Management Operationalisation Handbook.pdf
+  generated 2 for Model-AI-Governance-Framework-for-Generative-AI-19-June-2024.pdf
+  generated 2 for SAFR v1.1.pdf
+  generated 2 for Veritas Document 3A - FEAT Fairness Principles Assessment Methodology.
+  generated 2 for Veritas Document 3C - FEAT Transparency Principles Assessment Methodol
+  generated 2 for guide-to-data-protection-practices-for-ict-systems.pdf
+  generated 2 for large-language-model-starter-kit.pdf
+30 questions · priming data/cache_primed.db · threshold 0.95 · guard True
+primed 27, declined and removed 3, $0.00488, 76 s
+golden + paraphrase probes served by the primed cache: 0/40
+best similarity per probe: max 0.7642, median 0.5535
+  0.7642  p:g010 'What best practices should third-party Service Providers fol'  ~  'What are the key obligations under the PDPA when using perso'
+  0.7463  g010   'What good practices are recommended under the PDPA for third'  ~  'What are the key obligations under the PDPA when using perso'
+  0.7460  p:g002 'What are the statutory exceptions in the PDPA that permit or'  ~  'What are the key obligations under the PDPA when using perso'
+  0.7178  g002   'Which statutory exceptions under the PDPA allow organization'  ~  'What are the key obligations under the PDPA when using perso'
+  0.6843  p:g017 'What are the three essential components that need to be incl'  ~  'What are the key obligations under the PDPA when using perso'
+wrote data/cold_start_questions.jsonl, docs/wk10-cold-start-primed.md, docs/kpi/wk10-cold-start-results.json

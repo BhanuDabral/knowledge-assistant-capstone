@@ -1,0 +1,71 @@
+{
+ "primed": 27,
+ "declined": 3,
+ "cost_usd": 0.004884,
+ "seconds": 76,
+ "probes": 40,
+ "probe_hits": [],
+ "top_similarities": [
+  [
+   0.7642,
+   "p:g010",
+   "What best practices should third-party Service Providers follow as data intermediaries in AI development according to the PDPA?",
+   "What are the key obligations under the PDPA when using personal data in AI systems?"
+  ],
+  [
+   0.7463,
+   "g010",
+   "What good practices are recommended under the PDPA for third-party Service Providers acting as data intermediaries during AI development",
+   "What are the key obligations under the PDPA when using personal data in AI systems?"
+  ],
+  [
+   0.746,
+   "p:g002",
+   "What are the statutory exceptions in the PDPA that permit organizations to handle personal data for AI development without needing to obtain new consent?",
+   "What are the key obligations under the PDPA when using personal data in AI systems?"
+  ],
+  [
+   0.7178,
+   "g002",
+   "Which statutory exceptions under the PDPA allow organizations to process personal data for AI development without fresh consent",
+   "What are the key obligations under the PDPA when using personal data in AI systems?"
+  ],
+  [
+   0.6843,
+   "p:g017",
+   "What are the three essential components that need to be included in consumer notifications during data collection, as per the PDPA guidelines on AI Recommendation Systems?",
+   "What are the key obligations under the PDPA when using personal data in AI systems?"
+  ],
+  [
+   0.6727,
+   "g017",
+   "According to PDPA guidelines on AI Recommendation Systems, what three key elements should be included in consumer notifications at the point of data collection",
+   "What are the key obligations under the PDPA when using personal data in AI systems?"
+  ],
+  [
+   0.6586,
+   "p:g007",
+   "Can you tell me what the five stages of the AI lifecycle are as outlined in the MindForge Framework?",
+   "How does the AI lifecycle management process begin according to the Handbook?"
+  ],
+  [
+   0.6431,
+   "g007",
+   "What are the five stages of the AI lifecycle according to the MindForge Framework",
+   "How does the AI lifecycle management process begin according to the Handbook?"
+  ],
+  [
+   0.6049,
+   "g011",
+   "What two measurable indicators are recommended in the Agentic AI Framework to audit human oversight effectiveness and signal rubber-stamping or review fatigue",
+   "How can organizations ensure meaningful human oversight in AI systems?"
+  ],
+  [
+   0.6024,
+   "p:g009",
+   "What actions are considered offenses under Part 9B of the PDPA regarding serious mishandling of personal data by individuals?",
+   "What are the key obligations under the PDPA when using personal data in AI systems?"
+  ]
+ ],
+ "median_best_similarity": 0.5535
+}

@@ -189,3 +189,10 @@ def test_cache_admin_stats_entries_clear(db, capsys, monkeypatch):
     assert "1 entry matching 'FSM-N05'" in capsys.readouterr().out
     cache_admin.main(["--db", str(db), "clear"])
     assert "cleared 1 entries" in capsys.readouterr().out and cache.stats(db)["n_entries"] == 0
+
+
+def test_remove_one_entry(db):
+    cache.put("Q one", vec(1, 0), "a", db)
+    cache.put("Q two", vec(0, 1), "b", db)
+    assert cache.remove(" q ONE", db_path=db) == 1 and cache.remove("q one", db_path=db) == 0
+    assert [e["question"] for e in cache.entries(db)] == ["Q two"]

@@ -167,6 +167,18 @@ def clear(db_path: str | Path = CACHE_DB_DEFAULT) -> int:
         conn.close()
 
 
+def remove(question: str, kind: str = "answer", db_path: str | Path = CACHE_DB_DEFAULT) -> int:
+    """Delete one question's entry (e.g. a primed answer that a reviewer rejected). Returns 0 or 1."""
+    _check_kind(kind)
+    conn = _connect(db_path)
+    try:
+        n = conn.execute("DELETE FROM query_cache WHERE id = ?", (_key(question, kind),)).rowcount
+        conn.commit()
+        return n
+    finally:
+        conn.close()
+
+
 def stats(db_path: str | Path = CACHE_DB_DEFAULT) -> dict:
     """Entries and hits per kind, and the oldest / newest entry time (epoch seconds)."""
     conn = _connect(db_path)
