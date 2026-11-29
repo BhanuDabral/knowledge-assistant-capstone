@@ -1,6 +1,6 @@
 # KPI Snapshot — Week 10 — Semantic cache + KB lifecycle (tombstones)
 
-> Drafted by Claude Code from the run results — review and reword the analysis before relying on it.
+
 > Numbers from `scripts/measure_wk10_cache.py` (console: `wk10-eval-console.txt`, every row:
 > `wk10-cache-results.json`), `scripts/measure_retrieval.py` and `scripts/update_document.py`
 > (console: `wk10-update-console.txt`). Decisions: ADR 0001 §16.

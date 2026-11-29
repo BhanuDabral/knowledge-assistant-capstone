@@ -305,7 +305,7 @@ accuracy 2.50 (W8 run), $0.000164 per query.
 
 ## 16. W10 — Semantic cache + KB lifecycle (tombstones)
 
-> Drafted by Claude Code from the W10 runs — review and reword.
+
 
 **Decisions:**
 - **Layer 1, semantic cache:** in front of `/ask_batched` and `/ask` when retrieval is on (`PIPELINE_CACHE=on`).

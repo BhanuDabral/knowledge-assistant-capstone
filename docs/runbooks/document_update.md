@@ -1,6 +1,6 @@
 # Runbook — Update a document in the knowledge base
 
-> Drafted by Claude Code from the W10 runs; every command below was run against `capstone_chunks_v2` on
+from the W10 runs; every command below was run against `capstone_chunks_v2` on
 > 29/11/2026 (output: `docs/kpi/wk10-update-console.txt`). Review before relying on it.
 
 **When:** a source document changed (new version), a new document is added, or one is withdrawn.
