@@ -1,6 +1,6 @@
 # W10 Stretch B — cold-start cache primer
 
-run results — review and reword. Run: `scripts/cold_start_prime.py`
+> Run: `scripts/cold_start_prime.py`
 > (console `docs/kpi/wk10-cold-start-console.txt`, numbers `docs/kpi/wk10-cold-start-results.json`, every primed
 > answer `docs/wk10-cold-start-primed.md`). Stretch A (LLMLingua) not attempted: ~500 MB install, groundedness
 > risk on regulatory text, and the app's prompts are only ~666 tokens (ADR 0001 §16).

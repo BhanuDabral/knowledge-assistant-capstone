@@ -1,6 +1,6 @@
 # Incident: stale answer from the semantic cache after a document update
 
-for the W10 activity — review and reword. Every command was rehearsed end to end on
+> Every command was rehearsed end to end on
 > 29/11/2026 in an isolated drill collection: `docs/runbooks/wk10_incident_drill.txt`.
 
 **Summary:** the assistant serves an old version of a document's content after the document was updated,
