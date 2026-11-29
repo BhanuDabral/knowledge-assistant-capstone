@@ -54,7 +54,8 @@ async def answer_one(entry, args, settings, index, expected):
     t0 = time.perf_counter()
     if args.condition in ("rag", "rag-stream"):
         fn = rag_answer if args.condition == "rag" else rag_stream_answer
-        result = await fn(entry.question, index, settings, args.k)
+        # W10: never from the semantic cache: each eval run must produce fresh answers to measure
+        result = await fn(entry.question, index, settings, args.k, use_cache=False)
         return result.answer, result.hits, result.latency_s
     if args.condition == "oracle":
         hits = oracle_hits(expected, args.corpus)

@@ -4,7 +4,7 @@ Final shape for W4: Answer additively gains confidence, sources, schema_version.
 The W3 contract (content, cost_usd, retries) is unchanged — only new optional
 fields with defaults, so any client written against W3 still works.
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 
 class Question(BaseModel):
@@ -29,3 +29,7 @@ class Answer(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     sources: list[str] = Field(default_factory=list)
     schema_version: str = "v1"
+
+    # W10: token usage of the LLM call, for cost / prompt-cache measurement. A private attribute:
+    # never serialised, so the API contract (ADR 0002, schema v1) is unchanged.
+    _usage: dict = PrivateAttr(default_factory=dict)

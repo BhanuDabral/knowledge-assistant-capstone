@@ -27,7 +27,7 @@ from typing import AsyncIterator, Callable
 import tiktoken
 from openai import AsyncOpenAI
 
-from .cost import compute_cost_usd
+from .cost import cached_tokens_of, compute_cost_usd
 from .models import Answer, Question
 from .settings import Settings
 from src.rag.prompt import rag_prompt
@@ -181,16 +181,19 @@ async def _call_once(q: Question, settings: Settings, context: str | None = None
     else:
         raise RuntimeError("LLM did not call the answer_question tool")
     usage = resp.usage                                      # what you were actually billed for
-    cost = compute_cost_usd(settings.model,
-                            usage.prompt_tokens if usage else 0,
-                            usage.completion_tokens if usage else 0)
-    return Answer(
+    prompt_tokens, completion_tokens = (usage.prompt_tokens, usage.completion_tokens) if usage else (0, 0)
+    cached = cached_tokens_of(usage)                        # W10: OpenAI prompt cache (Layer 2)
+    cost = compute_cost_usd(settings.model, prompt_tokens, completion_tokens, cached)
+    answer = Answer(
         content=args["content"],
         confidence=args["confidence"],
         sources=args.get("sources", []),
         cost_usd=cost,
         schema_version="v1",
     )
+    answer._usage = {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens,
+                     "cached_tokens": cached}
+    return answer
 
 
 # ─── Tool-calling ask_llm with retry (Lab 1d, 1e) ──────────────────────────
@@ -239,10 +242,11 @@ async def stream_answer(question: str, settings: Settings | None = None,
     )
     async for chunk in stream:
         if chunk.usage:                                     # final, content-free chunk
+            cached = cached_tokens_of(chunk.usage)          # W10: OpenAI prompt cache (Layer 2)
             cost = compute_cost_usd(settings.model, chunk.usage.prompt_tokens,
-                                    chunk.usage.completion_tokens)
-            logger.info("stream done  model=%s  in=%d out=%d  cost_usd=%.6f", settings.model,
-                        chunk.usage.prompt_tokens, chunk.usage.completion_tokens, cost)
+                                    chunk.usage.completion_tokens, cached)
+            logger.info("stream done  model=%s  in=%d (cached %d) out=%d  cost_usd=%.6f", settings.model,
+                        chunk.usage.prompt_tokens, cached, chunk.usage.completion_tokens, cost)
             if on_cost is not None:
                 on_cost(cost)
         if not chunk.choices:

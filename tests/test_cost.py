@@ -73,3 +73,21 @@ class TestRatesTable:
                 f"{model}: output rate ({out_rate}) "
                 f"should be >= input rate ({in_rate})"
             )
+
+
+# ─── W10: OpenAI prompt cache (Layer 2) ─────────────────────────────────────
+
+def test_cached_input_tokens_are_billed_at_the_cached_rate():
+    from src.pipeline.cost import cached_tokens_of
+    full = compute_cost_usd("gpt-4o-mini", 2000, 100)
+    half_cached = compute_cost_usd("gpt-4o-mini", 2000, 100, cached_tokens=1024)
+    assert half_cached == pytest.approx(full - 1024 * (0.15 - 0.075) / 1e6)
+    assert compute_cost_usd("gpt-4o-mini", 10, 0, cached_tokens=99) == pytest.approx(10 * 0.075 / 1e6)  # capped
+
+    class Details:
+        cached_tokens = 1152
+
+    class Usage:
+        prompt_tokens_details = Details()
+
+    assert cached_tokens_of(Usage()) == 1152 and cached_tokens_of(None) == 0 and cached_tokens_of(object()) == 0

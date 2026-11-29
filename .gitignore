@@ -28,3 +28,6 @@ data/corpus/raw/
 
 # W6 RAG index: build artefacts, regenerate with scripts/build_index.py
 data/index/
+
+# W10 semantic cache (src/rag/cache.py): answered questions, never committed
+data/cache*.db

@@ -14,6 +14,9 @@ Capstone changes from the guide's version, and why:
   • Generation stays in src/pipeline/llm.py (tool-calling Answer, prompt v2):
     retrieval only adds a context block to the question, so the API contract
     (ADR 0002, schema v1) is unchanged.
+
+W10: rag_answer / rag_stream_answer check the semantic cache (src/rag/cache.py) first; the
+question is embedded once and that vector serves the cache lookup and dense retrieval.
 """
 from __future__ import annotations
 
@@ -280,23 +283,40 @@ def top_k(query_vec: np.ndarray, index: RagIndex, k: int = 3) -> list[dict]:
     return [{**index.chunks[i], "score": round(float(scores[i]), 4)} for i in best]
 
 
-async def retrieve(question: str, index, settings: Settings, k: int = 3) -> tuple[list[dict], float]:
-    """Embed the question (same model as the index) and return (top-K hits, embedding cost).
-
-    W9: settings.retrieval_mode picks the strategy (src/rag/retrieval.py); "dense" is W6–W8 unchanged.
-    """
+def _check_embedder(index, settings: Settings) -> str:
     model = index.meta.get("embedder", EMBED_MODEL)
     if (model == "fake") != settings.use_fake:
         raise ValueError(f"index embedder {model!r} doesn't match use_fake={settings.use_fake}")
+    return model
+
+
+async def embed_question(question: str, index, settings: Settings) -> tuple[np.ndarray, float]:
+    """The question's vector, with the index's embedding model, and its cost (W10: shared by cache + retrieval)."""
+    model = _check_embedder(index, settings)
+    vecs, cost = await embed_texts([question], settings, model=EMBED_MODEL if model == "fake" else model)
+    return vecs[0], cost
+
+
+async def retrieve(question: str, index, settings: Settings, k: int = 3,
+                   query_vec: np.ndarray | None = None) -> tuple[list[dict], float]:
+    """Embed the question (same model as the index) and return (top-K hits, embedding cost).
+
+    W9: settings.retrieval_mode picks the strategy (src/rag/retrieval.py); "dense" is W6–W8 unchanged.
+    W10: query_vec, when the caller already embedded the question (for the cache), is reused: cost 0.
+    Tombstoned chunks never come back: QdrantIndex.search filters them out (src/rag/qdrant_store.py).
+    """
+    _check_embedder(index, settings)
     mode = settings.retrieval_mode
     if mode == "bm25":                                  # keyword search needs no embedding
         from src.rag.retrieval import ranked_async
         return (await ranked_async(question, None, index, mode))[:k], 0.0
-    vecs, cost = await embed_texts([question], settings, model=EMBED_MODEL if model == "fake" else model)
+    cost = 0.0
+    if query_vec is None:
+        query_vec, cost = await embed_question(question, index, settings)
     if mode == "dense":
-        return index.search(vecs[0], k), cost          # RagIndex (NumPy) or QdrantIndex: same interface
+        return index.search(query_vec, k), cost        # RagIndex (NumPy) or QdrantIndex: same interface
     from src.rag.retrieval import ranked_async
-    return (await ranked_async(question, vecs[0], index, mode))[:k], cost
+    return (await ranked_async(question, query_vec, index, mode))[:k], cost
 
 
 # ─── Generation ──────────────────────────────────────────────────────────────
@@ -323,26 +343,100 @@ class RagResult:
     hits: list[dict]
     embed_cost_usd: float
     latency_s: float
+    # W10: semantic cache (Layer 1) and LLM usage (Layer 2: cached_tokens)
+    cache_hit: bool = False
+    cache_similarity: float | None = None
+    cache_matched: str | None = None
+    usage: dict = field(default_factory=dict)
 
 
-async def rag_answer(question: str, index: RagIndex, settings: Settings, k: int = 3) -> RagResult:
-    """retrieve → grounded prompt → tool-calling Answer. What /ask_batched and the eval both call."""
+def _cache_on(settings: Settings, use_cache: bool | None) -> bool:
+    """use_cache overrides settings.cache_enabled; the eval scripts pass False so every run is fresh."""
+    return settings.cache_enabled if use_cache is None else use_cache
+
+
+async def cache_lookup(question: str, index, settings: Settings, kind: str) -> tuple[np.ndarray, float, dict | None]:
+    """Embed the question once and look it up in the semantic cache. Returns (vector, embed cost, hit or None)."""
+    from src.rag import cache
+    vec, cost = await embed_question(question, index, settings)
+    hit = await asyncio.to_thread(cache.lookup, vec, settings.cache_threshold, settings.cache_db, kind)
+    if hit:
+        logger.info("cache hit (%s)  similarity=%.4f  matched=%r", kind, hit["similarity"], hit["matched_question"][:80])
+    return vec, cost, hit
+
+
+async def cache_store(question: str, vec: np.ndarray, answer_text: str, hits: list[dict], settings: Settings,
+                      kind: str) -> None:
+    from src.rag import cache
+    await asyncio.to_thread(cache.put, question, vec, answer_text, settings.cache_db, kind, hits)
+
+
+async def rag_answer(question: str, index: RagIndex, settings: Settings, k: int = 3,
+                     use_cache: bool | None = None) -> RagResult:
+    """retrieve → grounded prompt → tool-calling Answer. What /ask_batched and the eval both call.
+
+    W10: cache-first. On a hit (cosine ≥ settings.cache_threshold) the stored Answer comes back without
+    retrieval or an LLM call, and costs only the question's embedding. On a miss the full pipeline runs,
+    reusing that embedding for dense retrieval, and the answer is stored.
+    """
     t0 = time.perf_counter()
-    hits, embed_cost = await retrieve(question, index, settings, k)
+    vec, embed_cost = None, 0.0
+    if _cache_on(settings, use_cache):
+        vec, embed_cost, hit = await cache_lookup(question, index, settings, "answer")
+        if hit:
+            answer = Answer.model_validate_json(hit["answer"])
+            answer.cost_usd, answer.retries = embed_cost, 0
+            return RagResult(answer, hit["hits"], embed_cost, time.perf_counter() - t0, cache_hit=True,
+                             cache_similarity=hit["similarity"], cache_matched=hit["matched_question"])
+    hits, retrieve_cost = await retrieve(question, index, settings, k, query_vec=vec)
+    embed_cost += retrieve_cost
     answer = await ask_llm(Question(question=question), settings, context=format_context(hits))
     answer.sources = cited_sources(answer, hits)
     answer.cost_usd += embed_cost                            # the query embedding is part of the bill
-    return RagResult(answer, hits, embed_cost, time.perf_counter() - t0)
+    if vec is not None:
+        await cache_store(question, vec, answer.model_dump_json(), hits, settings, "answer")
+    return RagResult(answer, hits, embed_cost, time.perf_counter() - t0, usage=dict(answer._usage))
 
 
-async def rag_stream_answer(question: str, index: RagIndex, settings: Settings, k: int = 3) -> RagResult:
-    """What POST /ask does (retrieve → stream the grounded answer), collected into one Answer for the eval."""
+def passages_footer(hits: list[dict], cached: dict | None = None) -> str:
+    """What /ask appends after the streamed answer: the passages it was given (a stream has no sources
+    field). W10: on a cache hit, says so first, with the similarity and the question first asked."""
+    lines = ["\n\n---"]
+    if cached is not None:
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(cached["created_ts"]))
+        lines.append(f"Served from the semantic cache (similarity {cached['similarity']:.3f}; first asked as "
+                     f"\"{cached['matched_question']}\" on {when}). Passages it was answered from:")
+    else:
+        lines.append("Retrieved passages:")
+    lines += [f"- [{h['chunk_id']}] {h['source']}, p.{h['page_start']}"
+              + (f"-{h['page_end']}" if h["page_end"] != h["page_start"] else "") + f" (score {h['score']:.2f})"
+              for h in hits]
+    return "\n".join(lines)
+
+
+async def rag_stream_answer(question: str, index: RagIndex, settings: Settings, k: int = 3,
+                            use_cache: bool | None = None) -> RagResult:
+    """What POST /ask does (retrieve → stream the grounded answer), collected into one Answer for the eval.
+
+    W10: the same cache-first logic as rag_answer, on the "stream" kind of entry (the text /ask streams).
+    """
     t0 = time.perf_counter()
-    hits, embed_cost = await retrieve(question, index, settings, k)
+    vec, embed_cost = None, 0.0
+    if _cache_on(settings, use_cache):
+        vec, embed_cost, hit = await cache_lookup(question, index, settings, "stream")
+        if hit:
+            answer = Answer(content=hit["answer"], sources=[h["chunk_id"] for h in hit["hits"]
+                                                            if f"[{h['chunk_id']}]" in hit["answer"]],
+                            cost_usd=embed_cost, schema_version="v1")
+            return RagResult(answer, hit["hits"], embed_cost, time.perf_counter() - t0, cache_hit=True,
+                             cache_similarity=hit["similarity"], cache_matched=hit["matched_question"])
+    hits, retrieve_cost = await retrieve(question, index, settings, k, query_vec=vec)
+    embed_cost += retrieve_cost
     costs: list[float] = []
     text = "".join([tok async for tok in stream_answer(question, settings, context=format_context(hits),
                                                         on_cost=costs.append)])
     answer = Answer(content=text.strip(), sources=cited_in_text(text, hits),
                     cost_usd=sum(costs) + embed_cost, schema_version="v1")
+    if vec is not None and answer.content:
+        await cache_store(question, vec, answer.content, hits, settings, "stream")
     return RagResult(answer, hits, embed_cost, time.perf_counter() - t0)
-

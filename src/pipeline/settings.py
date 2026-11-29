@@ -48,6 +48,19 @@ def _retrieval_mode_from_env() -> str:
     return os.getenv("PIPELINE_RETRIEVAL", "dense").strip() or "dense"
 
 
+def _cache_enabled_from_env() -> bool:
+    """PIPELINE_CACHE (W10): on (default) | off. The semantic cache in front of RAG (src/rag/cache.py)."""
+    return os.getenv("PIPELINE_CACHE", "on").strip().lower() not in {"0", "off", "false", "no"}
+
+
+def _cache_threshold_from_env() -> float:
+    return float(os.getenv("PIPELINE_CACHE_THRESHOLD", "0.95"))
+
+
+def _cache_db_from_env() -> Path:
+    return Path(os.getenv("PIPELINE_CACHE_DB", "").strip() or "data/cache.db")
+
+
 class Settings(BaseModel):
     """Runtime configuration. Validated at construction."""
 
@@ -79,6 +92,12 @@ class Settings(BaseModel):
     # PIPELINE_RETRIEVAL fails at start-up (pydantic skips validating default_factory values otherwise).
     retrieval_mode: Literal["dense", "bm25", "hybrid", "dense_rerank", "hybrid_rerank"] = Field(
         default_factory=_retrieval_mode_from_env, validate_default=True)
+
+    # W10 — semantic cache (Layer 1). Only used when retrieval is on; data/cache.db is git-ignored.
+    cache_enabled:   bool  = Field(default_factory=_cache_enabled_from_env)
+    cache_threshold: float = Field(default_factory=_cache_threshold_from_env, ge=0.5, le=1.0,
+                                   validate_default=True)
+    cache_db:        Path  = Field(default_factory=_cache_db_from_env)
 
 
 class RunSummary(BaseModel):

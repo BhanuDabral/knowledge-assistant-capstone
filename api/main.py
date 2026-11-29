@@ -13,6 +13,10 @@ W6: naive RAG. When PIPELINE_RAG_INDEX is set, both /ask_batched and /ask
 retrieve the top-K chunks first and answer from them (src/rag/naive_rag.py).
 `sources` now holds the chunk ids the model cited; /ask ends its stream with
 the retrieved passages. The contract is unchanged (schema v1).
+
+W10: a semantic cache (src/rag/cache.py, data/cache.db) sits in front of both endpoints when
+retrieval is on (PIPELINE_CACHE=off disables it). A hit skips retrieval and the LLM; /ask then
+says in its footer that the answer came from the cache. /metrics reports the cache's size.
 """
 import logging
 from typing import AsyncIterator
@@ -25,7 +29,7 @@ from src.pipeline.models import Answer, Question
 from src.pipeline.llm import PromptTooLong, ask_llm, check_prompt_size, stream_answer
 from src.pipeline.settings import Settings
 from src.pipeline.answer_store import connect, save_answer
-from src.rag.naive_rag import RagIndex, rag_answer, retrieve
+from src.rag.naive_rag import RagIndex, cache_lookup, cache_store, passages_footer, rag_answer, retrieve
 from src.rag.qdrant_store import QDRANT_PREFIX, open_index
 from src.rag.prompt import format_context
 
@@ -154,18 +158,34 @@ async def ask(q: Question):
         raise _too_long(exc, q.question)
     if _index is None:
         return StreamingResponse(stream_answer(q.question, _settings), media_type="text/plain")
-    hits, _ = await retrieve(q.question, _index, _settings, _settings.rag_k)
-    return StreamingResponse(_stream_with_passages(q.question, hits), media_type="text/plain")
+    vec = None
+    if _settings.cache_enabled:                             # W10: semantic cache first
+        vec, _, hit = await cache_lookup(q.question, _index, _settings, "stream")
+        if hit:
+            return StreamingResponse(_stream_cached(hit), media_type="text/plain")
+    hits, _ = await retrieve(q.question, _index, _settings, _settings.rag_k, query_vec=vec)
+    return StreamingResponse(_stream_with_passages(q.question, hits, vec), media_type="text/plain")
 
 
-async def _stream_with_passages(question: str, hits: list[dict]) -> AsyncIterator[str]:
-    """The streamed answer, then the passages it was given (a stream can't carry a sources field)."""
+async def _stream_with_passages(question: str, hits: list[dict], vec=None) -> AsyncIterator[str]:
+    """The streamed answer, then the passages it was given (a stream can't carry a sources field).
+
+    W10: once the stream has finished, the answer is stored in the semantic cache (when `vec` is set).
+    """
+    parts: list[str] = []
     async for token in stream_answer(question, _settings, context=format_context(hits)):
+        parts.append(token)
         yield token
-    yield "\n\n---\nRetrieved passages:\n" + "\n".join(
-        f"- [{h['chunk_id']}] {h['source']}, p.{h['page_start']}"
-        + (f"-{h['page_end']}" if h["page_end"] != h["page_start"] else "") + f" (score {h['score']:.2f})"
-        for h in hits)
+    yield passages_footer(hits)
+    text = "".join(parts).strip()
+    if vec is not None and text:                            # only a complete answer is cached
+        await cache_store(question, vec, text, hits, _settings, "stream")
+
+
+async def _stream_cached(hit: dict) -> AsyncIterator[str]:
+    """A cache hit: the stored answer in one piece, then a footer saying where it came from."""
+    yield hit["answer"]
+    yield passages_footer(hit["hits"], cached=hit)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -180,4 +200,12 @@ async def metrics():
         "retrieval": ({"chunks": len(_index), "k": _settings.rag_k, "index": str(_settings.rag_index),
                        "mode": _settings.retrieval_mode}
                       if _index is not None else None),
+        # W10: semantic cache size and hits (None when off or retrieval is off)
+        "cache": (_cache_stats() if _index is not None and _settings.cache_enabled else None),
     }
+
+
+def _cache_stats() -> dict:
+    from src.rag import cache
+    return {**cache.stats(_settings.cache_db), "threshold": _settings.cache_threshold,
+            "db": str(_settings.cache_db)}

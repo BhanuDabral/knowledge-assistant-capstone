@@ -16,17 +16,35 @@ RATES: dict[str, tuple[float, float]] = {
 }
 
 
-def compute_cost_usd(model: str, prompt_tokens: int, completion_tokens: int) -> float:
+# W10: OpenAI's prompt cache (Layer 2) bills cached input tokens at a lower rate. USD per 1M tokens.
+CACHED_INPUT_RATES: dict[str, float] = {
+    "gpt-4o-mini": 0.075,
+    "gpt-4o":      1.25,
+}
+
+
+def compute_cost_usd(model: str, prompt_tokens: int, completion_tokens: int, cached_tokens: int = 0) -> float:
     """Convert a usage tuple into USD.
 
     Returns 0.0 for unknown models rather than raising — a missing rate
     shouldn't break a batch run; it just means we can't price that call.
+    cached_tokens (W10): the part of prompt_tokens served from OpenAI's prompt
+    cache (usage.prompt_tokens_details.cached_tokens), billed at the cached rate.
     """
     rates = RATES.get(model)
     if rates is None:
         return 0.0
     in_rate, out_rate = rates
-    return (prompt_tokens * in_rate + completion_tokens * out_rate) / 1_000_000.0
+    cached = min(max(cached_tokens, 0), prompt_tokens)
+    cached_rate = CACHED_INPUT_RATES.get(model, in_rate)
+    return ((prompt_tokens - cached) * in_rate + cached * cached_rate
+            + completion_tokens * out_rate) / 1_000_000.0
+
+
+def cached_tokens_of(usage) -> int:
+    """usage.prompt_tokens_details.cached_tokens, or 0 when the SDK / provider doesn't report it."""
+    details = getattr(usage, "prompt_tokens_details", None) if usage is not None else None
+    return int(getattr(details, "cached_tokens", 0) or 0)
 
 
 # W6: embedding models are billed on input tokens only. USD per 1M tokens.
