@@ -1,0 +1,107 @@
+# W10 incident drill, run 29/11/2026 (the days below are the scenario's; the drill took minutes).
+# Isolated: PIPELINE_RAG_INDEX=qdrant:wk10_incident_drill PIPELINE_CACHE_DB=data/cache_drill.db; $DRILL = a scratch folder.
+
+## SETUP — Wednesday: v1 of the policy goes live; staff ask through the UI (/ask)
+$ python -m scripts.update_document $DRILL/parental_leave_policy.md
+Collection 'wk10_incident_drill': 0 live chunks, 0 points
+Document   'parental_leave_policy.md': 0 live chunks now
+
+Update complete for parental_leave_policy.md (add):
+  Tombstoned:    0 old chunks (kept, deleted_at set)
+  Inserted:      1 new chunks  (0 PII flags, embed $0.00000, 4.4 s)
+  Cache cleared: 0 entries
+  Now live:      1 chunks of this document; logged in docs/kb-changelog.md
+
+$ python -m scripts.cache_admin ask "How much parental leave do employees get?" --stream
+path:             /ask (UI, stream entries)
+cache_hit:        False
+latency:          2010 ms   cost: $0.000071
+sources:          parental-leave-policy:p1:c0
+answer:           Employees receive 6 weeks of paid parental leave followed by 6 weeks of unpaid parental leave. Leave must be taken within 12 months of the birth or adoption. [parental-leave-policy:p1:c0]
+
+## SETUP — Friday: v2 pushed with --keep-cache (batch habit); the cache is never cleared afterwards
+$ python -m scripts.update_document $DRILL/parental_leave_policy.md --keep-cache
+Collection 'wk10_incident_drill': 1 live chunks, 1 points
+Document   'parental_leave_policy.md': 1 live chunks now
+
+Update complete for parental_leave_policy.md (replace):
+  Tombstoned:    1 old chunks (kept, deleted_at set)
+  Inserted:      1 new chunks  (0 PII flags, embed $0.00000, 3.8 s)
+  Cache cleared: NO (--keep-cache). Cached answers may now be STALE: after the last update run
+                 python -m scripts.cache_admin clear
+  Now live:      1 chunks of this document; logged in docs/kb-changelog.md
+
+## INCIDENT — Tuesday 09:47. D1: reproduce through the UI's path, with the user's wording
+$ python -m scripts.cache_admin ask "How much parental leave do employees get" --stream
+path:             /ask (UI, stream entries)
+cache_hit:        True
+cache_similarity: 0.9646
+matched_question: 'How much parental leave do employees get?'
+latency:          362 ms   cost: $0.000000
+sources:          parental-leave-policy:p1:c0
+answer:           Employees receive 6 weeks of paid parental leave followed by 6 weeks of unpaid parental leave. Leave must be taken within 12 months of the birth or adoption. [parental-leave-policy:p1:c0]
+
+## D1b. A differently worded question (below 0.95) is answered fresh: why only some users see it
+$ python -m scripts.cache_admin ask "how much parental leave do we get" --stream --no-cache
+path:             /ask (UI, stream entries)
+cache_hit:        False   (cache bypassed: live KB)
+latency:          2058 ms   cost: $0.000072
+sources:          parental-leave-policy:p1:c0
+answer:           Eligible employees receive 12 weeks of paid parental leave followed by 4 weeks of unpaid parental leave. Leave must be taken within 12 months of the birth or adoption [parental-leave-policy:p1:c0].
+
+## D2. The user's question, cache bypassed: what does the LIVE KB say? (rules tombstone failure in or out)
+$ python -m scripts.cache_admin ask "How much parental leave do employees get" --stream --no-cache
+path:             /ask (UI, stream entries)
+cache_hit:        False   (cache bypassed: live KB)
+latency:          1944 ms   cost: $0.000072
+sources:          parental-leave-policy:p1:c0
+answer:           Eligible employees receive 12 weeks of paid parental leave followed by 4 weeks of unpaid parental leave. Leave must be taken within 12 months of the birth or adoption. [parental-leave-policy:p1:c0]
+
+## D3. Did the update tombstone the old version, and when?
+$ python -m scripts.update_document $DRILL/parental_leave_policy.md --history
+Collection 'wk10_incident_drill': 1 live chunks, 2 points
+Document   'parental_leave_policy.md': 1 live chunks now
+
+Versions (tombstoned oldest first, then live):
+      1 chunks  tombstoned 2026-11-29 22:32:32  --restore 1795962752.049462
+      1 chunks  LIVE
+
+## D4. Which cached entries predate that tombstone time?
+$ python -m scripts.cache_admin entries --like "parental leave"
+1 entry matching 'parental leave'
+  created 2026-11-29 22:32:26  hits   1  last hit 2026-11-29 22:32:34  [stream]  How much parental leave do employees get?
+
+## D5. How did it happen?
+$ grep parental_leave docs/kb-changelog.md
+| 2026-11-29 22:32 | wk10_incident_drill | parental_leave_policy.md | add | 0 | 1 | 0 | 2026-Q4 |
+| 2026-11-29 22:32 | wk10_incident_drill | parental_leave_policy.md | replace | 1 | 1 | NO (--keep-cache) | 2026-Q4 |
+
+## FIX
+$ python -m scripts.cache_admin clear
+cleared 1 entries from data/cache_drill.db
+
+$ python -m scripts.cache_admin stats
+db data/cache_drill.db · threshold 0.95 · identifier guard on · cache on
+entries 0 {} · hits 0 · oldest — · newest —
+
+## VERIFY
+$ python -m scripts.cache_admin ask "How much parental leave do employees get" --stream
+path:             /ask (UI, stream entries)
+cache_hit:        False
+latency:          2112 ms   cost: $0.000072
+sources:          parental-leave-policy:p1:c0
+answer:           Eligible employees receive 12 weeks of paid parental leave followed by 4 weeks of unpaid parental leave. Leave must be taken within 12 months of the birth or adoption. [parental-leave-policy:p1:c0]
+
+$ python -m scripts.cache_admin ask "How much parental leave do employees get" --stream
+path:             /ask (UI, stream entries)
+cache_hit:        True
+cache_similarity: 1.0
+matched_question: 'How much parental leave do employees get'
+latency:          290 ms   cost: $0.000000
+sources:          parental-leave-policy:p1:c0
+answer:           Eligible employees receive 12 weeks of paid parental leave followed by 4 weeks of unpaid parental leave. Leave must be taken within 12 months of the birth or adoption. [parental-leave-policy:p1:c0]
+
+$ python -m scripts.cache_admin stats
+db data/cache_drill.db · threshold 0.95 · identifier guard on · cache on
+entries 1 {'stream': 1} · hits 1 · oldest 2026-11-29 22:32:47 · newest 2026-11-29 22:32:47
+
