@@ -178,3 +178,14 @@ def test_ask_batched_is_cached_and_metrics_report_it(cached_client):
     assert a1["content"] == a2["content"] and a2["cost_usd"] == 0.0   # fake embedder: the hit costs nothing
     m = cached_client.get("/metrics").json()["cache"]
     assert m["n_entries"] == 1 and m["total_hits"] == 1 and m["threshold"] == 0.95 and m["identifier_guard"]
+
+
+def test_cache_admin_stats_entries_clear(db, capsys, monkeypatch):
+    from scripts import cache_admin
+    cache.put("What does MAS Notice FSM-N05 require?", vec(1, 0), "x", db)
+    assert cache_admin.main(["--db", str(db), "stats"]) == 0
+    assert "entries 1 {'answer': 1}" in capsys.readouterr().out
+    cache_admin.main(["--db", str(db), "entries", "--like", "FSM-N05"])
+    assert "1 entry matching 'FSM-N05'" in capsys.readouterr().out
+    cache_admin.main(["--db", str(db), "clear"])
+    assert "cleared 1 entries" in capsys.readouterr().out and cache.stats(db)["n_entries"] == 0

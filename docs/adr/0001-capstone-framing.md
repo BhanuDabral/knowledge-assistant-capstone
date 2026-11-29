@@ -148,6 +148,7 @@ evidence gaps to close").
 | 2026-11-14 | v1 (+W7) | Retrieval stack decided in ADR 0003 (draft): text-embedding-3-small, sentence-aware chunker, Qdrant Cloud (cosine, HNSW, hnsw_ef 256). Migration parity 20/20; KPIs in docs/kpi/wk7-snapshot.md |
 | 2026-11-14 | v1 (+W8) | Ingestion pipeline (section 14): PDF parsing with heading detection, PII scrubbed before embedding (narrow policy), metadata payload + filters; default now `capstone_chunks_v2` (retrieval unchanged, parity 20/20). Structure-aware chunking measured and rejected. KPIs in docs/kpi/wk8-snapshot.md; audit in docs/wk8-pii-audit.md |
 | 2026-11-15 | v1 (+W9) | Hybrid retrieval (BM25 + dense via RRF) and cross-encoder reranking built and measured (section 15): no precision gain on the golden set (P@3 15/18 both; MRR 0.778 → 0.680), so the default stays dense; stack selectable with PIPELINE_RETRIEVAL. HyDE (Stretch) dropped. KPIs in docs/kpi/wk9-snapshot.md |
+| 2026-11-29 | v1 (+W10) | Semantic cache in front of both endpoints (section 16): SQLite, cosine 0.95 + identifier guard (a near-miss probe found 3/8 false hits at 0.95 alone, 0/8 with the guard); warm pass −90 % p50, −99.8 % cost, identical answers; paraphrases 3/20 hits. Tombstone update flow (IsEmpty) with history and rollback; retrieval unchanged (hit@3 15/18). KPIs in docs/kpi/wk10-snapshot.md |
 
 ## 12. W6 — Naive RAG live
 
@@ -301,4 +302,58 @@ accuracy 2.50 (W8 run), $0.000164 per query.
 - Hybrid may still help identifier-style questions ("section 26D"); the golden set has none. Add some before re-testing.
 - A false-premise question (g017, "three elements" where there are four) is answered with three; a prompt guard
   is a candidate for W11.
+
+## 16. W10 — Semantic cache + KB lifecycle (tombstones)
+
+> Drafted by Claude Code from the W10 runs — review and reword.
+
+**Decisions:**
+- **Layer 1, semantic cache:** in front of `/ask_batched` and `/ask` when retrieval is on (`PIPELINE_CACHE=on`).
+  SQLite at `data/cache.db`, git-ignored: not `results.db` as the guide suggests, because that file is tracked
+  in this public repo. Entries are typed (`answer` JSON vs `stream` text) and keep the passages they were built
+  from, so a hit still shows its sources. NumPy scan: 0.3 ms at 20 entries, 57 ms at 10,000; move the cache into
+  Qdrant only if it grows past ~10K entries.
+- **Threshold 0.95 + identifier guard** (`PIPELINE_CACHE_GUARD=on`): a hit is served only if both questions carry the
+  same digit-bearing identifiers (years, document numbers, codes). Measured: on this corpus, questions that differ
+  only in such an identifier score 0.955–0.968 (3A vs 3C, FSM-N05 vs FSM-N06, 2026 vs 2025): 3/8 false hits at 0.95
+  alone, **0/8 with the guard**. Real paraphrases score 0.87–0.97 and none were blocked. Chosen over 0.90 + guard
+  (16/20 paraphrase hits, but a 0.04 margin over the closest words-only pair on just 8 pairs) and over 0.97 (no
+  false hits, no paraphrase hits).
+- **Layer 2, OpenAI prompt cache:** automatic, nothing to configure. System prompt + tool schema come first.
+  The app's prompts average 666 tokens, below the 1,024-token minimum, so it does not fire today. Cached tokens
+  are now read from `usage` and billed at the cached rate, so any saving will show. Not padding prompts to 1,024.
+- **Layer 3, embeddings:** the question is embedded once per request and the vector serves the cache and dense
+  retrieval; a miss costs the same single embedding as in W9.
+- **Tombstones:** `deleted_at` (epoch float, indexed); the live filter is `IsEmptyCondition`, not `IsNullCondition`.
+  On `capstone_chunks_v2` IsNull matched **0** of 5,230 live chunks, because fresh chunks have no `deleted_at` at all.
+  It is applied inside `QdrantIndex.search` and `all_chunks`, so every retrieval mode (dense, BM25, hybrid, rerank) sees
+  live chunks only; `include_deleted=True` is the audit escape hatch.
+- **Update flow** (`scripts/update_document.py`): embed the new version → tombstone the old → insert (random UUID
+  ids) → **clear the cache (default; `--keep-cache` must be explicit)** → append `docs/kb-changelog.md`.
+  Embedding first keeps the window with no live chunks to one upsert. `--history` and `--restore` make every
+  update reversible. A bulk re-ingest into a collection that has had updates is refused unless it recreates it.
+- **kb_version** `2026-Q4` on every newly ingested chunk; bump on a re-index.
+
+**Rejected alternatives:**
+- `results.db` for the cache: tracked in git (above).
+- 0.95 without a guard (the course default): 3/8 measured false hits. 0.97: 0/20 paraphrase hits.
+- `IsNullCondition`: silently matches nothing on this collection. Setting `deleted_at: None` at ingestion to make it
+  work is fragile, and `set_payload(deleted_at=None)` does not even store a null (it drops the key: W10 evidence).
+- Hard delete on update: loses eval reproducibility and rollback.
+- Point ids derived from chunk id + time: two updates in the same second collided and overwrote the tombstoned
+  version (caught by `tests/test_tombstones.py`); random UUIDs instead.
+- LLMLingua prompt compression (Stretch A): ~500 MB install; groundedness risk on regulatory text; prompts are
+  already ~666 tokens.
+- Cache-per-source invalidation: complex; clear-on-update is the safe default at this scale.
+
+**Operational KPIs** (`docs/kpi/wk10-snapshot.md`): golden set cold → warm: p50 2.53 s → 0.24 s, p95 3.21 s → 0.30 s,
+cost/query $0.000166 → $0.0000004 (−99.8 %), warm answers identical; paraphrases 3/20 hits, 0 false; hit@3 15/18
+before and after a live update + rollback.
+
+**Known gaps to revisit:**
+- Words-only false hits ("Read" vs "Bash" action, 0.82 today) are not covered by the guard; build a larger
+  near-miss set and a sampled replay check in the W11 harness, then reconsider 0.90 + guard.
+- No TTL: a cached decline (or any answer) lives until the next document update clears the cache.
+- All-or-nothing invalidation; per-source invalidation once hit rates are measured on real traffic.
+- In BM25/hybrid modes a running API keeps its in-memory BM25 until restart after an update.
 
