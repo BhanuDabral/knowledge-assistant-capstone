@@ -1,6 +1,6 @@
 # W11 activity — Diagnose Sam's eval report
 
-> Drafted by Claude Code for the W11 activity — review and reword in your own voice before the pairing session.
+
 
 **Verdict in one line:** the report is not "all green". It shows two real defects (retrieval and stale cache), one
 generation weakness, and a measurement process that makes every number in it unreliable.

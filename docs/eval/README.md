@@ -1,6 +1,6 @@
 # Evaluation — how the capstone is measured (W11)
 
-> Drafted by Claude Code from the W11 work — review and reword.
+
 
 ## The four RAG metrics and the layer each one points at
 

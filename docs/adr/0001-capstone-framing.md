@@ -360,7 +360,7 @@ before and after a live update + rollback.
 
 ## 17. W11 — Evaluation as code: RAGAS, the 8-KPI dashboard, baseline thresholds
 
-> Drafted by Claude Code from the W11 runs — review and reword.
+
 
 **Decisions:**
 - **The four RAG metrics come from RAGAS 0.4.4** (faithfulness, answer relevance, context precision, context recall),
