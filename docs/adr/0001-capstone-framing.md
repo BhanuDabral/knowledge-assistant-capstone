@@ -149,6 +149,7 @@ evidence gaps to close").
 | 2026-11-14 | v1 (+W8) | Ingestion pipeline (section 14): PDF parsing with heading detection, PII scrubbed before embedding (narrow policy), metadata payload + filters; default now `capstone_chunks_v2` (retrieval unchanged, parity 20/20). Structure-aware chunking measured and rejected. KPIs in docs/kpi/wk8-snapshot.md; audit in docs/wk8-pii-audit.md |
 | 2026-11-15 | v1 (+W9) | Hybrid retrieval (BM25 + dense via RRF) and cross-encoder reranking built and measured (section 15): no precision gain on the golden set (P@3 15/18 both; MRR 0.778 → 0.680), so the default stays dense; stack selectable with PIPELINE_RETRIEVAL. HyDE (Stretch) dropped. KPIs in docs/kpi/wk9-snapshot.md |
 | 2026-11-29 | v1 (+W10) | Semantic cache in front of both endpoints (section 16): SQLite, cosine 0.95 + identifier guard (a near-miss probe found 3/8 false hits at 0.95 alone, 0/8 with the guard); warm pass −90 % p50, −99.8 % cost, identical answers; paraphrases 3/20 hits. Tombstone update flow (IsEmpty) with history and rollback; retrieval unchanged (hit@3 15/18). KPIs in docs/kpi/wk10-snapshot.md |
+| 2026-12-18 | v1 (+W11) | RAGAS baseline + 8-KPI dashboard (section 17): two live runs on capstone_chunks_v2@2026-Q4, task success 8/20 both, faithfulness 0.72–0.74, context precision 0.44, recall 0.46–0.48 (answerable 18); thresholds from the runs (eval/thresholds.json) enforced by the eval/ pytest suite; RAGAS in a separate venv; results in data/answers.db. KPIs in docs/kpi/wk11-snapshot.md |
 
 ## 12. W6 — Naive RAG live
 
@@ -356,4 +357,49 @@ before and after a live update + rollback.
 - No TTL: a cached decline (or any answer) lives until the next document update clears the cache.
 - All-or-nothing invalidation; per-source invalidation once hit rates are measured on real traffic.
 - In BM25/hybrid modes a running API keeps its in-memory BM25 until restart after an update.
+
+## 17. W11 — Evaluation as code: RAGAS, the 8-KPI dashboard, baseline thresholds
+
+> Drafted by Claude Code from the W11 runs — review and reword.
+
+**Decisions:**
+- **The four RAG metrics come from RAGAS 0.4.4** (faithfulness, answer relevance, context precision, context recall),
+  judged by **gpt-4o** with text-embedding-3-small: the judge stays stronger than the gpt-4o-mini answerer (W5 rule).
+  answer_relevancy runs at strictness 1 (one generated question per answer), set explicitly because the LangChain
+  wrapper returned 1 of the 3 requested generations.
+- **RAGAS runs in a separate venv** (`requirements-eval.txt`, `../.venvs/ragas-eval`): it brings langchain and openai
+  3.72; the app runs openai 3.29. The app writes the rows (answer + the passages it used) to a local JSON file; the
+  eval venv scores it; the app venv reports. No shared imports.
+- **Task success (KPI #1) = the W5 judge**: accuracy ≥ 3 AND groundedness ≥ 3 (format never rescues).
+- **KPI #3 is reported as unsupported-claim density** (1 − faithfulness), labelled a proxy.
+- **Tool success and escalation are N/A** until W13 / W17, never 0.0.
+- **Per-row results in `data/answers.db`, table `eval_results`** (committed), tagged by
+  `kb_version = <collection>@<KB_VERSION>`. Not results.db: that file is the W2 batch store, and every eval run since
+  W5 is in answers.db. Retrieved passage text stays local (`data/eval_rows/`, git-ignored).
+- **One kb_version per run**, enforced: `compute_kpis` raises on a mixed run.
+- **Quality runs bypass the cache.** The cache split is a separate pass (golden questions cached, paraphrases asked).
+- **Thresholds from two live runs** on the 18 answerable questions: bar = lowest run − max(spread, 0.03), rounded
+  down. faithfulness 0.68 · answer relevance 0.76 · context precision 0.40 · context recall 0.42 · task success 0.33.
+  Recorded in `eval/thresholds.json` with the runs, kb_version, judge and RAGAS version.
+- **Eval as code:** `eval/` joins pytest's testpaths. Offline (proxies, $0) on every commit; `EVAL_RUN=<label>`
+  gates a new live run against the bars. Offline runs are never written to answers.db.
+
+**Rejected alternatives:**
+- ragas 0.1.x as the course code pins: incompatible with the current openai/langchain; 0.4.4 adapted instead.
+- Installing ragas in the app venv: would change the app's packages.
+- Own LLM-judge metrics without RAGAS: not RAGAS numbers; the course standardises on RAGAS.
+- Thresholds of 0.30 (tutorial) or the course's healthy-system example (0.85/0.85/0.75/0.80): neither is anchored
+  to this system's measured baseline; the first tests nothing, the second fails today.
+- One baseline run: no measured noise for the margin.
+- Including g019/g020 in the RAGAS bars: a correct decline scores 0.0 on faithfulness and relevance.
+
+**Operational KPIs** (`docs/kpi/wk11-snapshot.md`): task success 0.40 / 0.40 (all 20), faithfulness 0.662 / 0.690,
+context precision 0.396, cost $0.00017/query, p50 2.75–3.08 s, p95 3.3–3.5 s; eval cost ≈ $0.57 per run.
+
+**Known gaps to revisit:**
+- The W5 judge scores groundedness against the ideal answer, not the passages: g001 (correct from memory, faithfulness
+  0.0) counts as a task success. Add a context-aware check to KPI #1 (the W6 citation-support judge) in W12.
+- Retrieval is the binding constraint (precision 0.44, recall 0.47): improve it, then re-baseline and raise the bars.
+- RAGAS misread one grounded answer (g014) and cannot score declines; keep the hand check of disagreements.
+- The app's answers differ run to run (default temperature); consider temperature 0 for eval runs.
 
