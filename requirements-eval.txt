@@ -1,0 +1,14 @@
+# W11 live RAGAS scoring: install in a SEPARATE venv, never in the app's .venv.
+# ragas pulls in langchain and its own openai version, which would clash with the app's (openai 3.29).
+#
+#   python3.12 -m venv ../.venvs/ragas-eval
+#   ../.venvs/ragas-eval/bin/pip install -r requirements-eval.txt
+#   ../.venvs/ragas-eval/bin/python scripts/run_ragas_eval.py score --label <label>
+#
+# Versions used for the W11 baseline (eval/thresholds.json records them too). Live scores depend
+# on the ragas version and the judge model: change either, re-run the baseline before comparing.
+ragas==0.4.4
+datasets==5.2.0
+langchain-openai==1.8.10
+python-dotenv==1.2.4
+pydantic>=2.7

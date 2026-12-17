@@ -31,3 +31,6 @@ data/index/
 
 # W10 semantic cache (src/rag/cache.py): answered questions, never committed
 data/cache*.db
+
+# W11 eval rows (answers + retrieved corpus text): local only; scores go to data/answers.db
+data/eval_rows/
