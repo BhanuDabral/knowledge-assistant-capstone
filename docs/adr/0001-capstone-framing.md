@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback)
+- **Status:** **v2 (M2)** — Phase 2 closed; decisions consolidated in section 18 · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -150,6 +150,7 @@ evidence gaps to close").
 | 2026-11-15 | v1 (+W9) | Hybrid retrieval (BM25 + dense via RRF) and cross-encoder reranking built and measured (section 15): no precision gain on the golden set (P@3 15/18 both; MRR 0.778 → 0.680), so the default stays dense; stack selectable with PIPELINE_RETRIEVAL. HyDE (Stretch) dropped. KPIs in docs/kpi/wk9-snapshot.md |
 | 2026-11-29 | v1 (+W10) | Semantic cache in front of both endpoints (section 16): SQLite, cosine 0.95 + identifier guard (a near-miss probe found 3/8 false hits at 0.95 alone, 0/8 with the guard); warm pass −90 % p50, −99.8 % cost, identical answers; paraphrases 3/20 hits. Tombstone update flow (IsEmpty) with history and rollback; retrieval unchanged (hit@3 15/18). KPIs in docs/kpi/wk10-snapshot.md |
 | 2026-12-18 | v1 (+W11) | RAGAS baseline + 8-KPI dashboard (section 17): two live runs on capstone_chunks_v2@2026-Q4, task success 8/20 both, faithfulness 0.72–0.74, context precision 0.44, recall 0.46–0.48 (answerable 18); thresholds from the runs (eval/thresholds.json) enforced by the eval/ pytest suite; RAGAS in a separate venv; results in data/answers.db. KPIs in docs/kpi/wk11-snapshot.md |
+| 2026-12-18 | **v2 (M2)** | Phase 2 consolidated (section 18): every retrieval, lifecycle and eval decision in one table. KPI #4 reconciled to its canonical definition (page hit@3, 0.83; context precision kept as supporting). W12 debugging: drill 6/6; g011 isolated to retrieval; k = 5 measured (2 live runs) and not adopted (pre-set rule missed, g001 broke). KPIs in docs/kpi/wk12-snapshot.md |
 
 ## 12. W6 — Naive RAG live
 
@@ -402,4 +403,45 @@ context precision 0.396, cost $0.00017/query, p50 2.75–3.08 s, p95 3.3–3.5 s
 - Retrieval is the binding constraint (precision 0.44, recall 0.47): improve it, then re-baseline and raise the bars.
 - RAGAS misread one grounded answer (g014) and cannot score declines; keep the hand check of disagreements.
 - The app's answers differ run to run (default temperature); consider temperature 0 for eval runs.
+
+## 18. v2 (M2) — Phase 2 consolidated: retrieval, KB lifecycle, evaluation
+
+> Drafted by Claude Code from the W6–W12 records — review and reword.
+
+Phase 2 (W6–W12) is closed. Every decision below was measured on the 20-question golden set; the full reasoning is in
+the week's section (and ADR 0003 for W7). This table is what DR #2 defends.
+
+| Area | Decision (shipped) | Why (evidence) | Rejected (measured) | Section |
+|---|---|---|---|---|
+| Retrieval on/off | RAG over 15 public PDFs | accuracy 1.65 (no retrieval) → 2.55 (RAG) → 3.25 (oracle) | model-only answers | §12 |
+| Embeddings | text-embedding-3-small (1,536 d) | page hit 15/18 at $0.02/M | 3-large (no gain, 6.5× price), local MiniLM (11–12/18) | §13, ADR 0003 |
+| Vector store | Qdrant Cloud, cosine, HNSW ef 256 | parity 20/20 with exact search; ~106 ms | default ef (19/20), NumPy in-memory (no persistence) | §13 |
+| Chunking | sentence-meta, ≤ 500 chars, metadata payload | 15/18; best judge accuracy (2.70 NumPy run) | fixed 500/50 (14/18), heading-split (13/18) | §14 |
+| Ingestion | PyMuPDF + headings; PII scrubbed before embedding (narrow policy) | 761 flags in 371 chunks; retrieval unchanged | broad scrubbing (W8 decision: narrow policy, see §14) | §14 |
+| Retrieval mode | **dense** | hit@3 15/18, MRR 0.778 | hybrid (RRF) 14/18; hybrid + rerank 15/18 but MRR 0.680 and g001 broke; HyDE unstable | §15 |
+| Top-K | **k = 3** | W12: k = 5 fixed g011/g006, broke g001; task success +0.075 < the pre-set +0.10 | k = 5 (kept as a candidate: recall 0.47 → 0.66, cost +24 %) | §18 |
+| Prompt / model | prompt v2, gpt-4o-mini, tool-called Answer with cited chunk ids | pairwise 001; $0.00017/query | prompt v1 (pairwise 001); other models (ADR 0002) | §6, ADR 0002 |
+| Cache | semantic, SQLite, **0.95 + identifier guard**; evals bypass it | repeats −90 % latency, −99.8 % cost; look-alike false hits 3/8 → 0/8 | 0.95 alone; 0.97 (no paraphrase hits); results.db (tracked) | §16 |
+| KB lifecycle | tombstones (`deleted_at`, IsEmptyCondition), update → clear cache, history + rollback, kb_version | live update + rollback, hit@3 unchanged | hard delete; IsNullCondition (matched 0 of 5,230) | §16 |
+| Evaluation | RAGAS 0.4.4 (gpt-4o judge) in a separate venv + W5 judge for task success; eval_results in answers.db | 2 live baselines; noise ±0.02–0.04 | ragas in the app venv; own metrics; one baseline run | §17 |
+| Thresholds | bar = lowest run − max(spread, 0.03), on 18 answerable: 0.68 / 0.76 / 0.40 / 0.42 / TS 0.33 | anchored to this system | 0.30 floor; the course's healthy-system example | §17 |
+| KPIs | 8-KPI dashboard, kb_version-tagged; **KPI #4 = page hit@3** (canonical); tool success + escalation N/A | definition lock at M2 | context precision as KPI #4 (W11 stand-in) | §18 |
+| Debugging | per-stage trace of the real pipeline (`scripts/trace_query.py`); 4-bucket taxonomy; 5-step runbook | g011 isolated in one trace | — | §18 |
+
+**W12 decisions:**
+- **KPI #4 is reconciled to its canonical definition**: correct chunk in top-K, measured as page hit@3 (15/18 = 0.83),
+  as computed since W6. Context precision (0.44) stays a supporting metric. A definition change, not a quality change.
+  Known limit: page-level matching over-counts split content (g011 counts as a hit; its answer chunk is at rank 4).
+- **k stays 3.** k = 5 was tested by the W12 workflow on two live runs against a rule written before measuring
+  (task success ≥ +0.10, no metric below its bar, cost < +50 %). Result: +0.075, all other metrics up, cost +24 %,
+  g011 and g006 fixed, g001 broken (sub-principle headings pulled into the context). Rule not met → not adopted.
+- **The debugging toolchain is part of the repo:** the offline drill (`scripts/debug_drill.py`), the live trace
+  (`scripts/trace_query.py`), `docs/debugging/rag_failure_taxonomy.md`, `docs/runbooks/rag_debugging.md`, and
+  `scripts/m2_check.py` (the course checker with its one-pager file-name bug fixed).
+
+**Open trade-offs for Phase 3:**
+- Retrieval is the binding constraint, by two causes: content split across chunks (g011) and right chunks outranked by
+  look-alikes (g001). Next: keep lists with their lead-in / neighbour-chunk retrieval, then re-test k.
+- KPI #1's judge checks groundedness against the ideal answer, not the passages (g001 at k = 3 counted as a success).
+- 20 golden questions is a small base for decisions this close (k = 5 missed its bar by 0.025).
 

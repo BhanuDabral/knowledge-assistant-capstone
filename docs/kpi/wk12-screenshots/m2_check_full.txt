@@ -1,0 +1,23 @@
+$ python scripts/m2_check.py --run-eval --api http://localhost:8000
+M2 deliverable — document checks (items 3–5):
+
+  ✓ KPI snapshot: docs/kpi/wk12-snapshot.md exists
+  ✓ KPI snapshot: all 8 KPI rows present
+  ✓ KPI snapshot: wk6→wk12 trajectory + commentary
+  ✓ KPI snapshot: KPI #4 reconciliation documented
+  ✓ ADR: docs/adr/0001-capstone-framing.md exists
+  ✓ ADR: marked v2 (M2)
+  ✓ ADR: consolidates Phase 2 (retrieval + lifecycle + eval)
+  ✓ DR #2 one-pager: docs/dr/dr2-summary*.md exists (dr2-summary.md)
+  ✓ DR #2 one-pager: covers retrieval + KB lifecycle + KPIs
+  ✓ Debugging runbook present (docs/runbooks/rag_debugging.md)
+  ✓ Failure taxonomy present (docs/debugging/rag_failure_taxonomy.md)
+
+Item 2 — eval suite (pytest eval -q):
+  ✓ pytest eval: 25 passed, 1 skipped in 0.08s
+
+Item 1 — production API at http://localhost:8000:
+  ✓ GET /health → {'status': 'ok'}
+  ✓ POST /ask_batched → schema v1, 2 sources, $0.000143
+
+M2 checks passed.

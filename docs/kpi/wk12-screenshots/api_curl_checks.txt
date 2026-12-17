@@ -1,0 +1,26 @@
+$ curl -s localhost:8000/health | python3 -m json.tool
+{
+    "status": "ok"
+}
+
+$ curl -s -XPOST localhost:8000/ask -H 'Content-Type: application/json' -d '{"question":"What is the leave policy?"}'   # the course's sample: not in this corpus
+I don't know. Please check the "Advisory Guidelines on Key Concepts in the PDPA" for information on leave policies.
+
+---
+Retrieved passages:
+- [advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p55:c315] Advisory Guidelines on Key Concepts in the PDPA_Apr2026.pdf, p.55 (score 0.35)
+- [fair-dealing-guidelines-30-may-2024:p35:c194] Fair Dealing Guidelines 30 May 2024.pdf, p.35 (score 0.33)
+- [advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p55:c314] Advisory Guidelines on Key Concepts in the PDPA_Apr2026.pdf, p.55 (score 0.33)
+
+$ curl -s -XPOST localhost:8000/ask -H 'Content-Type: application/json' -d '{"question":"What four conditions must be met to rely on the PDPA Research Exception?"}'
+To rely on the PDPA's Research Exception, the following four conditions must be met: 
+1. The research purpose cannot be reasonably accomplished unless the personal data is provided in an individually identifiable form.
+2. There is a clear public benefit to using the personal data for the research purpose.
+3. The results of the research will not be used to make any decision that affects the individual.
+4. It is impracticable for the organisation to seek the consent of the individual for the disclosure [advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p74:c441][advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p74:c443].
+
+---
+Served from the semantic cache (similarity 0.992; first asked as "What four conditions must be met to rely on the PDPA's Research Exception?" on 2026-11-29 22:39). Passages it was answered from:
+- [advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p74:c441] Advisory Guidelines on Key Concepts in the PDPA_Apr2026.pdf, p.74 (score 0.68)
+- [advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p74:c443] Advisory Guidelines on Key Concepts in the PDPA_Apr2026.pdf, p.74 (score 0.65)
+- [advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p2:c2] Advisory Guidelines on the Use of Personal Data in AI Recommendation and Decision Systems.pdf, p.2 (score 0.62)
