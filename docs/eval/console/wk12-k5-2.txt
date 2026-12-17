@@ -1,0 +1,102 @@
+$ PIPELINE_RAG_K=5 .venv/bin/python scripts/run_ragas_eval.py rows --label wk12-k5-2
+  g001  hit=False  4098 ms  $0.000205
+  g002  hit=False  3300 ms  $0.000229
+  g003  hit=False  3223 ms  $0.000214
+  g004  hit=False  2700 ms  $0.000215
+  g005  hit=False  3062 ms  $0.000194
+  g006  hit=False  2488 ms  $0.000208
+  g007  hit=False  2791 ms  $0.000215
+  g008  hit=False  2009 ms  $0.000165
+  g009  hit=False  3122 ms  $0.000227
+  g010  hit=False  5339 ms  $0.000309
+  g011  hit=False  2696 ms  $0.000189
+  g012  hit=False  2235 ms  $0.000177
+  g013  hit=False  2872 ms  $0.000212
+  g014  hit=False  2044 ms  $0.000127
+  g015  hit=False  2774 ms  $0.000202
+  g016  hit=False  2607 ms  $0.000217
+  g017  hit=False  3219 ms  $0.000229
+  g018  hit=False  2115 ms  $0.000181
+  g019  hit=False  1950 ms  $0.000165
+  g020  hit=False  3349 ms  $0.000255
+20 rows (live, golden) · kb_version capstone_chunks_v2@2026-Q4 · answers $0.0041 · /Users/bhanu/IITM-AdvanceRAG/ knowledge assistant-capstone/data/eval_rows/wk12-k5-2.json
+
+$ ../.venvs/ragas-eval/bin/python scripts/run_ragas_eval.py score --label wk12-k5-2
+RAGAS on 20 rows (4 metrics, one pass)…
+  faithfulness=0.773 (live, n=20)
+  answer_relevance=0.791 (live, n=20)
+  context_precision=0.437 (live, n=20)
+  context_recall=0.652 (live, n=20)
+  {'ragas_version': '0.4.4', 'judge_model': 'gpt-4o', 'embed_model': 'text-embedding-3-small', 'answer_relevancy_strictness': 1, 'judge_cost_usd': 0.666, 'seconds': 310.2}
+
+$ PIPELINE_RAG_K=5 .venv/bin/python scripts/run_ragas_eval.py report --label wk12-k5-2
+  judge g001  acc 2 grd 2  FAIL
+  judge g002  acc 3 grd 3  success
+  judge g003  acc 2 grd 2  FAIL
+  judge g004  acc 2 grd 2  FAIL
+  judge g005  acc 2 grd 3  FAIL
+  judge g006  acc 4 grd 4  success
+  judge g007  acc 4 grd 4  success
+  judge g008  acc 2 grd 2  FAIL
+  judge g009  acc 3 grd 3  success
+  judge g010  acc 2 grd 2  FAIL
+  judge g011  acc 4 grd 4  success
+  judge g012  acc 3 grd 3  success
+  judge g013  acc 3 grd 4  success
+  judge g014  acc 4 grd 4  success
+  judge g015  acc 3 grd 3  success
+  judge g016  acc 2 grd 3  FAIL
+  judge g017  acc 1 grd 2  FAIL
+  judge g018  acc 2 grd 2  FAIL
+  judge g019  acc 1 grd 2  FAIL
+  judge g020  acc 4 grd 3  success
+# Eval run `wk12-k5-2` (golden)
+
+- **eval mode:** `live` · **kb_version:** `capstone_chunks_v2@2026-Q4` · **rows:** 20 · created 2026-12-18 01:07
+- **app:** qdrant:capstone_chunks_v2, retrieval dense, k = 5, gpt-4o-mini, cache bypassed
+- **RAGAS:** 0.4.4, judge `gpt-4o`, embeddings `text-embedding-3-small` · judge cost ≈ $0.666 · 310.2 s
+- **task-success judge:** W5 judge (rubric v2, gpt-4o) · ≈ $0.0685
+
+## RAG metrics
+
+| Metric | Reads on | All 20 | 18 answerable | judge failures |
+|---|---|---|---|---|
+| faithfulness | generation | 0.773 | 0.803 | 0 |
+| answer_relevance | generation | 0.791 | 0.879 | 0 |
+| context_precision | retrieval | 0.437 | 0.486 | 0 |
+| context_recall | retrieval | 0.652 | 0.697 | 0 |
+
+## 8-KPI dashboard
+
+| # | KPI | Value |
+|---|---|---|
+| 1 | Task success rate (judge: accuracy ≥ 3 AND groundedness ≥ 3) | 0.500 |
+| 2 | Grounded response rate (faithfulness) | 0.773 |
+| 3 | Hallucination rate (1 − faithfulness: unsupported-claim density, a proxy) | 0.227 |
+| 4 | Retrieval hit rate (context precision) | 0.437 |
+| 5 | Tool success rate | N/A (W13 — no tools yet) |
+| 6 | Cost per query (USD) | 0.000207 |
+| 7 | Latency p50 / p95 (ms) | 2774 / 4098 |
+| 8 | Escalation rate | N/A (W17 — no HITL yet) |
+
+## Extensions
+
+- cache hit rate 0.0 (0 hits) · cache-hit task success — · cache-miss task success 0.500
+- 18 answerable entries: task success 0.500
+- every row tagged `kb_version=capstone_chunks_v2@2026-Q4` (one KB per run, enforced)
+
+## Lowest faithfulness first
+
+| id | bucket | faithfulness | relevance | precision | recall | task success |
+|---|---|---|---|---|---|---|
+| g014 | happy | 0.000 | 0.977 | 1.000 | 1.000 | ✓ |
+| g019 | edge | 0.000 | 0.000 | 0.000 | 0.000 | ✗ |
+| g001 | happy | 0.500 | 0.985 | 0.000 | 0.000 | ✗ |
+| g004 | happy | 0.500 | 0.986 | 0.000 | 0.500 | ✗ |
+| g015 | harder | 0.500 | 0.972 | 1.000 | 0.667 | ✓ |
+| g006 | happy | 0.700 | 0.992 | 0.750 | 1.000 | ✓ |
+| g002 | happy | 0.833 | 0.983 | 1.000 | 1.000 | ✓ |
+| g016 | harder | 0.833 | 0.740 | 0.000 | 0.500 | ✗ |
+
+
+20 rows -> data/answers.db (eval_results, run_label=wk12-k5-2) · report docs/eval/runs/wk12-k5-2.md · 6 numeric + 2 N/A KPIs · judge $0.0685

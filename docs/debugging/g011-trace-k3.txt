@@ -1,0 +1,31 @@
+────────────────────────────────────────────────────────────────────
+TRACE · What two measurable indicators are recommended in the Agentic AI Framework to audit human oversight effectiveness and signal rubber-stamping or review fatigue
+────────────────────────────────────────────────────────────────────
+[1]   EMBED       414ms  question embedded (text-embedding-3-small, 1536 dims)
+        cost_usd: 5e-07
+[2]   CACHE         0ms  bypassed (use_cache=False, as in eval runs)
+        cache_hit: false
+[3]   RETRIEVE    210ms  top-3 by dense · page hit@3: YES (1/3 relevant)
+        mode: dense
+        chunk_ids: ["mgf-for-agentic-ai-atx-release-july-2026:p29:c177", "mgf-for-agentic-ai-atx-release…
+        pages: ["Mgf for Agentic AI (atx Rele p.29-30", "Mgf for Agentic AI (atx Rele p.29", "Mgf fo…
+        scores: [0.7093, 0.6862, 0.6648]
+        relevant: [true, false, false]
+        expected: ["Mgf for Agentic AI (atx Rele p.[30]"]
+[4]   RERANK        0ms  skipped (mode dense)
+[5]   PROMPT        0ms  prompt built (529 tokens)
+        has_grounding_instruction: true
+        system_prompt: data/prompt-v2.txt
+        context_chars: 1547
+[6]   GENERATE   2379ms  answer generated
+        model: gpt-4o-mini
+        cited: ["mgf-for-agentic-ai-atx-release-july-2026:p29:c177", "mgf-for-agentic-ai-atx-release…
+        cited_not_retrieved: []
+        confidence: 0.9
+        prompt_tokens: 640
+        completion_tokens: 108
+        cost_usd: 0.0001613
+        ideal_answer: Two indicators: (1) the human override rate, meaning how often humans reject or modif…
+────────────────────────────────────────────────────────────────────
+ANSWER: The two measurable indicators recommended in the Agentic AI Framework to audit human oversight effectiveness and signal rubber-stamping or review fatigue are the regular auditing of approvals and monitoring for alert fatigue and automation bias. These indicators help ensure that human oversight remains effective over time, especially in high-stakes situations.
+(total 3003ms)

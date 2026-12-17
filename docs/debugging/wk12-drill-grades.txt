@@ -1,0 +1,32 @@
+$ python scripts/debug_drill.py grade S1 retrieval
+✓ Correct — retrieval.
+  Root cause: Recall miss: the second required chunk (the in-person-meetings hop) was never retrieved, so the model couldn't answer it.
+  Fix:        Raise top-K or add query expansion for multi-hop questions so both required chunks reach the context.
+
+$ python scripts/debug_drill.py grade S2 retrieval
+✓ Correct — retrieval.
+  Root cause: Precision failure: distractor chunks were scored highest and pushed the correct chunk out of the top-K, so generation had only noise to work from.
+  Fix:        Retune hybrid weighting / the reranker (or reduce chunk size) so relevant chunks outrank distractors.
+
+$ python scripts/debug_drill.py grade S3 generation
+✓ Correct — generation.
+  Root cause: Hallucination: retrieval was correct, but the model asserted a fact absent from the retrieved context.
+  Fix:        Lower temperature and/or tighten the prompt's grounding constraint; the retrieval layer is fine.
+
+$ python scripts/debug_drill.py grade S4 prompt
+✓ Correct — prompt.
+  Root cause: The prompt template lost its 'answer only from context' instruction, so the model felt free to add unsupported steps.
+  Fix:        Restore the grounding instruction in the prompt template.
+
+$ python scripts/debug_drill.py grade S5 infra
+✓ Correct — infra.
+  Root cause: Stale cache: a cache hit returned a previously-cached answer for a different question (key collision / not invalidated), so retrieve and generate never ran.
+  Fix:        Fix the cache key / invalidate stale entries (tie invalidation to the W10 tombstone + kb_version flow).
+
+$ python scripts/debug_drill.py grade S6 infra
+✓ Correct — infra.
+  Root cause: Infrastructure failure: the generation model call timed out (30s) and there was no retry, so nothing came back.
+  Fix:        Add a retry with backoff and a timeout budget; check model/API health and latency.
+
+$ python scripts/debug_drill.py grade S5 generation      # a wrong guess, to see the hint
+✗ Not generation. Re-read the trace — hint: look at the 'cache/generate' stage.

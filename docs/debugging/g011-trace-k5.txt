@@ -1,0 +1,31 @@
+────────────────────────────────────────────────────────────────────
+TRACE · What two measurable indicators are recommended in the Agentic AI Framework to audit human oversight effectiveness and signal rubber-stamping or review fatigue
+────────────────────────────────────────────────────────────────────
+[1]   EMBED       446ms  question embedded (text-embedding-3-small, 1536 dims)
+        cost_usd: 5e-07
+[2]   CACHE         0ms  bypassed (use_cache=False, as in eval runs)
+        cache_hit: false
+[3]   RETRIEVE    203ms  top-5 by dense · page hit@5: YES (2/5 relevant)
+        mode: dense
+        chunk_ids: ["mgf-for-agentic-ai-atx-release-july-2026:p29:c177", "mgf-for-agentic-ai-atx-release…
+        pages: ["Mgf for Agentic AI (atx Rele p.29-30", "Mgf for Agentic AI (atx Rele p.29", "Mgf fo…
+        scores: [0.7093, 0.6863, 0.6647, 0.6609, 0.649]
+        relevant: [true, false, false, true, false]
+        expected: ["Mgf for Agentic AI (atx Rele p.[30]"]
+[4]   RERANK        0ms  skipped (mode dense)
+[5]   PROMPT        0ms  prompt built (727 tokens)
+        has_grounding_instruction: true
+        system_prompt: data/prompt-v2.txt
+        context_chars: 2381
+[6]   GENERATE   2306ms  answer generated
+        model: gpt-4o-mini
+        cited: ["mgf-for-agentic-ai-atx-release-july-2026:p30:c178"]
+        cited_not_retrieved: []
+        confidence: 1.0
+        prompt_tokens: 838
+        completion_tokens: 94
+        cost_usd: 0.0001826
+        ideal_answer: Two indicators: (1) the human override rate, meaning how often humans reject or modif…
+────────────────────────────────────────────────────────────────────
+ANSWER: The two measurable indicators recommended in the Agentic AI Framework to audit human oversight effectiveness are: 1) Human override rate, which tracks the frequency at which humans reject or modify agent actions; and 2) Human response times during the review of agent actions, where shorter times may signal automation bias or review fatigue.
+(total 2955ms)
