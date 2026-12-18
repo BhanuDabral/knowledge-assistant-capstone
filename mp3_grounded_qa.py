@@ -169,8 +169,9 @@ def ingest_chunks(chunks: list[dict[str, Any]]) -> None:
     qdrant.upsert(collection_name=COLLECTION_NAME, points=points)
 
 
-def retrieve(query: str, k: int = 3) -> list[dict[str, Any]]:
+def retrieve(query: str, k: int | None = None) -> list[dict[str, Any]]:
     qvec = embed_texts([query])[0]
+    k = k or TOP_K
     # query_points() replaces search(), which qdrant-client removed in 1.16.
     hits = qdrant.query_points(collection_name=COLLECTION_NAME, query=qvec, limit=k,
                                with_payload=True).points
