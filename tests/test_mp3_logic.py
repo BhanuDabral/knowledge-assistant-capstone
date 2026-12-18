@@ -100,5 +100,25 @@ class Evaluate(unittest.TestCase):
         self.assertIn("abstain  -", table)
 
 
+class Sweep(unittest.TestCase):
+    def test_gate_and_sweep(self):
+        def r(score, abstained=False, src="01.txt"):
+            return {"abstained": abstained, "abstain_reason": "model" if abstained else None,
+                    "retrieved_sources": [{"source": src, "score": score}],
+                    "citations": [] if abstained else [{"source": src}],
+                    "citation_check": {"used": [] if abstained else [1], "invalid": [],
+                                       "has_citation": not abstained}}
+        qs = [{"id": "a", "question": "qa", "expected_source": "01.txt"},
+              {"id": "x", "question": "qx", "should_abstain": True},     # in-domain: model refuses
+              {"id": "o", "question": "qo", "should_abstain": True}]     # out-of-domain: model answers
+        ungated = {"qa": r(0.55), "qx": r(0.50, abstained=True), "qo": r(0.15)}
+        self.assertIs(m.gate_result(ungated["qa"], 0.5), ungated["qa"])
+        self.assertEqual(m.gate_result(ungated["qa"], 0.6)["abstain_reason"], "score_gate")
+        rows = {row["threshold"]: row for row in m.sweep_thresholds(qs, ungated, [0.1, 0.3, 0.6])}
+        self.assertEqual((rows[0.1]["hallucination_rate"], rows[0.1]["grounded_rate"]), (0.5, 1.0))
+        self.assertEqual((rows[0.3]["abstention_accuracy"], rows[0.3]["gate_only_abstention"]), (1.0, 0.5))
+        self.assertEqual((rows[0.6]["false_abstention_rate"], rows[0.6]["retrieval_hit_rate"]), (1.0, 1.0))
+
+
 if __name__ == "__main__":
     unittest.main()

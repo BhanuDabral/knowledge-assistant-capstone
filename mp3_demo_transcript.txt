@@ -1,0 +1,37 @@
+Grounded Q&A over the Sherlock corpus · top-k 5 · RETRIEVAL_THRESHOLD 0.35
+
+? What killed Julia Stoner?
+
+Julia Stoner was killed by a snake that had been trained by Doctor Roylott to climb the bell-rope and bite her as she lay in bed. The snake's bite left no visible mark due to its tiny puncture and quick action, which the coroner could not detect [4].
+
+  Sources:
+    [4] The Adventure of the Speckled Band — The Explanation  (score 0.483)
+  Top retrieval score: 0.514  (threshold 0.35)
+  Latency: 2971ms
+
+? How did Holmes trace the goose from Henry Baker back to the woman who had sold it?
+
+Holmes traced the goose from Henry Baker back to the woman who had sold it by first visiting the landlord of the Alpha Inn, who directed him to Mr Breckinridge at Covent Garden Market. Breckinridge, after some prompting from Holmes, revealed that the geese came from Mrs Oakshott of Brixton Road. Ryder, who had taken the blue carbuncle, had also fled to his sister's house, where he had pushed the stone down the throat of one of her geese, which was later sold to the Alpha goose-club and given to Henry Baker [3][4].
+
+  Sources:
+    [3] The Adventure of the Blue Carbuncle — The Trail of the Goose  (score 0.669)
+    [4] The Adventure of the Blue Carbuncle — James Ryder Confesses  (score 0.613)
+  Top retrieval score: 0.707  (threshold 0.35)
+  Latency: 2981ms
+
+? Who is Professor Moriarty?
+
+I don't know based on the provided documents.
+
+  (abstained by the model — excerpts passed the score gate but did not contain the answer)
+  Top retrieval score: 0.473  (threshold 0.35)
+  Latency: 1432ms
+
+? What is the boiling point of water in degrees Celsius?
+
+I don't know based on the provided documents.
+
+  (abstained by the score gate — no excerpt scored high enough)
+  Top retrieval score: 0.144  (threshold 0.35)
+  Latency: 473ms
+

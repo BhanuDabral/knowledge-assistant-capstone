@@ -36,6 +36,7 @@ Run:
     python mp3_grounded_qa.py ingest      # build the collection (once)
     python mp3_grounded_qa.py ask         # interactive Q&A with citations + abstention
     python mp3_grounded_qa.py eval        # the retrieval-quality evaluation table
+    python mp3_grounded_qa.py sweep       # Step 7: threshold sweep table (eval + probe sets)
     python mp3_grounded_qa.py selftest    # OFFLINE checks of the new logic (no keys)
 """
 from __future__ import annotations
@@ -61,7 +62,16 @@ CHAT_MODEL         = "gpt-4o-mini"
 TARGET_CHUNK_SIZE  = 800    # characters (starter: 500; see results/retrieval_config_compare.txt)
 CHUNK_OVERLAP      = 80     # characters
 TOP_K              = int(os.environ.get("TOP_K", "5"))   # chunks per question (starter: 3; answer sections ranked 4th-5th)
-RETRIEVAL_THRESHOLD = float(os.environ.get("RETRIEVAL_THRESHOLD", "0.30"))  # abstain if top chunk scores below this (cosine); tune via .env
+# Abstain if the top chunk's cosine score is below this. Tuned in Step 7
+# (results/threshold_sweep.txt): out-of-domain questions top out at 0.20 and the
+# lowest answerable question scores 0.514, so every value in 0.20-0.50 gives the
+# same results; 0.35 sits mid-gap with ~0.15 margin each side. In-domain questions
+# the corpus cannot answer (Moriarty 0.48, Hound 0.54, "how did Holmes meet
+# Watson" 0.64) overlap the answerable range, so no threshold can refuse them
+# without refusing real questions: the prompt is the defence there. Raising to
+# 0.50 would gate Moriarty but leaves 0.014 margin on "What killed Julia Stoner?";
+# 0.55+ starts refusing answerable questions.
+RETRIEVAL_THRESHOLD = float(os.environ.get("RETRIEVAL_THRESHOLD", "0.35"))
 
 ABSTAIN_MESSAGE = "I don't know based on the provided documents."
 
@@ -439,6 +449,105 @@ def cmd_eval() -> None:
     print(f"  (details: {out.relative_to(Path(__file__).parent)})", file=sys.stderr)
 
 
+# ─── Step 7 · Threshold sweep ───────────────────────────────────────────
+
+SWEEP_THRESHOLDS = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70]
+
+
+def _top_score(r: dict[str, Any]) -> float:
+    scores = [float(s.get("score") or 0.0) for s in r.get("retrieved_sources", [])]
+    return max(scores) if scores else 0.0
+
+
+def gate_result(r: dict[str, Any], threshold: float) -> dict[str, Any]:
+    """What answer() would have returned at `threshold`, given an ungated result.
+
+    The gate only looks at the top retrieval score, and generation does not depend
+    on the threshold, so one generation per question serves every threshold. This
+    keeps the sweep cheap and makes threshold the only thing that varies (no
+    run-to-run LLM noise between rows)."""
+    if _top_score(r) >= threshold:
+        return r
+    return {**r, "answer": ABSTAIN_MESSAGE, "citations": [], "abstained": True,
+            "abstain_reason": "score_gate", "threshold": threshold,
+            "citation_check": {"used": [], "invalid": [], "has_citation": False}}
+
+
+def sweep_thresholds(questions: list[dict[str, Any]], ungated: dict[str, dict[str, Any]],
+                     thresholds: list[float]) -> list[dict[str, Any]]:
+    """Re-score the same answers at each threshold (pure: no network)."""
+    rows = []
+    for t in thresholds:
+        res = evaluate(questions, lambda q: gate_result(ungated[q], t))
+        s = res["summary"]
+        ans = [r for r in res["rows"] if r["type"] == "answer"]
+        abst = [q for q in questions if _is_should_abstain(q)]
+        gate_only = sum(_top_score(ungated[q["question"]]) < t for q in abst)
+        rows.append({"threshold": t, **s,
+                     "false_abstention_rate": round(sum(r["abstained"] for r in ans) / len(ans), 2) if ans else None,
+                     "gate_only_abstention": round(gate_only / len(abst), 2) if abst else None})
+    return rows
+
+
+def _score_strip(questions: list[dict[str, Any]], ungated: dict[str, dict[str, Any]],
+                 lo: float = 0.0, hi: float = 0.8, width: int = 64) -> list[str]:
+    """ASCII number line of top scores: A = answerable, X = should-abstain."""
+    line = [" "] * (width + 1)
+    for q in questions:
+        pos = round((min(max(_top_score(ungated[q["question"]]), lo), hi) - lo) / (hi - lo) * width)
+        mark = "X" if _is_should_abstain(q) else "A"
+        line[pos] = "*" if line[pos] not in (" ", mark) else mark   # * = both kinds at one spot
+    axis = "".join("|" if i % 8 == 0 else "-" for i in range(width + 1))
+    labels = "".join(f"{lo + (hi - lo) * i / width:<8.1f}" for i in range(0, width + 1, 8))
+    return ["  " + "".join(line), "  " + axis, "  " + labels]
+
+
+def _format_sweep(title: str, questions: list[dict[str, Any]], ungated: dict[str, dict[str, Any]],
+                  rows: list[dict[str, Any]]) -> list[str]:
+    out = [title, "", "  thresh  hit   grounded  false-abst  abst-acc  halluc  gate-only-abst",
+           "  " + "-" * 66]
+    for r in rows:
+        mark = "  ◀ chosen" if abs(r["threshold"] - RETRIEVAL_THRESHOLD) < 1e-9 else ""
+        out.append(f"  {r['threshold']:<6.2f}  {r['retrieval_hit_rate']!s:<5} {r['grounded_rate']!s:<9} "
+                   f"{r['false_abstention_rate']!s:<11} {r['abstention_accuracy']!s:<9} "
+                   f"{r['hallucination_rate']!s:<7} {r['gate_only_abstention']!s}{mark}")
+    out += ["", "  Top retrieval score per question (A = answerable, X = should-abstain):"]
+    out += _score_strip(questions, ungated)
+    out += [""]
+    for q in sorted(questions, key=lambda q: _top_score(ungated[q["question"]])):
+        r = ungated[q["question"]]
+        kind = "abstain" if _is_should_abstain(q) else "answer "
+        model = "model refused" if r.get("abstain_reason") == "model" else "model answered"
+        out.append(f"    {_top_score(r):.3f}  {kind}  {q.get('id', '?'):<32} {model}")
+    return out + [""]
+
+
+def cmd_sweep() -> None:
+    """Step 7: sweep RETRIEVAL_THRESHOLD over the eval set and the probe set."""
+    _require_clients()
+    sets = [("Eval set (data/predefined + learner questions)", load_questions())]
+    probe = DATA_DIR / "threshold_probe.jsonl"
+    if probe.exists():
+        sets.append(("Probe set (data/threshold_probe.jsonl — extra phrasings + near-miss questions, not graded)",
+                     [json.loads(l) for l in probe.read_text().splitlines() if l.strip()]))
+    report = [f"MP3 threshold sweep · top-k {TOP_K} · chunk {TARGET_CHUNK_SIZE} chars · "
+              f"one ungated generation per question, re-gated at each threshold",
+              "  hit = expected story retrieved (recorded before the gate, so it cannot move with the threshold)",
+              "  grounded = answered + cites the expected story + no fabricated [n]",
+              "  false-abst = answerable questions refused · gate-only-abst = should-abstain questions the",
+              "  score gate alone refuses (without the prompt's backup refusal)", ""]
+    dump = {}
+    for title, qs in sets:
+        ungated = {q["question"]: answer(q["question"], threshold=-1.0) for q in qs}
+        rows = sweep_thresholds(qs, ungated, SWEEP_THRESHOLDS)
+        report += _format_sweep(title, qs, ungated, rows)
+        dump[title] = {"rows": rows, "answers": list(ungated.values())}
+    text = "\n".join(report)
+    print(text)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    (RESULTS_DIR / "threshold_sweep.json").write_text(json.dumps(dump, indent=2, ensure_ascii=False))
+
+
 def cmd_selftest() -> None:
     """Offline checks of the MP3 logic — no OpenAI, no Qdrant, no keys."""
     ok = True
@@ -497,7 +606,8 @@ def cmd_selftest() -> None:
 
 
 def main() -> None:
-    cmds = {"ingest": cmd_ingest, "ask": cmd_ask, "eval": cmd_eval, "selftest": cmd_selftest}
+    cmds = {"ingest": cmd_ingest, "ask": cmd_ask, "eval": cmd_eval, "sweep": cmd_sweep,
+            "selftest": cmd_selftest}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         print(__doc__); sys.exit(0 if len(sys.argv) < 2 else 1)
     cmds[sys.argv[1]]()

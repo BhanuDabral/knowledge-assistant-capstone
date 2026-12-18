@@ -7,10 +7,11 @@ script measures section-level recall against hand-labelled `gold_sections`.
 
 Decision rule (fixed before running): pick the config with the most gold-section
 hits over the 11 answerable questions (eval + probe set); ties → k=3 over k=5,
-then the config closest to the starter. Also report the top-score gap between
+then the config closest to the starter. Result: fixed_800 at k=5 (11/11). Also report the top-score gap between
 answerable and should-abstain questions, which is what the threshold must split.
 
-Embedding-only (no chat calls): ≈ 4 ingests × 73–30 chunks + 4 × 21 queries, < $0.01.
+Embedding-only (no chat calls): 4 ingests of 41-73 chunks + 19 query embeddings, < $0.01.
+Uses temporary collections mp3_exp_* (deleted afterwards); mp3_sherlock is untouched.
 
     source .env && python experiments/compare_retrieval.py
 """
@@ -85,7 +86,7 @@ def main():
 
     qvecs = m.embed_texts([q["question"] for q in questions])
     docs = m.load_corpus(m.CORPUS_DIR)
-    report, original = {}, m.COLLECTION_NAME
+    report, original, original_size = {}, m.COLLECTION_NAME, m.TARGET_CHUNK_SIZE
     for name, chunker in CONFIGS:
         chunks = [c for d in docs for c in chunker(d)]
         m.COLLECTION_NAME = f"mp3_exp_{name}"
@@ -106,11 +107,12 @@ def main():
                         "avg_chars": round(sum(len(c["text"]) for c in chunks) / len(chunks)),
                         "questions": per_q}
         m.qdrant.delete_collection(m.COLLECTION_NAME)
-    m.COLLECTION_NAME = original
+    m.COLLECTION_NAME, m.TARGET_CHUNK_SIZE = original, original_size
 
     ans_ids = [q["id"] for q in questions if q["id"] in gold]
     abs_ids = [q["id"] for q in questions if m._is_should_abstain(q)]
-    lines = ["Section-level retrieval by config (11 answerable = 6 eval + 5 probe; 10 should-abstain)", "",
+    lines = [f"Section-level retrieval by config ({len(ans_ids)} answerable, {len(abs_ids)} should-abstain;"
+             f" eval set + probe set; k=3 and k=5 read from one top-8 ranking)", "",
              f"{'config':<12} {'chunks':>6} {'avg ch':>6} {'gold@3':>7} {'gold@5':>7} "
              f"{'min ans top':>11} {'max abst top':>12} {'gap':>6}"]
     for name, r in report.items():

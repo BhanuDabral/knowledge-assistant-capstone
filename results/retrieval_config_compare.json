@@ -64,12 +64,12 @@
           [
             "Holmes Investigates",
             "02_speckled_band.txt",
-            0.493
+            0.492
           ],
           [
             "Escape",
             "04_engineers_thumb.txt",
-            0.491
+            0.492
           ],
           [
             "The Death of Julia Stoner",
@@ -79,7 +79,7 @@
           [
             "The Explanation",
             "02_speckled_band.txt",
-            0.481
+            0.48
           ],
           [
             "Stoke Moran and Doctor Roylott",
@@ -189,7 +189,7 @@
           [
             "Holmes Investigates",
             "02_speckled_band.txt",
-            0.417
+            0.416
           ],
           [
             "Arrival at the House",
@@ -229,7 +229,7 @@
           [
             "Holmes Investigates",
             "02_speckled_band.txt",
-            0.425
+            0.424
           ],
           [
             "The Vigil",
@@ -450,7 +450,7 @@
           [
             "Helen's Predicament",
             "02_speckled_band.txt",
-            0.508
+            0.507
           ],
           [
             "The Death of Julia Stoner",
@@ -460,7 +460,7 @@
           [
             "The Explanation",
             "02_speckled_band.txt",
-            0.428
+            0.427
           ],
           [
             "Escape",
@@ -660,7 +660,7 @@
           [
             "Holmes Lets Him Go",
             "03_blue_carbuncle.txt",
-            0.53
+            0.531
           ],
           [
             "Irene Adler Wins",
@@ -705,7 +705,7 @@
           [
             "Holmes Investigates",
             "02_speckled_band.txt",
-            0.414
+            0.413
           ],
           [
             "James Ryder Confesses",
@@ -725,7 +725,7 @@
           [
             "The Mysterious Engagement",
             "04_engineers_thumb.txt",
-            0.399
+            0.398
           ],
           [
             "The Cipher Note",
@@ -845,7 +845,7 @@
           [
             "The Adventure of the Engineer's Thumb",
             "04_engineers_thumb.txt",
-            0.522
+            0.523
           ],
           [
             "The Adventure of the Speckled Band",
@@ -890,7 +890,7 @@
           [
             "Irene Adler Wins",
             "05_scandal_in_bohemia.txt",
-            0.099
+            0.098
           ],
           [
             "Holmes's Investigation",
@@ -1101,7 +1101,7 @@
           [
             "The Hydraulic Press",
             "04_engineers_thumb.txt",
-            0.418
+            0.42
           ],
           [
             "Holmes Investigates",
@@ -1472,12 +1472,12 @@
           [
             "James Ryder Confesses",
             "03_blue_carbuncle.txt",
-            0.475
+            0.474
           ],
           [
             "Holmes Lets Him Go",
             "03_blue_carbuncle.txt",
-            0.473
+            0.472
           ],
           [
             "The Carbuncle",
@@ -1507,12 +1507,12 @@
         "all_gold@5": true
       },
       "p4_stark_real_name": {
-        "top_score": 0.52,
+        "top_score": 0.521,
         "ranked": [
           [
             "The Mysterious Engagement",
             "04_engineers_thumb.txt",
-            0.52
+            0.521
           ],
           [
             "The Coining Operation",
@@ -1522,12 +1522,12 @@
           [
             "Arrival at the House",
             "04_engineers_thumb.txt",
-            0.43
+            0.429
           ],
           [
             "The Hydraulic Press",
             "04_engineers_thumb.txt",
-            0.37
+            0.372
           ],
           [
             "Escape",
@@ -1587,7 +1587,7 @@
           [
             "The Cipher Note",
             "05_scandal_in_bohemia.txt",
-            0.512
+            0.511
           ],
           [
             "The Cipher Note",
@@ -1677,7 +1677,7 @@
           [
             "Victor Hatherley, Hydraulic Engineer",
             "04_engineers_thumb.txt",
-            0.419
+            0.42
           ],
           [
             "The Death of Julia Stoner",
@@ -1697,12 +1697,12 @@
         ]
       },
       "n3_adler_daughter": {
-        "top_score": 0.574,
+        "top_score": 0.573,
         "ranked": [
           [
             "The Photograph",
             "05_scandal_in_bohemia.txt",
-            0.574
+            0.573
           ],
           [
             "The Photograph",
@@ -1762,7 +1762,7 @@
           [
             "The Adventure of the Engineer's Thumb",
             "04_engineers_thumb.txt",
-            0.522
+            0.523
           ],
           [
             "The Adventure of the Speckled Band",
@@ -1807,7 +1807,7 @@
           [
             "Irene Adler Wins",
             "05_scandal_in_bohemia.txt",
-            0.099
+            0.098
           ],
           [
             "Irene Adler Wins",
@@ -2494,7 +2494,7 @@
           [
             "Irene Adler Wins",
             "05_scandal_in_bohemia.txt",
-            0.521
+            0.52
           ],
           [
             "The Cipher Note",
@@ -2855,12 +2855,12 @@
         "all_gold@5": true
       },
       "q3_scandal_bohemia_adler": {
-        "top_score": 0.65,
+        "top_score": 0.651,
         "ranked": [
           [
             "The Photograph",
             "05_scandal_in_bohemia.txt",
-            0.65
+            0.651
           ],
           [
             "The Smoke and Fire Plan",
@@ -3126,7 +3126,7 @@
           [
             "The Photograph",
             "05_scandal_in_bohemia.txt",
-            0.544
+            0.545
           ],
           [
             "The Photograph",
@@ -3279,7 +3279,7 @@
             0.311
           ],
           [
-            "The Capture",
+            "The Identity of the Assistant",
             "01_red_headed_league.txt",
             0.311
           ]
@@ -3506,7 +3506,7 @@
           [
             "Holmes Disguises Himself",
             "05_scandal_in_bohemia.txt",
-            0.436
+            0.435
           ],
           [
             "The Death of Julia Stoner",
@@ -3531,12 +3531,12 @@
         ]
       },
       "n3_adler_daughter": {
-        "top_score": 0.535,
+        "top_score": 0.536,
         "ranked": [
           [
             "The Photograph",
             "05_scandal_in_bohemia.txt",
-            0.535
+            0.536
           ],
           [
             "The Smoke and Fire Plan",
@@ -3596,7 +3596,7 @@
           [
             "Holmes Disguises Himself",
             "05_scandal_in_bohemia.txt",
-            0.523
+            0.524
           ],
           [
             "The Adventure of the Engineer's Thumb",
@@ -3656,7 +3656,7 @@
           [
             "The Cipher Note",
             "05_scandal_in_bohemia.txt",
-            0.07
+            0.069
           ],
           [
             "The Hat and the Goose",

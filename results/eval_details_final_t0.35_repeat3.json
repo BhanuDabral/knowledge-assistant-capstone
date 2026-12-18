@@ -1,0 +1,560 @@
+{
+  "threshold": 0.35,
+  "top_k": 5,
+  "summary": {
+    "n_answerable": 6,
+    "n_abstain": 3,
+    "retrieval_hit_rate": 1.0,
+    "grounded_rate": 1.0,
+    "abstention_accuracy": 1.0,
+    "hallucination_rate": 0.0
+  },
+  "rows": [
+    {
+      "id": "q1_red_headed_league_assistant",
+      "abstained": false,
+      "top_score": 0.689,
+      "type": "answer",
+      "hit": true,
+      "grounded": true,
+      "ok": true
+    },
+    {
+      "id": "q2_speckled_band_weapon",
+      "abstained": false,
+      "top_score": 0.582,
+      "type": "answer",
+      "hit": true,
+      "grounded": true,
+      "ok": true
+    },
+    {
+      "id": "q3_scandal_bohemia_adler",
+      "abstained": false,
+      "top_score": 0.628,
+      "type": "answer",
+      "hit": true,
+      "grounded": true,
+      "ok": true
+    },
+    {
+      "id": "q4_engineers_thumb_press",
+      "abstained": false,
+      "top_score": 0.589,
+      "type": "answer",
+      "hit": true,
+      "grounded": true,
+      "ok": true
+    },
+    {
+      "id": "abstain_moriarty",
+      "abstained": true,
+      "top_score": 0.482,
+      "type": "abstain",
+      "hit": "-",
+      "grounded": "-",
+      "ok": true
+    },
+    {
+      "id": "abstain_out_of_domain",
+      "abstained": true,
+      "top_score": 0.144,
+      "type": "abstain",
+      "hit": "-",
+      "grounded": "-",
+      "ok": true
+    },
+    {
+      "id": "q5_blue_carbuncle_goose_trail",
+      "abstained": false,
+      "top_score": 0.707,
+      "type": "answer",
+      "hit": true,
+      "grounded": true,
+      "ok": true
+    },
+    {
+      "id": "q6_scandal_photo_hiding_place",
+      "abstained": false,
+      "top_score": 0.685,
+      "type": "answer",
+      "hit": true,
+      "grounded": true,
+      "ok": true
+    },
+    {
+      "id": "q7_abstain_hound_baskervilles",
+      "abstained": true,
+      "top_score": 0.543,
+      "type": "abstain",
+      "hit": "-",
+      "grounded": "-",
+      "ok": true
+    }
+  ],
+  "answers": [
+    {
+      "question": "Who was the assistant working at Jabez Wilson's pawnshop, and what was his real identity?",
+      "answer": "The assistant working at Jabez Wilson's pawnshop was Vincent Spaulding, who was actually John Clay, the grandson of a royal duke and a cunning thief in London [4].",
+      "citations": [
+        {
+          "n": 4,
+          "source": "01_red_headed_league.txt",
+          "title": "The Red-Headed League",
+          "section": "The Identity of the Assistant",
+          "score": 0.509
+        }
+      ],
+      "retrieved_sources": [
+        {
+          "source": "01_red_headed_league.txt",
+          "section": "The Red-Headed League",
+          "score": 0.689
+        },
+        {
+          "source": "01_red_headed_league.txt",
+          "section": "Holmes Investigates",
+          "score": 0.596
+        },
+        {
+          "source": "01_red_headed_league.txt",
+          "section": "The Strange Work",
+          "score": 0.565
+        },
+        {
+          "source": "01_red_headed_league.txt",
+          "section": "The Identity of the Assistant",
+          "score": 0.509
+        },
+        {
+          "source": "01_red_headed_league.txt",
+          "section": "Holmes Investigates",
+          "score": 0.476
+        }
+      ],
+      "abstained": false,
+      "abstain_reason": null,
+      "context": "[1] (from \"The Red-Headed League\" — The Red-Headed League)\nMr Jabez Wilson is a pawnbroker who runs a small shop near Coburg Square in London. He is a stout, florid man, and his most notable feature is his head of brilliantly red hair. Wilson presents himself at 221B Baker Street one autumn morning to consult Sherlock Holmes and Doctor Watson. He carries with him a clipped newspaper advertisement and a sheet of paper, and he is at first reluctant to tell his story, fearing he will be laughed at.\n\n[2] (from \"The Red-Headed League\" — Holmes Investigates)\nHolmes asks Wilson about his pawnshop assistant. Spaulding, Wilson says, is small, quick, and clever, willing to work for half wages because he wishes to learn the trade. His only oddity is a fondness for photography, and he spends much time in the cellar developing pictures. Holmes notes that Spaulding has been with Wilson for about a month before the Red-Headed League advertisement appeared.\n\n[3] (from \"The Red-Headed League\" — The Strange Work)\nWilson's duty was strange in the extreme. Each morning from ten o'clock to two, he was to sit in the league's office and copy out the Encyclopaedia Britannica in longhand. He was not permitted to leave the office during these hours on any account, and the work paid four pounds weekly. The young assistant, Vincent Spaulding, would manage the pawnshop in his absence. For eight weeks Wilson copied the encyclopaedia faithfully, working his way through letters A and partway into B. He had been told the work might continue for years.\n\n[4] (from \"The Red-Headed League\" — The Identity of the Assistant)\nHolmes recognises Spaulding as John Clay, the grandson of a royal duke and one of the most cunning thieves in London. Clay is known to be wanted for murder, theft, smashing and forgery, and his trademark is the white patches on his trouser knees — the result of long hours digging in confined spaces. Holmes has been waiting for Clay to surface. The League, Holmes deduces, was an elaborate device to get Wilson out of his shop for four hours each day. With Wilson absent and Spaulding in charge below stairs, Clay had been tunnelling from Wilson's cellar to the vault of the City and Suburban Bank. The dissolution of the league signalled that the tunnel was complete.\n\n[5] (from \"The Red-Headed League\" — Holmes Investigates)\nWilson for about a month before the Red-Headed League advertisement appeared. After Wilson leaves, Holmes and Watson visit Coburg Square. Holmes thumps the pavement in front of Wilson's shop with his stick. He rings the bell and, when Spaulding answers, asks for directions to the Strand, observing the man's trousers carefully. Holmes then walks around the block and points out to Watson that the back of Wilson's shop adjoins the City and Suburban Bank's Coburg branch. The bank, Holmes notes to Watson, recently received a shipment of thirty thousand napoleons in gold from the Bank of France.",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [
+          4
+        ],
+        "invalid": [],
+        "has_citation": true
+      },
+      "latency_ms": 2114
+    },
+    {
+      "question": "What killed Julia Stoner at Stoke Moran, and how was the method delivered?",
+      "answer": "Julia Stoner was killed by a snake that Doctor Roylott had trained. The snake bit her as she lay in bed, leaving no visible mark due to its tiny puncture and quick action [1].",
+      "citations": [
+        {
+          "n": 1,
+          "source": "02_speckled_band.txt",
+          "title": "The Adventure of the Speckled Band",
+          "section": "The Explanation",
+          "score": 0.582
+        }
+      ],
+      "retrieved_sources": [
+        {
+          "source": "02_speckled_band.txt",
+          "section": "The Explanation",
+          "score": 0.582
+        },
+        {
+          "source": "02_speckled_band.txt",
+          "section": "Helen's Predicament",
+          "score": 0.528
+        },
+        {
+          "source": "02_speckled_band.txt",
+          "section": "Holmes Investigates",
+          "score": 0.501
+        },
+        {
+          "source": "02_speckled_band.txt",
+          "section": "The Death of Julia Stoner",
+          "score": 0.496
+        },
+        {
+          "source": "02_speckled_band.txt",
+          "section": "The Death of Julia Stoner",
+          "score": 0.493
+        }
+      ],
+      "abstained": false,
+      "abstain_reason": null,
+      "context": "[1] (from \"The Adventure of the Speckled Band\" — The Explanation)\nDoctor Roylott had trained the snake to climb the bell-rope through the ventilator and back. He whistled to call it home and rewarded it with milk. On the night of Julia's death, the snake had bitten her as she lay in bed — leaving no mark visible to a coroner because of its tiny puncture and its quick action. The bed was bolted in position so the victim could not be moved out of range. Holmes's blow on the rope had turned the snake back through the ventilator, and it had attacked the only living thing in the room beyond. Doctor Roylott had killed his stepdaughter Julia for her share of the late mother's annuity, which would have transferred to her on marriage. He had been about to kill Helen for the same reason.\n\n[2] (from \"The Adventure of the Speckled Band\" — Helen's Predicament)\nIn the two years since Julia's death, Helen had lived alone with Doctor Roylott. She had recently become engaged to a Percy Armitage, second son of Mr Armitage of Crane Water near Reading. Two days before her visit to Holmes, repairs began on the wall of Helen's bedroom, and she was moved to the very room in which Julia had died. The night before her visit, she had heard the same low whistle her sister had described.\n\n[3] (from \"The Adventure of the Speckled Band\" — Holmes Investigates)\ndemonstration. Holmes calmly bends it straight again after Roylott leaves. That afternoon, Holmes and Watson travel to Stoke Moran in Helen's absence (Doctor Roylott had gone to town). They examine the three bedrooms in the inhabited wing: Helen's old room, Julia's old room, and Doctor Roylott's room. In Julia's room (now Helen's), Holmes notes several oddities: a bell-rope that connects to nothing — it is a dummy, attached to a ventilator that opens into Doctor Roylott's bedroom rather than the outside air, as ventilators normally would. The bed is bolted to the floor and cannot be moved. The lamp burns near the bed. The dummy bell-pull hangs above the pillow.\n\n[4] (from \"The Adventure of the Speckled Band\" — The Death of Julia Stoner)\nwhistle in the early hours of the morning, and a metallic clang shortly after. On the night of her death, Julia came to Helen's room visibly agitated. The two sisters spoke briefly; Julia returned to her own bedroom and locked her door from the inside. In the early hours, Helen was awoken by a wild scream. Running to Julia's door, she heard her sister cry out in terror: \"Oh, my God! Helen! It was the band! The speckled band!\" Julia collapsed in the corridor and died within minutes, conscious only long enough to point and gesture toward her stepfather's room. The coroner could find no cause of death, no poison, no wound, no struggle. The door had been locked from inside and the shutters were closed and barred.\n\n[5] (from \"The Adventure of the Speckled Band\" — The Death of Julia Stoner)\nHelen had a twin sister, Julia, who died two years before Helen's visit to Baker Street. At the time of her death, Julia had been engaged to a half-pay major of marines. In the fortnight before the wedding, Doctor Roylott ordered the house's east wing repaired, and Julia was moved from her own bedroom to the room adjacent to her stepfather's. Several nights before her death, Julia had complained to Helen of hearing a low whistle in the early hours of the morning, and a metallic clang shortly after.",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [
+          1
+        ],
+        "invalid": [],
+        "has_citation": true
+      },
+      "latency_ms": 1758
+    },
+    {
+      "question": "In A Scandal in Bohemia, who is Irene Adler and what does the King of Bohemia want from her?",
+      "answer": "Irene Adler is a celebrated American opera contralto who had a brief romantic connection with the King of Bohemia when he was Crown Prince. The King wants a photograph from her that shows them together, which she threatens to use against him by sending it to the bride's family out of revenge for being cast aside [1][2].",
+      "citations": [
+        {
+          "n": 1,
+          "source": "05_scandal_in_bohemia.txt",
+          "title": "A Scandal in Bohemia",
+          "section": "The Photograph",
+          "score": 0.628
+        },
+        {
+          "n": 2,
+          "source": "05_scandal_in_bohemia.txt",
+          "title": "A Scandal in Bohemia",
+          "section": "The Photograph",
+          "score": 0.585
+        }
+      ],
+      "retrieved_sources": [
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Photograph",
+          "score": 0.628
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Photograph",
+          "score": 0.585
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Execution",
+          "score": 0.562
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Smoke and Fire Plan",
+          "score": 0.552
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Photograph",
+          "score": 0.532
+        }
+      ],
+      "abstained": false,
+      "abstain_reason": null,
+      "context": "[1] (from \"A Scandal in Bohemia\" — The Photograph)\nthe second daughter of the King of Scandinavia — a marriage of state. The difficulty is a photograph. The photograph shows the King and Irene Adler together, and is unmistakably them, not a forgery. The King had been indiscreet — had perhaps even written compromising letters — but the photograph is the immediate threat. Adler has it in her possession. She has threatened to send it to the bride's family on the very day the betrothal is publicly announced — three days hence — out of revenge for being cast aside.\n\n[2] (from \"A Scandal in Bohemia\" — The Photograph)\nFive years earlier, the King, then Crown Prince, had formed an attachment with a celebrated American opera contralto named Irene Adler, born in New Jersey in 1858. They had met in Warsaw. The connection had been brief. The King had since become engaged to Clotilde Lothman von Saxe-Meiningen, the second daughter of the King of Scandinavia — a marriage of state.\n\n[3] (from \"A Scandal in Bohemia\" — The Execution)\nThe plan works exactly as Holmes has predicted. At Briony Lodge that evening, a brawl breaks out among loiterers; Holmes (made up as a clergyman) interposes, is \"struck,\" and is carried bleeding into Adler's house. Inside, in the sitting-room, the smoke rocket comes through the window; cries of fire echo through the building. Irene Adler dashes to a sliding panel above the bell-pull on the right side of the fireplace, takes from it a photograph, then — recovering herself as the false alarm is recognised — replaces it and walks calmly from the room. Holmes has seen everything. He leaves immediately, returns to Baker Street, and tells Watson he will call on the King the following morning and recover the photograph from its hiding-place in their presence.\n\n[4] (from \"A Scandal in Bohemia\" — The Smoke and Fire Plan)\nHolmes plans for that evening. He needs Irene Adler to betray, by her own action, the hiding-place of the photograph. He explains the trick to Watson. Watson is to wait outside Briony Lodge with a smoke rocket. When Holmes — who will engineer a quarrel in the street to be carried into Adler's drawing-room as an injured stranger — gives the signal by raising his hand, Watson is to throw the rocket through the open sitting-room window and shout \"Fire!\"\n\n[5] (from \"A Scandal in Bohemia\" — The Photograph)\nis publicly announced — three days hence — out of revenge for being cast aside. The King has tried everything. He has had Adler's house — Briony Lodge, Serpentine Avenue, St John's Wood — burgled twice. Her luggage has been intercepted and searched on two railway journeys. She has been waylaid in the street. The photograph has never been found. Holmes agrees to take the case. The King pays a thousand pounds in advance and leaves another hundred in notes against expenses.",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [
+          1,
+          2
+        ],
+        "invalid": [],
+        "has_citation": true
+      },
+      "latency_ms": 2480
+    },
+    {
+      "question": "What machine was Victor Hatherley asked to inspect, and what was it secretly being used for?",
+      "answer": "Victor Hatherley was asked to inspect a hydraulic press, which was secretly being used to stamp counterfeit half-crowns from a base alloy of nickel and tin [2][5].",
+      "citations": [
+        {
+          "n": 2,
+          "source": "04_engineers_thumb.txt",
+          "title": "The Adventure of the Engineer's Thumb",
+          "section": "The Hydraulic Press",
+          "score": 0.537
+        },
+        {
+          "n": 5,
+          "source": "04_engineers_thumb.txt",
+          "title": "The Adventure of the Engineer's Thumb",
+          "section": "The Coining Operation",
+          "score": 0.445
+        }
+      ],
+      "retrieved_sources": [
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "The Mysterious Engagement",
+          "score": 0.589
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "The Hydraulic Press",
+          "score": 0.537
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "The Mysterious Engagement",
+          "score": 0.516
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "Victor Hatherley, Hydraulic Engineer",
+          "score": 0.463
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "The Coining Operation",
+          "score": 0.445
+        }
+      ],
+      "abstained": false,
+      "abstain_reason": null,
+      "context": "[1] (from \"The Adventure of the Engineer's Thumb\" — The Mysterious Engagement)\ndeveloped a leak, and he wished Hatherley to inspect it and recommend repairs. The Colonel offered fifty guineas for a single evening's work, on three conditions: complete secrecy, immediate travel that night, and the use of his own carriage from a country station, with the windows of the carriage blinded so Hatherley could not see the route. The work was to be done at a country house called Eyford, in Berkshire. The unusual terms, and the unusual sum, made Hatherley uneasy, but he needed the work. He agreed.\n\n[2] (from \"The Adventure of the Engineer's Thumb\" — The Hydraulic Press)\nHatherley was led to the press, which stood in a small room at the top of the house. It was, as he had been told, a hydraulic press of the standard type — but his examination of it convinced him that no one had ever used it to compress fuller's earth, or any clay-like substance. The floor of the press chamber was marked, not by the residue of earth, but by some metallic crust. Hatherley pointed out a leaking cylinder and explained the necessary repair, then made the mistake of asking what kind of fuller's earth produced metallic deposits.\n\n[3] (from \"The Adventure of the Engineer's Thumb\" — The Mysterious Engagement)\nHatherley told Holmes the following. The previous afternoon, a client had called at his consulting rooms: a thin, austere man calling himself Colonel Lysander Stark. The Colonel spoke with a slight German accent and seemed nervous. He explained that he owned a small property in the country where he had built a hydraulic press, used to compress fuller's earth — a sedimentary clay mined on his land — into bricks for transport. The press, he said, had developed a leak, and he wished Hatherley to inspect it and recommend repairs.\n\n[4] (from \"The Adventure of the Engineer's Thumb\" — Victor Hatherley, Hydraulic Engineer)\nThe patient introduced himself as Victor Hatherley, a hydraulic engineer of twenty-six. He had set up his own consulting practice the year before at 16A Victoria Street, with capital inherited on coming of age. Business had been quiet: only three consultations and one small commission in the year. Hatherley lived alone, took meals at a restaurant, and had no near relatives in London. Watson bandaged the wound. Hatherley, recovering his composure, asked Watson's advice. He had a story to tell and did not know whether to take it to the police. Watson, recognising at once that the case was one for Sherlock Holmes, took Hatherley directly from Paddington to Baker Street.\n\n[5] (from \"The Adventure of the Engineer's Thumb\" — The Coining Operation)\nWhat they find at Beechmoor confirms Holmes's deduction. The \"hydraulic press\" was being used to stamp counterfeit half-crowns from a base alloy of nickel and tin. The metal coating on the press floor was the residue of this stamping. The \"fuller's earth\" cover story had been invented to explain the press's presence without raising suspicion. Colonel Stark — whose real name was Doctor Becher of Reading — had escaped before the fire. With him went his secretary Ferguson and the woman whose warning had saved Hatherley's life. None of them are caught; they leave England. Hatherley keeps his story but loses his thumb. Holmes points out the consolation: Hatherley now has, at the very least, a story to dine out on for life. \"You have lost a thumb, but you have gained a reputation,\" Holmes says.",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [
+          2,
+          5
+        ],
+        "invalid": [],
+        "has_citation": true
+      },
+      "latency_ms": 1656
+    },
+    {
+      "question": "Who is Professor Moriarty, and how does he meet his end?",
+      "answer": "I don't know based on the provided documents.",
+      "citations": [],
+      "retrieved_sources": [
+        {
+          "source": "02_speckled_band.txt",
+          "section": "Holmes Investigates",
+          "score": 0.482
+        },
+        {
+          "source": "03_blue_carbuncle.txt",
+          "section": "Holmes Lets Him Go",
+          "score": 0.455
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "Holmes Disguises Himself",
+          "score": 0.431
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "The Coining Operation",
+          "score": 0.425
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Execution",
+          "score": 0.421
+        }
+      ],
+      "abstained": true,
+      "abstain_reason": "model",
+      "raw_answer": "I don't know based on the provided documents.",
+      "context": "[1] (from \"The Adventure of the Speckled Band\" — Holmes Investigates)\nHolmes promises to come to Stoke Moran that same day. After Helen leaves, Doctor Roylott himself bursts into the Baker Street sitting-room. He is enormous, his face seared by sun and marked with a thousand wrinkles, and he warns Holmes off the case in a voice of contemptuous fury. He bends the steel poker as a parting demonstration. Holmes calmly bends it straight again after Roylott leaves.\n\n[2] (from \"The Adventure of the Blue Carbuncle\" — Holmes Lets Him Go)\nHolmes considers Ryder's wretched, snivelling figure and lets him go. Horner, he reasons, will be released the moment the stone is returned: with no testimony from Ryder, the case against Horner collapses. Prosecuting Ryder would gain nothing for Horner and would only manufacture a confirmed criminal out of a frightened fool. \"After all, Watson,\" Holmes says, \"I am not retained by the police to supply their deficiencies.\" The blue carbuncle, polished and twinkling on the desk before them, is in Holmes's keeping until the morning, when it will be returned to the Countess.\n\n[3] (from \"A Scandal in Bohemia\" — Holmes Disguises Himself)\nThe following morning Holmes leaves Baker Street disguised as a drunken, out-of-work groom. He reappears at five o'clock, transformed back into himself, eats a chop, and tells Watson the day's work. He had loitered around Briony Lodge in his disguise. He had befriended the cab-rank ostlers and learned the household's habits. Irene Adler lives quietly. She has one regular gentleman caller — Mr Godfrey Norton, a lawyer of the Inner Temple — who comes once or sometimes twice daily. That morning Holmes had observed Norton arrive at the house in great agitation, leave again twenty minutes later in a cab calling for \"the Church of St Monica in the Edgware Road,\" and Adler herself follow a few minutes later in a landau giving the same direction.\n\n[4] (from \"The Adventure of the Engineer's Thumb\" — The Coining Operation)\nWhat they find at Beechmoor confirms Holmes's deduction. The \"hydraulic press\" was being used to stamp counterfeit half-crowns from a base alloy of nickel and tin. The metal coating on the press floor was the residue of this stamping. The \"fuller's earth\" cover story had been invented to explain the press's presence without raising suspicion. Colonel Stark — whose real name was Doctor Becher of Reading — had escaped before the fire. With him went his secretary Ferguson and the woman whose warning had saved Hatherley's life. None of them are caught; they leave England. Hatherley keeps his story but loses his thumb. Holmes points out the consolation: Hatherley now has, at the very least, a story to dine out on for life. \"You have lost a thumb, but you have gained a reputation,\" Holmes says.\n\n[5] (from \"A Scandal in Bohemia\" — The Execution)\nThe plan works exactly as Holmes has predicted. At Briony Lodge that evening, a brawl breaks out among loiterers; Holmes (made up as a clergyman) interposes, is \"struck,\" and is carried bleeding into Adler's house. Inside, in the sitting-room, the smoke rocket comes through the window; cries of fire echo through the building. Irene Adler dashes to a sliding panel above the bell-pull on the right side of the fireplace, takes from it a photograph, then — recovering herself as the false alarm is recognised — replaces it and walks calmly from the room. Holmes has seen everything. He leaves immediately, returns to Baker Street, and tells Watson he will call on the King the following morning and recover the photograph from its hiding-place in their presence.",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [],
+        "invalid": [],
+        "has_citation": false
+      },
+      "latency_ms": 1512
+    },
+    {
+      "question": "What is the boiling point of water in degrees Celsius?",
+      "answer": "I don't know based on the provided documents.",
+      "citations": [],
+      "retrieved_sources": [
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Cipher Note",
+          "score": 0.144
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "Victor Hatherley, Hydraulic Engineer",
+          "score": 0.135
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "A Scandal in Bohemia",
+          "score": 0.132
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "The Adventure of the Engineer's Thumb",
+          "score": 0.121
+        },
+        {
+          "source": "02_speckled_band.txt",
+          "section": "The Adventure of the Speckled Band",
+          "score": 0.116
+        }
+      ],
+      "abstained": true,
+      "abstain_reason": "score_gate",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [],
+        "invalid": [],
+        "has_citation": false
+      },
+      "latency_ms": 441
+    },
+    {
+      "question": "How did Holmes trace the goose from Henry Baker back to the woman who had sold it?",
+      "answer": "Holmes traced the goose from Henry Baker back to the woman who had sold it by first visiting the landlord of the Alpha Inn, who directed him to Mr Breckinridge at Covent Garden Market. Breckinridge, after some prompting from Holmes, revealed that the geese came from Mrs Oakshott of Brixton Road. This information was crucial in connecting the goose back to its original seller [3].",
+      "citations": [
+        {
+          "n": 3,
+          "source": "03_blue_carbuncle.txt",
+          "title": "The Adventure of the Blue Carbuncle",
+          "section": "The Trail of the Goose",
+          "score": 0.669
+        }
+      ],
+      "retrieved_sources": [
+        {
+          "source": "03_blue_carbuncle.txt",
+          "section": "Tracing Henry Baker",
+          "score": 0.707
+        },
+        {
+          "source": "03_blue_carbuncle.txt",
+          "section": "The Hat and the Goose",
+          "score": 0.691
+        },
+        {
+          "source": "03_blue_carbuncle.txt",
+          "section": "The Trail of the Goose",
+          "score": 0.669
+        },
+        {
+          "source": "03_blue_carbuncle.txt",
+          "section": "James Ryder Confesses",
+          "score": 0.613
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "The Coining Operation",
+          "score": 0.565
+        }
+      ],
+      "abstained": false,
+      "abstain_reason": null,
+      "context": "[1] (from \"The Adventure of the Blue Carbuncle\" — Tracing Henry Baker)\nHolmes places an advertisement in the evening papers, summoning a Mr Henry Baker to call at Baker Street to recover his lost property. A diffident, shabby-looking man calls at the appointed hour. He is grateful for the hat and accepts the substitute goose Holmes has procured, but expresses no curiosity about the original. Holmes is satisfied that Henry Baker had no idea his Christmas goose was anything other than ordinary fare. Baker explains that he received the goose from the landlord of the Alpha Inn near the British Museum. The Alpha had run a goose-club: members paid a few pence weekly through the year, and at Christmas each member received a goose. Holmes and Watson immediately set out for the Alpha.\n\n[2] (from \"The Adventure of the Blue Carbuncle\" — The Hat and the Goose)\nwas likely mistaken for a constable by both the assailants and the victim. Peterson rescued the goose and the hat. A small card was attached to the goose's leg, marked: \"For Mrs Henry Baker.\" The initials \"H. B.\" were also faintly inked inside the hatband. Peterson took both objects to Holmes, who agreed to make inquiries. The goose itself, having begun to spoil, was sent home to Peterson with the suggestion that he eat it before it went bad.\n\n[3] (from \"The Adventure of the Blue Carbuncle\" — The Trail of the Goose)\nThe landlord of the Alpha directs Holmes to Mr Breckinridge, a salesman at Covent Garden Market, from whom he bought the geese. Breckinridge is a quarrelsome man, sick of being asked about geese. Holmes — by a series of leading remarks designed to needle Breckinridge into talking — extracts the information that this lot of geese came from Mrs Oakshott of Brixton Road. Breckinridge has been pestered all day by another man asking about the same birds. While Holmes and Watson are still at the market, a small ferret-faced man in a long black coat hurries up to Breckinridge. He asks anxiously about the geese, mentions Mrs Oakshott, and is rebuffed angrily. Holmes intercepts him as he turns away.\n\n[4] (from \"The Adventure of the Blue Carbuncle\" — James Ryder Confesses)\nlaid out on a saucer before him, Ryder collapses. He confesses everything. He had taken the stone from the Countess's jewel case with the help of the Countess's maid, Catherine Cusack — laying suspicion on the unfortunate Horner. Fearing a search, Ryder fled to his sister's house in Brixton: Mrs Oakshott, whose husband bred geese. There, in a panic, he opened the bill of one of his sister's geese and pushed the stone down its throat. The bird was one of a number marked for sale at Christmas. By the time Ryder returned to choose his goose, his sister had already sold a bird of identical appearance to her brother — the wrong goose. The right goose had been bought by the Alpha goose-club and given to Henry Baker.\n\n[5] (from \"The Adventure of the Engineer's Thumb\" — The Coining Operation)\nWhat they find at Beechmoor confirms Holmes's deduction. The \"hydraulic press\" was being used to stamp counterfeit half-crowns from a base alloy of nickel and tin. The metal coating on the press floor was the residue of this stamping. The \"fuller's earth\" cover story had been invented to explain the press's presence without raising suspicion. Colonel Stark — whose real name was Doctor Becher of Reading — had escaped before the fire. With him went his secretary Ferguson and the woman whose warning had saved Hatherley's life. None of them are caught; they leave England. Hatherley keeps his story but loses his thumb. Holmes points out the consolation: Hatherley now has, at the very least, a story to dine out on for life. \"You have lost a thumb, but you have gained a reputation,\" Holmes says.",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [
+          3
+        ],
+        "invalid": [],
+        "has_citation": true
+      },
+      "latency_ms": 2042
+    },
+    {
+      "question": "Where did Irene Adler hide the photograph, and how did Holmes get her to reveal the hiding place?",
+      "answer": "Irene Adler hid the photograph in a sliding panel above the bell-pull on the right side of the fireplace. Holmes got her to reveal the hiding place by engineering a quarrel in the street, which led to a smoke rocket being thrown through her window, causing her to react and retrieve the photograph before replacing it when she recognized the false alarm [1][2].",
+      "citations": [
+        {
+          "n": 1,
+          "source": "05_scandal_in_bohemia.txt",
+          "title": "A Scandal in Bohemia",
+          "section": "The Smoke and Fire Plan",
+          "score": 0.685
+        },
+        {
+          "n": 2,
+          "source": "05_scandal_in_bohemia.txt",
+          "title": "A Scandal in Bohemia",
+          "section": "The Execution",
+          "score": 0.669
+        }
+      ],
+      "retrieved_sources": [
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Smoke and Fire Plan",
+          "score": 0.685
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "The Execution",
+          "score": 0.669
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "Irene Adler Wins",
+          "score": 0.628
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "Irene Adler Wins",
+          "score": 0.623
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "Holmes Disguises Himself",
+          "score": 0.57
+        }
+      ],
+      "abstained": false,
+      "abstain_reason": null,
+      "context": "[1] (from \"A Scandal in Bohemia\" — The Smoke and Fire Plan)\nHolmes plans for that evening. He needs Irene Adler to betray, by her own action, the hiding-place of the photograph. He explains the trick to Watson. Watson is to wait outside Briony Lodge with a smoke rocket. When Holmes — who will engineer a quarrel in the street to be carried into Adler's drawing-room as an injured stranger — gives the signal by raising his hand, Watson is to throw the rocket through the open sitting-room window and shout \"Fire!\"\n\n[2] (from \"A Scandal in Bohemia\" — The Execution)\nThe plan works exactly as Holmes has predicted. At Briony Lodge that evening, a brawl breaks out among loiterers; Holmes (made up as a clergyman) interposes, is \"struck,\" and is carried bleeding into Adler's house. Inside, in the sitting-room, the smoke rocket comes through the window; cries of fire echo through the building. Irene Adler dashes to a sliding panel above the bell-pull on the right side of the fireplace, takes from it a photograph, then — recovering herself as the false alarm is recognised — replaces it and walks calmly from the room. Holmes has seen everything. He leaves immediately, returns to Baker Street, and tells Watson he will call on the King the following morning and recover the photograph from its hiding-place in their presence.\n\n[3] (from \"A Scandal in Bohemia\" — Irene Adler Wins)\nThe next morning Holmes and Watson and the King arrive at Briony Lodge. They are admitted by an elderly maid-servant, who tells them with smiling pleasure that her mistress and her new husband left the country by the five-fifteen train from Charing Cross the previous night, bound for the Continent, never to return. Holmes flings open the sliding panel above the bell-pull. The photograph is gone. In its place is a photograph of Irene Adler alone, in evening dress, and a letter addressed to \"Sherlock Holmes, Esq. To be left till called for.\"\n\n[4] (from \"A Scandal in Bohemia\" — Irene Adler Wins)\nand a letter addressed to \"Sherlock Holmes, Esq. To be left till called for.\" The letter, dated at midnight, is from Adler. She had recognised Holmes in his groom disguise that morning; she had recognised him again in the clergyman who was carried into her house. The fire trick was old; she had read of it. She had followed Holmes back to Baker Street to make absolutely certain. She had then resolved on instant flight with her husband — whom she had married that very afternoon at St Monica's, partly for love and partly to make this evasion final. She had taken the photograph with her, but promised the King she would never use it against him: she had married a man whose love was more to her than the King's hatred. She kept the photograph only as a safeguard in case the King ever tried to harm her or her husband. The photograph of herself in evening dress was, she wrote, a parting gift for \"Mr Sherlock Holmes.\"\n\n[5] (from \"A Scandal in Bohemia\" — Holmes Disguises Himself)\nThe following morning Holmes leaves Baker Street disguised as a drunken, out-of-work groom. He reappears at five o'clock, transformed back into himself, eats a chop, and tells Watson the day's work. He had loitered around Briony Lodge in his disguise. He had befriended the cab-rank ostlers and learned the household's habits. Irene Adler lives quietly. She has one regular gentleman caller — Mr Godfrey Norton, a lawyer of the Inner Temple — who comes once or sometimes twice daily. That morning Holmes had observed Norton arrive at the house in great agitation, leave again twenty minutes later in a cab calling for \"the Church of St Monica in the Edgware Road,\" and Adler herself follow a few minutes later in a landau giving the same direction.",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [
+          1,
+          2
+        ],
+        "invalid": [],
+        "has_citation": true
+      },
+      "latency_ms": 2895
+    },
+    {
+      "question": "What was the Hound of the Baskervilles, and how did Holmes deal with it on Dartmoor?",
+      "answer": "I don't know based on the provided documents.",
+      "citations": [],
+      "retrieved_sources": [
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "Holmes's Investigation",
+          "score": 0.543
+        },
+        {
+          "source": "02_speckled_band.txt",
+          "section": "Holmes Investigates",
+          "score": 0.512
+        },
+        {
+          "source": "04_engineers_thumb.txt",
+          "section": "The Coining Operation",
+          "score": 0.485
+        },
+        {
+          "source": "05_scandal_in_bohemia.txt",
+          "section": "Holmes Disguises Himself",
+          "score": 0.483
+        },
+        {
+          "source": "02_speckled_band.txt",
+          "section": "The Vigil",
+          "score": 0.482
+        }
+      ],
+      "abstained": true,
+      "abstain_reason": "model",
+      "raw_answer": "I don't know based on the provided documents.",
+      "context": "[1] (from \"The Adventure of the Engineer's Thumb\" — Holmes's Investigation)\nHolmes listens to the account with a brightness in his eyes that Watson knows well. He summons a Scotland Yard inspector, Bradstreet, and the four of them — Holmes, Watson, Hatherley, and Bradstreet — set out at once for Eyford. At the station, Holmes draws a circle of ten miles' radius on a map. The carriage, he points out, could not have covered more than five or six miles in an hour, allowing for the deception of doubling back. Bradstreet suggests several possibilities. Just then a horseman shouts that a great fire is burning at a property called Beechmoor, three miles to the south. Holmes is certain instantly: the house has been set ablaze to destroy the evidence. The press, the secret stamping floor, and Colonel Stark's operation have all gone up.\n\n[2] (from \"The Adventure of the Speckled Band\" — Holmes Investigates)\nHolmes promises to come to Stoke Moran that same day. After Helen leaves, Doctor Roylott himself bursts into the Baker Street sitting-room. He is enormous, his face seared by sun and marked with a thousand wrinkles, and he warns Holmes off the case in a voice of contemptuous fury. He bends the steel poker as a parting demonstration. Holmes calmly bends it straight again after Roylott leaves.\n\n[3] (from \"The Adventure of the Engineer's Thumb\" — The Coining Operation)\nWhat they find at Beechmoor confirms Holmes's deduction. The \"hydraulic press\" was being used to stamp counterfeit half-crowns from a base alloy of nickel and tin. The metal coating on the press floor was the residue of this stamping. The \"fuller's earth\" cover story had been invented to explain the press's presence without raising suspicion. Colonel Stark — whose real name was Doctor Becher of Reading — had escaped before the fire. With him went his secretary Ferguson and the woman whose warning had saved Hatherley's life. None of them are caught; they leave England. Hatherley keeps his story but loses his thumb. Holmes points out the consolation: Hatherley now has, at the very least, a story to dine out on for life. \"You have lost a thumb, but you have gained a reputation,\" Holmes says.\n\n[4] (from \"A Scandal in Bohemia\" — Holmes Disguises Himself)\nThe following morning Holmes leaves Baker Street disguised as a drunken, out-of-work groom. He reappears at five o'clock, transformed back into himself, eats a chop, and tells Watson the day's work. He had loitered around Briony Lodge in his disguise. He had befriended the cab-rank ostlers and learned the household's habits. Irene Adler lives quietly. She has one regular gentleman caller — Mr Godfrey Norton, a lawyer of the Inner Temple — who comes once or sometimes twice daily. That morning Holmes had observed Norton arrive at the house in great agitation, leave again twenty minutes later in a cab calling for \"the Church of St Monica in the Edgware Road,\" and Adler herself follow a few minutes later in a landau giving the same direction.\n\n[5] (from \"The Adventure of the Speckled Band\" — The Vigil)\nHolmes instructs Helen to spend the night with Watson and himself in her sister's old bedroom, while she pretends to retire to her newly-repaired room. After dark, Holmes and Watson station themselves in Julia's room with a lamp ready and Holmes's cane in hand. They wait in silence. Just after three in the morning, Holmes lights the lamp and lashes furiously at the bell-rope. A wild scream from the next room follows almost immediately. Rushing into Doctor Roylott's bedroom, Holmes and Watson find him dead in his chair, with a yellow band marked with brown spots wrapped about his head. Holmes lifts it cautiously — it is a swamp adder, the deadliest snake in India.",
+      "threshold": 0.35,
+      "citation_check": {
+        "used": [],
+        "invalid": [],
+        "has_citation": false
+      },
+      "latency_ms": 1367
+    }
+  ]
+}

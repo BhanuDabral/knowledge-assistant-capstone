@@ -1,4 +1,4 @@
-Section-level retrieval by config (11 answerable = 6 eval + 5 probe; 10 should-abstain)
+Section-level retrieval by config (11 answerable, 8 should-abstain; eval set + probe set; k=3 and k=5 read from one top-8 ranking)
 
 config       chunks avg ch  gold@3  gold@5 min ans top max abst top    gap
 starter_500      73    450    7/11   10/11       0.498        0.637 -0.139
@@ -26,6 +26,6 @@ abstain_out_of_domain                   0.144        0.144        0.144        0
 q7_abstain_hound_baskervilles           0.514        0.512        0.543        0.543
 n1_moriarty_short                       0.473        0.473        0.473        0.462
 n2_hudson_christmas                     0.451        0.466        0.454        0.454
-n3_adler_daughter                       0.545        0.574        0.573        0.535
+n3_adler_daughter                       0.545        0.573        0.573        0.536
 n4_holmes_meets_watson                  0.637        0.637        0.637        0.637
 n5_capital_france                       0.186        0.200        0.200        0.200
