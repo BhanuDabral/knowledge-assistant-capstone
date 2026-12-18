@@ -53,12 +53,14 @@ from typing import Any, Callable
 
 CORPUS_DIR         = Path(__file__).parent / "corpus"
 DATA_DIR           = Path(__file__).parent / "data"
+RESULTS_DIR        = Path(__file__).parent / "results"
 COLLECTION_NAME    = "mp3_sherlock"
 EMBEDDING_MODEL    = "text-embedding-3-small"
 EMBEDDING_DIM      = 1536
 CHAT_MODEL         = "gpt-4o-mini"
-TARGET_CHUNK_SIZE  = 500    # characters
+TARGET_CHUNK_SIZE  = 800    # characters (starter: 500; see results/retrieval_config_compare.txt)
 CHUNK_OVERLAP      = 80     # characters
+TOP_K              = int(os.environ.get("TOP_K", "5"))   # chunks per question (starter: 3; answer sections ranked 4th-5th)
 RETRIEVAL_THRESHOLD = float(os.environ.get("RETRIEVAL_THRESHOLD", "0.30"))  # abstain if top chunk scores below this (cosine); tune via .env
 
 ABSTAIN_MESSAGE = "I don't know based on the provided documents."
@@ -122,11 +124,14 @@ def chunk_document(doc: dict[str, Any]) -> list[dict[str, Any]]:
             flush()
             section = para
             continue
-        if len(buf) + len(para) + 1 > TARGET_CHUNK_SIZE:
+        if buf.strip() and len(buf) + len(para) + 1 > TARGET_CHUNK_SIZE:
+            # Carry a little overlap, but only inside the same section. The starter
+            # carried it after a header too, which glued the previous section's tail
+            # (cut mid-word) onto the new section's first chunk. Start on a word.
+            tail = buf.strip()[-CHUNK_OVERLAP:] if CHUNK_OVERLAP else ""
+            tail = tail[tail.find(" ") + 1:] if " " in tail else tail
             flush()
-            # carry a little overlap from the previous chunk
-            if chunks and CHUNK_OVERLAP:
-                buf = chunks[-1]["text"][-CHUNK_OVERLAP:] + " "
+            buf = tail + " " if tail else ""
         buf += para + " "
     flush()
     return chunks
@@ -138,7 +143,10 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
 
 
 def setup_collection() -> None:
-    qdrant.recreate_collection(
+    # recreate_collection() is deprecated: drop-if-exists + create does the same.
+    if qdrant.collection_exists(COLLECTION_NAME):
+        qdrant.delete_collection(COLLECTION_NAME)
+    qdrant.create_collection(
         collection_name=COLLECTION_NAME,
         vectors_config=VectorParams(size=EMBEDDING_DIM, distance=Distance.COSINE),
     )
@@ -153,7 +161,9 @@ def ingest_chunks(chunks: list[dict[str, Any]]) -> None:
 
 def retrieve(query: str, k: int = 3) -> list[dict[str, Any]]:
     qvec = embed_texts([query])[0]
-    hits = qdrant.search(collection_name=COLLECTION_NAME, query_vector=qvec, limit=k)
+    # query_points() replaces search(), which qdrant-client removed in 1.16.
+    hits = qdrant.query_points(collection_name=COLLECTION_NAME, query=qvec, limit=k,
+                               with_payload=True).points
     out = []
     for h in hits:
         chunk = dict(h.payload)
@@ -218,15 +228,17 @@ the answer, reply with exactly: "I don't know based on the provided documents." 
 use any outside knowledge."""
 
 
-def answer(question: str, k: int = 3, threshold: float = RETRIEVAL_THRESHOLD) -> dict[str, Any]:
+def answer(question: str, k: int | None = None, threshold: float = RETRIEVAL_THRESHOLD) -> dict[str, Any]:
     """Retrieve → (abstain?) → cite-formatted generation → validate citations."""
     t0 = time.time()
-    chunks = retrieve(question, k=k)
-    retrieved_sources = [{"source": c["source"], "score": c.get("score", 0.0)} for c in chunks]
+    chunks = retrieve(question, k=k or TOP_K)
+    retrieved_sources = [{"source": c["source"], "section": c.get("section"),
+                          "score": c.get("score", 0.0)} for c in chunks]
 
     if should_abstain(chunks, threshold):
         return {"question": question, "answer": ABSTAIN_MESSAGE, "citations": [],
                 "retrieved_sources": retrieved_sources, "abstained": True,
+                "abstain_reason": "score_gate", "threshold": threshold,
                 "citation_check": {"used": [], "invalid": [], "has_citation": False},
                 "latency_ms": int((time.time() - t0) * 1000)}
 
@@ -242,6 +254,8 @@ def answer(question: str, k: int = 3, threshold: float = RETRIEVAL_THRESHOLD) ->
     if ABSTAIN_MESSAGE.lower() in text.lower():
         return {"question": question, "answer": ABSTAIN_MESSAGE, "citations": [],
                 "retrieved_sources": retrieved_sources, "abstained": True,
+                "abstain_reason": "model", "raw_answer": text, "context": context,
+                "threshold": threshold,
                 "citation_check": {"used": [], "invalid": [], "has_citation": False},
                 "latency_ms": int((time.time() - t0) * 1000)}
 
@@ -249,6 +263,7 @@ def answer(question: str, k: int = 3, threshold: float = RETRIEVAL_THRESHOLD) ->
     cited = [s for s in sources if s["n"] in check["used"]]
     return {"question": question, "answer": text, "citations": cited,
             "retrieved_sources": retrieved_sources, "abstained": False,
+            "abstain_reason": None, "context": context, "threshold": threshold,
             "citation_check": check, "latency_ms": int((time.time() - t0) * 1000)}
 
 
@@ -358,14 +373,20 @@ def cmd_ingest() -> None:
 
 def _print_result(r: dict[str, Any]) -> None:
     print(f"\n{r['answer']}\n")
+    scores = [s["score"] for s in r.get("retrieved_sources", [])]
+    top = max(scores) if scores else None
     if r["abstained"]:
-        print("  (abstained — no supporting excerpt)")
+        if r.get("abstain_reason") == "model":
+            print("  (abstained by the model — excerpts passed the score gate but did not contain the answer)")
+        else:
+            print("  (abstained by the score gate — no excerpt scored high enough)")
     else:
         print("  Sources:")
         for c in r["citations"]:
             print(f"    [{c['n']}] {c['title']} — {c['section']}  (score {c['score']})")
         if r["citation_check"]["invalid"]:
             print(f"  ⚠ fabricated citation(s): {r['citation_check']['invalid']}")
+    print(f"  Top retrieval score: {top}  (threshold {r.get('threshold', RETRIEVAL_THRESHOLD)})")
     print(f"  Latency: {r['latency_ms']}ms\n")
 
 
@@ -382,8 +403,8 @@ def cmd_ask() -> None:
         _print_result(answer(q))
 
 
-def cmd_eval() -> None:
-    _require_clients()
+def load_questions() -> list[dict[str, Any]]:
+    """Predefined questions, plus the learner's own once the templates are replaced."""
     path = DATA_DIR / "predefined_questions.jsonl"
     questions = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
     learner = DATA_DIR / "learner_questions.jsonl"
@@ -391,7 +412,31 @@ def cmd_eval() -> None:
         extra = [json.loads(l) for l in learner.read_text().splitlines() if l.strip()]
         if extra and not str(extra[0]["question"]).startswith("Replace this"):
             questions += extra
-    print(format_eval_table(evaluate(questions, answer)))
+    return questions
+
+
+def cmd_eval() -> None:
+    _require_clients()
+    questions = load_questions()
+    records: list[dict[str, Any]] = []
+
+    def recording_answer(q: str) -> dict[str, Any]:
+        r = answer(q)
+        records.append(r)
+        return r
+
+    result = evaluate(questions, recording_answer)
+    print(f"MP3 evaluation · {CHAT_MODEL} + {EMBEDDING_MODEL} · Qdrant '{COLLECTION_NAME}' · "
+          f"top-k {TOP_K} · RETRIEVAL_THRESHOLD {RETRIEVAL_THRESHOLD}")
+    print(format_eval_table(result))
+    # Full per-question record (answer text, excerpts, scores) for hand-checking citations.
+    RESULTS_DIR.mkdir(exist_ok=True)
+    label = os.environ.get("EVAL_LABEL", f"t{RETRIEVAL_THRESHOLD:.2f}")
+    out = RESULTS_DIR / f"eval_details_{label}.json"
+    out.write_text(json.dumps({"threshold": RETRIEVAL_THRESHOLD, "top_k": TOP_K,
+                               "summary": result["summary"], "rows": result["rows"],
+                               "answers": records}, indent=2, ensure_ascii=False))
+    print(f"  (details: {out.relative_to(Path(__file__).parent)})", file=sys.stderr)
 
 
 def cmd_selftest() -> None:

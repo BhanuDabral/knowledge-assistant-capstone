@@ -1,0 +1,10 @@
+{"id": "p1_julia_short", "question": "What killed Julia Stoner?", "expected_source": "02_speckled_band.txt", "gold_sections": ["The Explanation"]}
+{"id": "p2_wilson_work", "question": "What was Jabez Wilson paid to do each day?", "expected_source": "01_red_headed_league.txt", "gold_sections": ["The Strange Work"]}
+{"id": "p3_ryder_accomplice", "question": "Who helped James Ryder steal the gem?", "expected_source": "03_blue_carbuncle.txt", "gold_sections": ["James Ryder Confesses"]}
+{"id": "p4_stark_real_name", "question": "What was Colonel Lysander Stark's real name?", "expected_source": "04_engineers_thumb.txt", "gold_sections": ["The Coining Operation"]}
+{"id": "p5_holmes_reward", "question": "What did Holmes keep as his reward from the King of Bohemia?", "expected_source": "05_scandal_in_bohemia.txt", "gold_sections": ["Irene Adler Wins"]}
+{"id": "n1_moriarty_short", "question": "Who is Professor Moriarty?", "expected_source": null, "should_abstain": true}
+{"id": "n2_hudson_christmas", "question": "What did Mrs Hudson cook for Christmas dinner at Baker Street?", "expected_source": null, "should_abstain": true}
+{"id": "n3_adler_daughter", "question": "What was the name of Irene Adler's daughter?", "expected_source": null, "should_abstain": true}
+{"id": "n4_holmes_meets_watson", "question": "How did Sherlock Holmes first meet Doctor Watson?", "expected_source": null, "should_abstain": true}
+{"id": "n5_capital_france", "question": "What is the capital of France?", "expected_source": null, "should_abstain": true}

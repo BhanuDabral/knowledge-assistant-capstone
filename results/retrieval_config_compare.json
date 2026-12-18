@@ -1,0 +1,3670 @@
+{
+  "starter_500": {
+    "n_chunks": 73,
+    "avg_chars": 450,
+    "questions": {
+      "q1_red_headed_league_assistant": {
+        "top_score": 0.689,
+        "ranked": [
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.689
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.596
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.548
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.491
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.476
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.448
+          ],
+          [
+            "The Vacancy in the Red-Headed League",
+            "01_red_headed_league.txt",
+            0.441
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.425
+          ]
+        ],
+        "gold_ranks": [
+          8
+        ],
+        "all_gold@3": false,
+        "all_gold@5": false
+      },
+      "q2_speckled_band_weapon": {
+        "top_score": 0.528,
+        "ranked": [
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.528
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.493
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.491
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.49
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.481
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.473
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.473
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.469
+          ]
+        ],
+        "gold_ranks": [
+          5
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "q3_scandal_bohemia_adler": {
+        "top_score": 0.589,
+        "ranked": [
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.589
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.585
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.552
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.532
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.531
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.528
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.523
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.52
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q4_engineers_thumb_press": {
+        "top_score": 0.583,
+        "ranked": [
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.583
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.529
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.479
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.45
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.421
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.42
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.417
+          ],
+          [
+            "Arrival at the House",
+            "04_engineers_thumb.txt",
+            0.402
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "abstain_moriarty": {
+        "top_score": 0.482,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.482
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.436
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.432
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.429
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.425
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.409
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.405
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.394
+          ]
+        ]
+      },
+      "abstain_out_of_domain": {
+        "top_score": 0.144,
+        "ranked": [
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.144
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.132
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.124
+          ],
+          [
+            "The Adventure of the Engineer's Thumb",
+            "04_engineers_thumb.txt",
+            0.12
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.116
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.097
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.089
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.086
+          ]
+        ]
+      },
+      "q5_blue_carbuncle_goose_trail": {
+        "top_score": 0.687,
+        "ranked": [
+          [
+            "The Hat and the Goose",
+            "03_blue_carbuncle.txt",
+            0.687
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.68
+          ],
+          [
+            "The Trail of the Goose",
+            "03_blue_carbuncle.txt",
+            0.651
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.604
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.583
+          ],
+          [
+            "The Trail of the Goose",
+            "03_blue_carbuncle.txt",
+            0.57
+          ],
+          [
+            "The Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.551
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.548
+          ]
+        ],
+        "gold_ranks": [
+          2,
+          3
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q6_scandal_photo_hiding_place": {
+        "top_score": 0.685,
+        "ranked": [
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.685
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.677
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.667
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.629
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.55
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.534
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.512
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.506
+          ]
+        ],
+        "gold_ranks": [
+          2
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q7_abstain_hound_baskervilles": {
+        "top_score": 0.514,
+        "ranked": [
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.514
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.512
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.509
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.506
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.486
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.461
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.459
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.458
+          ]
+        ]
+      },
+      "p1_julia_short": {
+        "top_score": 0.509,
+        "ranked": [
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.509
+          ],
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.508
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.46
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.428
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.389
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.384
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.377
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.361
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "p2_wilson_work": {
+        "top_score": 0.585,
+        "ranked": [
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.585
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.514
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.46
+          ],
+          [
+            "The Vacancy in the Red-Headed League",
+            "01_red_headed_league.txt",
+            0.435
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.415
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.386
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.359
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.357
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p3_ryder_accomplice": {
+        "top_score": 0.556,
+        "ranked": [
+          [
+            "The Theft at the Cosmopolitan",
+            "03_blue_carbuncle.txt",
+            0.556
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.533
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.472
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.464
+          ],
+          [
+            "The Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.389
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.34
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.335
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.326
+          ]
+        ],
+        "gold_ranks": [
+          2
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p4_stark_real_name": {
+        "top_score": 0.498,
+        "ranked": [
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.498
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.46
+          ],
+          [
+            "Arrival at the House",
+            "04_engineers_thumb.txt",
+            0.435
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.372
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.281
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.278
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.276
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.268
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p5_holmes_reward": {
+        "top_score": 0.56,
+        "ranked": [
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.56
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.545
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.539
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.53
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.522
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.51
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.492
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.486
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "n1_moriarty_short": {
+        "top_score": 0.473,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.473
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.448
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.414
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.409
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.407
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.401
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.399
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.398
+          ]
+        ]
+      },
+      "n2_hudson_christmas": {
+        "top_score": 0.451,
+        "ranked": [
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.451
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.448
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.431
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.43
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.424
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.418
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.413
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.409
+          ]
+        ]
+      },
+      "n3_adler_daughter": {
+        "top_score": 0.545,
+        "ranked": [
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.545
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.533
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.487
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.475
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.465
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.45
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.445
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.444
+          ]
+        ]
+      },
+      "n4_holmes_meets_watson": {
+        "top_score": 0.637,
+        "ranked": [
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.637
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.539
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.538
+          ],
+          [
+            "The Adventure of the Engineer's Thumb",
+            "04_engineers_thumb.txt",
+            0.522
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.498
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.496
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.494
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.489
+          ]
+        ]
+      },
+      "n5_capital_france": {
+        "top_score": 0.186,
+        "ranked": [
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.186
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.178
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.15
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.099
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.092
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.082
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.079
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.078
+          ]
+        ]
+      }
+    }
+  },
+  "fixed_500": {
+    "n_chunks": 73,
+    "avg_chars": 438,
+    "questions": {
+      "q1_red_headed_league_assistant": {
+        "top_score": 0.689,
+        "ranked": [
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.689
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.596
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.565
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.491
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.476
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.446
+          ],
+          [
+            "The Vacancy in the Red-Headed League",
+            "01_red_headed_league.txt",
+            0.441
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.427
+          ]
+        ],
+        "gold_ranks": [
+          8
+        ],
+        "all_gold@3": false,
+        "all_gold@5": false
+      },
+      "q2_speckled_band_weapon": {
+        "top_score": 0.528,
+        "ranked": [
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.528
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.522
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.501
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.496
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.494
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.493
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.479
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.473
+          ]
+        ],
+        "gold_ranks": [
+          2
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q3_scandal_bohemia_adler": {
+        "top_score": 0.628,
+        "ranked": [
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.628
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.585
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.553
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.552
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.532
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.527
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.513
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.504
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q4_engineers_thumb_press": {
+        "top_score": 0.588,
+        "ranked": [
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.588
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.537
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.516
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.479
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.45
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.418
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.417
+          ],
+          [
+            "Arrival at the House",
+            "04_engineers_thumb.txt",
+            0.402
+          ]
+        ],
+        "gold_ranks": [
+          5
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "abstain_moriarty": {
+        "top_score": 0.482,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.482
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.432
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.425
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.423
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.421
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.417
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.409
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.405
+          ]
+        ]
+      },
+      "abstain_out_of_domain": {
+        "top_score": 0.144,
+        "ranked": [
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.144
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.132
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.124
+          ],
+          [
+            "The Adventure of the Engineer's Thumb",
+            "04_engineers_thumb.txt",
+            0.12
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.116
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.097
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.089
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.086
+          ]
+        ]
+      },
+      "q5_blue_carbuncle_goose_trail": {
+        "top_score": 0.691,
+        "ranked": [
+          [
+            "The Hat and the Goose",
+            "03_blue_carbuncle.txt",
+            0.691
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.68
+          ],
+          [
+            "The Trail of the Goose",
+            "03_blue_carbuncle.txt",
+            0.651
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.613
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.606
+          ],
+          [
+            "The Trail of the Goose",
+            "03_blue_carbuncle.txt",
+            0.597
+          ],
+          [
+            "The Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.551
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.531
+          ]
+        ],
+        "gold_ranks": [
+          2,
+          3
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q6_scandal_photo_hiding_place": {
+        "top_score": 0.685,
+        "ranked": [
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.685
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.669
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.629
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.623
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.55
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.549
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.529
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.512
+          ]
+        ],
+        "gold_ranks": [
+          3
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q7_abstain_hound_baskervilles": {
+        "top_score": 0.512,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.512
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.51
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.509
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.488
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.471
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.466
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.463
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.458
+          ]
+        ]
+      },
+      "p1_julia_short": {
+        "top_score": 0.514,
+        "ranked": [
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.514
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.512
+          ],
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.507
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.442
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.423
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.384
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.377
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.367
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "p2_wilson_work": {
+        "top_score": 0.643,
+        "ranked": [
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.643
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.514
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.456
+          ],
+          [
+            "The Vacancy in the Red-Headed League",
+            "01_red_headed_league.txt",
+            0.435
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.415
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.384
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.377
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.351
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p3_ryder_accomplice": {
+        "top_score": 0.533,
+        "ranked": [
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.533
+          ],
+          [
+            "The Theft at the Cosmopolitan",
+            "03_blue_carbuncle.txt",
+            0.507
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.475
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.473
+          ],
+          [
+            "The Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.389
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.34
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.335
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.329
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p4_stark_real_name": {
+        "top_score": 0.52,
+        "ranked": [
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.52
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.507
+          ],
+          [
+            "Arrival at the House",
+            "04_engineers_thumb.txt",
+            0.43
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.37
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.321
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.289
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.278
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.268
+          ]
+        ],
+        "gold_ranks": [
+          2
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p5_holmes_reward": {
+        "top_score": 0.557,
+        "ranked": [
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.557
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.548
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.545
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.535
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.521
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.512
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.492
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.486
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "n1_moriarty_short": {
+        "top_score": 0.473,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.473
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.437
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.409
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.407
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.406
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.401
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.401
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.396
+          ]
+        ]
+      },
+      "n2_hudson_christmas": {
+        "top_score": 0.466,
+        "ranked": [
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.466
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.451
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.431
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.43
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.419
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.419
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.418
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.409
+          ]
+        ]
+      },
+      "n3_adler_daughter": {
+        "top_score": 0.574,
+        "ranked": [
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.574
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.545
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.488
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.486
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.463
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.45
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.445
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.443
+          ]
+        ]
+      },
+      "n4_holmes_meets_watson": {
+        "top_score": 0.637,
+        "ranked": [
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.637
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.539
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.523
+          ],
+          [
+            "The Adventure of the Engineer's Thumb",
+            "04_engineers_thumb.txt",
+            0.522
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.498
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.496
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.494
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.489
+          ]
+        ]
+      },
+      "n5_capital_france": {
+        "top_score": 0.2,
+        "ranked": [
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.2
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.187
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.146
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.099
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.092
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.092
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.082
+          ],
+          [
+            "Arrival at the House",
+            "04_engineers_thumb.txt",
+            0.08
+          ]
+        ]
+      }
+    }
+  },
+  "fixed_800": {
+    "n_chunks": 59,
+    "avg_chars": 524,
+    "questions": {
+      "q1_red_headed_league_assistant": {
+        "top_score": 0.689,
+        "ranked": [
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.689
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.596
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.565
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.509
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.476
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.453
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.446
+          ],
+          [
+            "The Vacancy in the Red-Headed League",
+            "01_red_headed_league.txt",
+            0.441
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "q2_speckled_band_weapon": {
+        "top_score": 0.582,
+        "ranked": [
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.582
+          ],
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.528
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.501
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.496
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.493
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.479
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.466
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.454
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q3_scandal_bohemia_adler": {
+        "top_score": 0.628,
+        "ranked": [
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.628
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.585
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.562
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.552
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.532
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.532
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.527
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.524
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q4_engineers_thumb_press": {
+        "top_score": 0.588,
+        "ranked": [
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.588
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.537
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.516
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.463
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.445
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.42
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.417
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.412
+          ]
+        ],
+        "gold_ranks": [
+          5
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "abstain_moriarty": {
+        "top_score": 0.482,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.482
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.455
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.431
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.425
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.421
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.421
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.419
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.405
+          ]
+        ]
+      },
+      "abstain_out_of_domain": {
+        "top_score": 0.144,
+        "ranked": [
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.144
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.134
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.132
+          ],
+          [
+            "The Adventure of the Engineer's Thumb",
+            "04_engineers_thumb.txt",
+            0.12
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.116
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.097
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.093
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.086
+          ]
+        ]
+      },
+      "q5_blue_carbuncle_goose_trail": {
+        "top_score": 0.707,
+        "ranked": [
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.707
+          ],
+          [
+            "The Hat and the Goose",
+            "03_blue_carbuncle.txt",
+            0.691
+          ],
+          [
+            "The Trail of the Goose",
+            "03_blue_carbuncle.txt",
+            0.668
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.613
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.565
+          ],
+          [
+            "The Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.551
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.55
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.531
+          ]
+        ],
+        "gold_ranks": [
+          1,
+          3
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q6_scandal_photo_hiding_place": {
+        "top_score": 0.685,
+        "ranked": [
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.685
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.669
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.628
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.623
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.57
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.549
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.529
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.512
+          ]
+        ],
+        "gold_ranks": [
+          2
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q7_abstain_hound_baskervilles": {
+        "top_score": 0.543,
+        "ranked": [
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.543
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.512
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.485
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.483
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.482
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.476
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.471
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.459
+          ]
+        ]
+      },
+      "p1_julia_short": {
+        "top_score": 0.514,
+        "ranked": [
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.514
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.512
+          ],
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.507
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.483
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.384
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.367
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.339
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.338
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "p2_wilson_work": {
+        "top_score": 0.643,
+        "ranked": [
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.643
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.514
+          ],
+          [
+            "The Vacancy in the Red-Headed League",
+            "01_red_headed_league.txt",
+            0.435
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.418
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.415
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.384
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.351
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.351
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p3_ryder_accomplice": {
+        "top_score": 0.533,
+        "ranked": [
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.533
+          ],
+          [
+            "The Theft at the Cosmopolitan",
+            "03_blue_carbuncle.txt",
+            0.507
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.505
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.474
+          ],
+          [
+            "The Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.389
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.351
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.342
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.34
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p4_stark_real_name": {
+        "top_score": 0.521,
+        "ranked": [
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.521
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.372
+          ],
+          [
+            "Arrival at the House",
+            "04_engineers_thumb.txt",
+            0.33
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.33
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.321
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.291
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.289
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.268
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "p5_holmes_reward": {
+        "top_score": 0.557,
+        "ranked": [
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.557
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.545
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.535
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.521
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.511
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.506
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.492
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.486
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "n1_moriarty_short": {
+        "top_score": 0.473,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.473
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.454
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.421
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.409
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.407
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.406
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.405
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.401
+          ]
+        ]
+      },
+      "n2_hudson_christmas": {
+        "top_score": 0.454,
+        "ranked": [
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.454
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.435
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.431
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.419
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.418
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.409
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.397
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.395
+          ]
+        ]
+      },
+      "n3_adler_daughter": {
+        "top_score": 0.573,
+        "ranked": [
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.573
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.545
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.478
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.456
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.45
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.45
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.445
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.443
+          ]
+        ]
+      },
+      "n4_holmes_meets_watson": {
+        "top_score": 0.637,
+        "ranked": [
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.637
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.539
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.539
+          ],
+          [
+            "The Adventure of the Engineer's Thumb",
+            "04_engineers_thumb.txt",
+            0.523
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.514
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.498
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.495
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.486
+          ]
+        ]
+      },
+      "n5_capital_france": {
+        "top_score": 0.2,
+        "ranked": [
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.2
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.146
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.14
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.088
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.082
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.078
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.073
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.072
+          ]
+        ]
+      }
+    }
+  },
+  "fixed_1200": {
+    "n_chunks": 41,
+    "avg_chars": 721,
+    "questions": {
+      "q1_red_headed_league_assistant": {
+        "top_score": 0.689,
+        "ranked": [
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.689
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.581
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.576
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.509
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.474
+          ],
+          [
+            "The Vacancy in the Red-Headed League",
+            "01_red_headed_league.txt",
+            0.439
+          ],
+          [
+            "The Hat and the Goose",
+            "03_blue_carbuncle.txt",
+            0.382
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.369
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "q2_speckled_band_weapon": {
+        "top_score": 0.566,
+        "ranked": [
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.566
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.531
+          ],
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.528
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.52
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.474
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.451
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.449
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.422
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q3_scandal_bohemia_adler": {
+        "top_score": 0.65,
+        "ranked": [
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.65
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.568
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.562
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.535
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.532
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.532
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.527
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.513
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q4_engineers_thumb_press": {
+        "top_score": 0.569,
+        "ranked": [
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.569
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.539
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.463
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.447
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.412
+          ],
+          [
+            "Arrival at the House",
+            "04_engineers_thumb.txt",
+            0.406
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.374
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.373
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "abstain_moriarty": {
+        "top_score": 0.47,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.47
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.455
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.433
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.43
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.421
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.419
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.418
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.399
+          ]
+        ]
+      },
+      "abstain_out_of_domain": {
+        "top_score": 0.136,
+        "ranked": [
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.136
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.134
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.132
+          ],
+          [
+            "The Adventure of the Engineer's Thumb",
+            "04_engineers_thumb.txt",
+            0.12
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.116
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.097
+          ],
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.093
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.086
+          ]
+        ]
+      },
+      "q5_blue_carbuncle_goose_trail": {
+        "top_score": 0.707,
+        "ranked": [
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.707
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.706
+          ],
+          [
+            "The Trail of the Goose",
+            "03_blue_carbuncle.txt",
+            0.668
+          ],
+          [
+            "The Hat and the Goose",
+            "03_blue_carbuncle.txt",
+            0.655
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.579
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.556
+          ],
+          [
+            "The Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.551
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.531
+          ]
+        ],
+        "gold_ranks": [
+          1,
+          3
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q6_scandal_photo_hiding_place": {
+        "top_score": 0.704,
+        "ranked": [
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.704
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.669
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.628
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.623
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.569
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.544
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.512
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.48
+          ]
+        ],
+        "gold_ranks": [
+          2
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "q7_abstain_hound_baskervilles": {
+        "top_score": 0.543,
+        "ranked": [
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.543
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.532
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.509
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.482
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.479
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.478
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.476
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.459
+          ]
+        ]
+      },
+      "p1_julia_short": {
+        "top_score": 0.529,
+        "ranked": [
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.529
+          ],
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.507
+          ],
+          [
+            "The Explanation",
+            "02_speckled_band.txt",
+            0.465
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.384
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.365
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.332
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.325
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.325
+          ]
+        ],
+        "gold_ranks": [
+          3
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p2_wilson_work": {
+        "top_score": 0.553,
+        "ranked": [
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.553
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.514
+          ],
+          [
+            "The Vacancy in the Red-Headed League",
+            "01_red_headed_league.txt",
+            0.418
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.387
+          ],
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.376
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.342
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.311
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.311
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p3_ryder_accomplice": {
+        "top_score": 0.512,
+        "ranked": [
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.512
+          ],
+          [
+            "The Theft at the Cosmopolitan",
+            "03_blue_carbuncle.txt",
+            0.507
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.505
+          ],
+          [
+            "The Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.389
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.372
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.351
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.326
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.319
+          ]
+        ],
+        "gold_ranks": [
+          1
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "p4_stark_real_name": {
+        "top_score": 0.435,
+        "ranked": [
+          [
+            "The Mysterious Engagement",
+            "04_engineers_thumb.txt",
+            0.435
+          ],
+          [
+            "Arrival at the House",
+            "04_engineers_thumb.txt",
+            0.33
+          ],
+          [
+            "Escape",
+            "04_engineers_thumb.txt",
+            0.311
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.306
+          ],
+          [
+            "The Strange Work",
+            "01_red_headed_league.txt",
+            0.296
+          ],
+          [
+            "Stoke Moran and Doctor Roylott",
+            "02_speckled_band.txt",
+            0.292
+          ],
+          [
+            "The Identity of the Assistant",
+            "01_red_headed_league.txt",
+            0.291
+          ],
+          [
+            "The Hydraulic Press",
+            "04_engineers_thumb.txt",
+            0.276
+          ]
+        ],
+        "gold_ranks": [
+          4
+        ],
+        "all_gold@3": false,
+        "all_gold@5": true
+      },
+      "p5_holmes_reward": {
+        "top_score": 0.566,
+        "ranked": [
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.566
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.557
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.545
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.535
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.522
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.521
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.484
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.477
+          ]
+        ],
+        "gold_ranks": [
+          2
+        ],
+        "all_gold@3": true,
+        "all_gold@5": true
+      },
+      "n1_moriarty_short": {
+        "top_score": 0.462,
+        "ranked": [
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.462
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.425
+          ],
+          [
+            "Holmes Lets Him Go",
+            "03_blue_carbuncle.txt",
+            0.421
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.407
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.405
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.405
+          ],
+          [
+            "The Red-Headed League",
+            "01_red_headed_league.txt",
+            0.401
+          ],
+          [
+            "The Coining Operation",
+            "04_engineers_thumb.txt",
+            0.393
+          ]
+        ]
+      },
+      "n2_hudson_christmas": {
+        "top_score": 0.454,
+        "ranked": [
+          [
+            "Tracing Henry Baker",
+            "03_blue_carbuncle.txt",
+            0.454
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.441
+          ],
+          [
+            "James Ryder Confesses",
+            "03_blue_carbuncle.txt",
+            0.437
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.436
+          ],
+          [
+            "The Death of Julia Stoner",
+            "02_speckled_band.txt",
+            0.433
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.431
+          ],
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.418
+          ],
+          [
+            "The Hat and the Goose",
+            "03_blue_carbuncle.txt",
+            0.416
+          ]
+        ]
+      },
+      "n3_adler_daughter": {
+        "top_score": 0.535,
+        "ranked": [
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.535
+          ],
+          [
+            "The Smoke and Fire Plan",
+            "05_scandal_in_bohemia.txt",
+            0.51
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.497
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.456
+          ],
+          [
+            "The Execution",
+            "05_scandal_in_bohemia.txt",
+            0.45
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.424
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.418
+          ],
+          [
+            "Helen's Predicament",
+            "02_speckled_band.txt",
+            0.362
+          ]
+        ]
+      },
+      "n4_holmes_meets_watson": {
+        "top_score": 0.637,
+        "ranked": [
+          [
+            "A Scandal in Bohemia",
+            "05_scandal_in_bohemia.txt",
+            0.637
+          ],
+          [
+            "Victor Hatherley, Hydraulic Engineer",
+            "04_engineers_thumb.txt",
+            0.539
+          ],
+          [
+            "The Adventure of the Blue Carbuncle",
+            "03_blue_carbuncle.txt",
+            0.539
+          ],
+          [
+            "Holmes Disguises Himself",
+            "05_scandal_in_bohemia.txt",
+            0.523
+          ],
+          [
+            "The Adventure of the Engineer's Thumb",
+            "04_engineers_thumb.txt",
+            0.523
+          ],
+          [
+            "The Adventure of the Speckled Band",
+            "02_speckled_band.txt",
+            0.498
+          ],
+          [
+            "Holmes Investigates",
+            "02_speckled_band.txt",
+            0.496
+          ],
+          [
+            "The Vigil",
+            "02_speckled_band.txt",
+            0.495
+          ]
+        ]
+      },
+      "n5_capital_france": {
+        "top_score": 0.2,
+        "ranked": [
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.2
+          ],
+          [
+            "Holmes Investigates",
+            "01_red_headed_league.txt",
+            0.12
+          ],
+          [
+            "The Capture",
+            "01_red_headed_league.txt",
+            0.116
+          ],
+          [
+            "Holmes's Investigation",
+            "04_engineers_thumb.txt",
+            0.088
+          ],
+          [
+            "The Photograph",
+            "05_scandal_in_bohemia.txt",
+            0.078
+          ],
+          [
+            "Irene Adler Wins",
+            "05_scandal_in_bohemia.txt",
+            0.072
+          ],
+          [
+            "The Cipher Note",
+            "05_scandal_in_bohemia.txt",
+            0.07
+          ],
+          [
+            "The Hat and the Goose",
+            "03_blue_carbuncle.txt",
+            0.063
+          ]
+        ]
+      }
+    }
+  }
+}
