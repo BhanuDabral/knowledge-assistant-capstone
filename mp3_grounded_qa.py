@@ -1,5 +1,5 @@
-"""MP3 · Grounded Q&A — Starter
-================================
+"""MP3 · Grounded Q&A — A Cited Document Assistant
+==================================================
 
 The load → chunk → embed → store → retrieve → answer pipeline is PROVIDED and
 working (it's the MP2 loop). Your job is the three things that make it
@@ -164,39 +164,51 @@ def retrieve(query: str, k: int = 3) -> list[dict[str, Any]]:
 
 # ─── NEW 1 · Citations ──────────────────────────────────────────────────
 
+# One bracket holding one number or a comma-separated list: [2], [1, 3], [1,2,3].
+_CITATION_RE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+
 def format_context(chunks: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
     """Number the retrieved chunks [1..n] for the prompt and return a parallel
     source map the answer's [n] markers can be validated against."""
-    # TODO (citations): build two things and return them as a tuple.
-    #   1. a context string where each chunk is prefixed with its number, e.g.
-    #        [1] (from "<title>" — <section>)
-    #        <chunk text>
-    #      (blank line between chunks)
-    #   2. a `sources` list of dicts, one per chunk, each with keys:
-    #        n, source, title, section, score
-    #      (parallel to the numbering — [1] is sources[0], etc.)
-    raise NotImplementedError("Implement format_context")
+    # Numbering starts at 1 because that is what the model is told to cite;
+    # sources[i] always describes the excerpt labelled [i + 1].
+    blocks: list[str] = []
+    sources: list[dict[str, Any]] = []
+    for n, c in enumerate(chunks, start=1):
+        title = c.get("title") or c.get("source", "unknown")
+        section = c.get("section") or title
+        blocks.append(f'[{n}] (from "{title}" — {section})\n{c.get("text", "").strip()}')
+        sources.append({"n": n, "source": c.get("source"), "title": title,
+                        "section": section, "score": c.get("score", 0.0)})
+    return "\n\n".join(blocks), sources
 
 
 def validate_citations(answer_text: str, n_sources: int) -> dict[str, Any]:
     """Parse [n] markers from the answer and check each maps to a real source.
     A fabricated citation (a number with no matching source) is the tell we
     care about."""
-    # TODO (citations): find every [n] marker in answer_text (regex on \[(\d+)\]),
-    # then split the numbers into:
-    #   used    : the valid ones (1 <= n <= n_sources)
-    #   invalid : the out-of-range ones (fabricated citations)
-    # Return {"used": [...], "invalid": [...], "has_citation": bool(used)}.
-    raise NotImplementedError("Implement validate_citations")
+    # Matches [3] and also grouped markers such as [1, 2] or [1,3], which the
+    # plain \[(\d+)\] pattern would silently skip (a grouped citation would then
+    # count as "no citation" and a fabricated number inside it would go unseen).
+    numbers: list[int] = []
+    for group in _CITATION_RE.findall(answer_text or ""):
+        numbers.extend(int(x) for x in re.findall(r"\d+", group))
+    unique = sorted(set(numbers))              # a source cited twice counts once
+    used = [n for n in unique if 1 <= n <= n_sources]
+    invalid = [n for n in unique if not 1 <= n <= n_sources]
+    return {"used": used, "invalid": invalid, "has_citation": bool(used)}
 
 
 # ─── NEW 2 · Abstention ─────────────────────────────────────────────────
 
 def should_abstain(chunks: list[dict[str, Any]], threshold: float = RETRIEVAL_THRESHOLD) -> bool:
     """Abstain when there is no sufficiently-relevant chunk to ground an answer."""
-    # TODO (abstention): return True (abstain) when there are no chunks, OR when
-    # the highest chunk score is below `threshold`. Otherwise return False.
-    raise NotImplementedError("Implement should_abstain")
+    # Use max(), not chunks[0]: the gate must not depend on the caller passing
+    # chunks already sorted by score. A chunk without a score counts as 0.
+    if not chunks:
+        return True
+    top = max(float(c.get("score") or 0.0) for c in chunks)
+    return top < threshold
 
 
 SYSTEM_PROMPT = """You answer questions about a small collection of Sherlock Holmes stories.
@@ -255,31 +267,52 @@ def evaluate(questions: list[dict[str, Any]],
       - hallucination rate     : should-abstain Qs the assistant answered anyway
     """
     rows = []
-    # TODO (evaluation): score the assistant over `questions`.
-    #
-    # For each question q, call r = answer_fn(q["question"]).
-    #   A question is "should-abstain" if:
-    #       q.get("should_abstain")  OR  q.get("expected_source") in (None, "", "ABSTAIN")
-    #   Otherwise it is "answerable" and has a real q["expected_source"].
-    #
-    # Over ANSWERABLE questions, track:
-    #   hits      → q["expected_source"] appears in the sources of r["retrieved_sources"]
-    #               (this is the retrieval hit rate)
-    #   grounded  → (not r["abstained"]) AND r["citation_check"]["has_citation"]
-    #               AND not r["citation_check"]["invalid"]
-    #               AND q["expected_source"] is among {c["source"] for c in r["citations"]}
-    #
-    # Over SHOULD-ABSTAIN questions, track:
-    #   abst_ok       → r["abstained"] is True   (abstention accuracy)
-    #   hallucinated  → r["abstained"] is False  (hallucination rate)
-    #
-    # Append a per-question dict to `rows` (see format_eval_table for the keys it
-    # renders: id, type, hit, abstained, grounded, ok) and return:
-    #   {"rows": rows, "summary": {
-    #       "n_answerable", "n_abstain",
-    #       "retrieval_hit_rate", "grounded_rate",
-    #       "abstention_accuracy", "hallucination_rate"}}
-    raise NotImplementedError("Implement evaluate")
+    hits = grounded_n = n_answerable = 0          # answerable-question counters
+    abst_ok = hallucinated = n_abstain = 0         # should-abstain-question counters
+
+    for i, q in enumerate(questions, start=1):
+        r = answer_fn(q["question"])
+        check = r.get("citation_check") or {}
+        retrieved = {s.get("source") for s in r.get("retrieved_sources", [])}
+        scores = [float(s.get("score") or 0.0) for s in r.get("retrieved_sources", [])]
+        row = {"id": q.get("id", f"q{i}"), "abstained": bool(r.get("abstained")),
+               "top_score": round(max(scores), 3) if scores else None}
+
+        if _is_should_abstain(q):
+            n_abstain += 1
+            ok = row["abstained"]                 # correct refusal
+            abst_ok += ok
+            hallucinated += not ok                # answered something it should not have
+            row.update(type="abstain", hit="-", grounded="-", ok=ok)
+        else:
+            n_answerable += 1
+            expected = q["expected_source"]
+            hit = expected in retrieved
+            cited = {c.get("source") for c in r.get("citations", [])}
+            grounded = (not row["abstained"]
+                        and bool(check.get("has_citation"))
+                        and not check.get("invalid")
+                        and expected in cited)
+            hits += hit
+            grounded_n += grounded
+            row.update(type="answer", hit=hit, grounded=grounded, ok=grounded)
+        rows.append(row)
+
+    def rate(num: int, den: int) -> float | None:
+        # None (shown as "None") rather than a misleading 0.0 when a set is empty.
+        return round(num / den, 2) if den else None
+
+    return {"rows": rows, "summary": {
+        "n_answerable": n_answerable, "n_abstain": n_abstain,
+        "retrieval_hit_rate": rate(hits, n_answerable),
+        "grounded_rate": rate(grounded_n, n_answerable),
+        "abstention_accuracy": rate(abst_ok, n_abstain),
+        "hallucination_rate": rate(hallucinated, n_abstain)}}
+
+
+def _is_should_abstain(q: dict[str, Any]) -> bool:
+    """A question should be refused if flagged, or if it names no expected source."""
+    return bool(q.get("should_abstain")) or q.get("expected_source") in (None, "", "ABSTAIN")
 
 
 def format_eval_table(result: dict[str, Any]) -> str:
