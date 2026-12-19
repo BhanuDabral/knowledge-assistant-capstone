@@ -11,7 +11,7 @@ grounded 1.0, abstention accuracy 1.0, hallucination rate 0.0. The table was ide
 ## Grounding & abstention
 
 **Correct abstentions came from two different layers.** The out-of-domain question ("boiling point of water")
-had a top score of 0.144, so the score gate refused it before any model call (473 ms in the demo). Moriarty
+had a top score of 0.144, so the score gate refused it before any model call. Moriarty
 (0.482) and my own Hound of the Baskervilles question (0.543) passed the gate. The *prompt* refused them: the
 model replied "I don't know based on the provided documents" because no excerpt mentioned them. Over the eval
 set plus a 10-question probe set (`data/threshold_probe.jsonl`) the assistant never answered any of the
@@ -41,7 +41,7 @@ falls to 0.4.
 
 ## Citations
 
-**No invented markers.** Across the 61 live answers saved in `results/`, plus every `ask` and demo run,
+**No invented markers.** Across the 61 live answers saved in `results/`, plus every `ask` run,
 `validate_citations` found **0** out-of-range markers. Why: the model never sees more than five excerpts, they
 are clearly numbered `[1]`–`[5]`, temperature is 0, and the prompt says to cite after each claim. The catch is
 shown only by the synthetic `[3]` in `selftest`. I widened the regex to read grouped markers such as `[1, 2]`.

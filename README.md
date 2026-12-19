@@ -35,11 +35,10 @@ The table was identical in three runs. The starter pipeline (500-character chunk
 | `data/learner_questions.jsonl` | My 3: multi-hop goose trail (03), photo hiding place (05), Hound of the Baskervilles (abstain) |
 | `data/threshold_probe.jsonl` | 10 extra questions (5 paraphrases, 5 near-misses) used for the sweep and the chunking choice |
 | `mp3_reflection.md` | Reflection, including the threshold sweep (Step 7) |
-| `mp3_demo_transcript.txt` · `mp3_demo_script.md` | Reference demo run and the 2–3 minute recording script |
 | `results/threshold_sweep.txt` | Step 7: 13 thresholds × eval + probe sets, with a score strip |
 | `results/retrieval_config_compare.txt` | Which chunking / top-k puts the answer *section* in front of the model |
 | `results/eval_details_*.json` | Every eval run's answers, excerpts and scores (baseline, intermediate, final ×3) |
-| `experiments/` | `compare_retrieval.py` (chunking/top-k), `demo_run.py` (demo transcript) |
+| `experiments/` | `compare_retrieval.py` (chunking/top-k comparison) |
 | `tests/test_mp3_logic.py` | 15 offline edge-case tests (stdlib `unittest`) |
 
 ## Setup
