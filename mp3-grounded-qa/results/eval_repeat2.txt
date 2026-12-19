@@ -1,0 +1,20 @@
+MP3 evaluation · gpt-4o-mini + text-embedding-3-small · Qdrant 'mp3_sherlock' · top-k 5 · RETRIEVAL_THRESHOLD 0.35
+
+  id                              type     hit   abstained  grounded  ok
+  --------------------------------------------------------------------------
+  q1_red_headed_league_assistant  answer   ✓     ✗          ✓         ✓
+  q2_speckled_band_weapon         answer   ✓     ✗          ✓         ✓
+  q3_scandal_bohemia_adler        answer   ✓     ✗          ✓         ✓
+  q4_engineers_thumb_press        answer   ✓     ✗          ✓         ✓
+  abstain_moriarty                abstain  -     ✓          -         ✓
+  abstain_out_of_domain           abstain  -     ✓          -         ✓
+  q5_blue_carbuncle_goose_trail   answer   ✓     ✗          ✓         ✓
+  q6_scandal_photo_hiding_place   answer   ✓     ✗          ✓         ✓
+  q7_abstain_hound_baskervilles   abstain  -     ✓          -         ✓
+  --------------------------------------------------------------------------
+
+  Retrieval hit rate    : 1.0   (6 answerable questions)
+  Grounded & cited rate : 1.0   (KPI: grounded response rate)
+  Abstention accuracy   : 1.0   (3 should-abstain questions)
+  Hallucination rate    : 0.0   (KPI: hallucination rate)
+

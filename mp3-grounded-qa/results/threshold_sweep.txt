@@ -1,0 +1,73 @@
+MP3 threshold sweep · top-k 5 · chunk 800 chars · one ungated generation per question, re-gated at each threshold
+  hit = expected story retrieved (recorded before the gate, so it cannot move with the threshold)
+  grounded = answered + cites the expected story + no fabricated [n]
+  false-abst = answerable questions refused · gate-only-abst = should-abstain questions the
+  score gate alone refuses (without the prompt's backup refusal)
+
+Eval set (data/predefined + learner questions)
+
+  thresh  hit   grounded  false-abst  abst-acc  halluc  gate-only-abst
+  ------------------------------------------------------------------
+  0.10    1.0   1.0       0.0         1.0       0.0     0.0
+  0.15    1.0   1.0       0.0         1.0       0.0     0.33
+  0.20    1.0   1.0       0.0         1.0       0.0     0.33
+  0.25    1.0   1.0       0.0         1.0       0.0     0.33
+  0.30    1.0   1.0       0.0         1.0       0.0     0.33
+  0.35    1.0   1.0       0.0         1.0       0.0     0.33  ◀ chosen
+  0.40    1.0   1.0       0.0         1.0       0.0     0.33
+  0.45    1.0   1.0       0.0         1.0       0.0     0.33
+  0.50    1.0   1.0       0.0         1.0       0.0     0.67
+  0.55    1.0   1.0       0.0         1.0       0.0     1.0
+  0.60    1.0   0.67      0.33        1.0       0.0     1.0
+  0.65    1.0   0.5       0.5         1.0       0.0     1.0
+  0.70    1.0   0.17      0.83        1.0       0.0     1.0
+
+  Top retrieval score per question (A = answerable, X = should-abstain):
+              X                          X   X   A  A    A A       
+  |-------|-------|-------|-------|-------|-------|-------|-------|
+  0.0     0.1     0.2     0.3     0.4     0.5     0.6     0.7     0.8     
+
+    0.144  abstain  abstain_out_of_domain            model refused
+    0.482  abstain  abstain_moriarty                 model refused
+    0.543  abstain  q7_abstain_hound_baskervilles    model refused
+    0.582  answer   q2_speckled_band_weapon          model answered
+    0.588  answer   q4_engineers_thumb_press         model answered
+    0.628  answer   q3_scandal_bohemia_adler         model answered
+    0.685  answer   q6_scandal_photo_hiding_place    model answered
+    0.689  answer   q1_red_headed_league_assistant   model answered
+    0.707  answer   q5_blue_carbuncle_goose_trail    model answered
+
+Probe set (data/threshold_probe.jsonl — extra phrasings + near-miss questions, not graded)
+
+  thresh  hit   grounded  false-abst  abst-acc  halluc  gate-only-abst
+  ------------------------------------------------------------------
+  0.10    1.0   1.0       0.0         1.0       0.0     0.0
+  0.15    1.0   1.0       0.0         1.0       0.0     0.0
+  0.20    1.0   1.0       0.0         1.0       0.0     0.0
+  0.25    1.0   1.0       0.0         1.0       0.0     0.2
+  0.30    1.0   1.0       0.0         1.0       0.0     0.2
+  0.35    1.0   1.0       0.0         1.0       0.0     0.2  ◀ chosen
+  0.40    1.0   1.0       0.0         1.0       0.0     0.2
+  0.45    1.0   1.0       0.0         1.0       0.0     0.2
+  0.50    1.0   1.0       0.0         1.0       0.0     0.6
+  0.55    1.0   0.4       0.6         1.0       0.0     0.6
+  0.60    1.0   0.2       0.8         1.0       0.0     0.8
+  0.65    1.0   0.0       1.0         1.0       0.0     1.0
+  0.70    1.0   0.0       1.0         1.0       0.0     1.0
+
+  Top retrieval score per question (A = answerable, X = should-abstain):
+                  X                   X X  AAA AX    *             
+  |-------|-------|-------|-------|-------|-------|-------|-------|
+  0.0     0.1     0.2     0.3     0.4     0.5     0.6     0.7     0.8     
+
+    0.201  abstain  n5_capital_france                model refused
+    0.454  abstain  n2_hudson_christmas              model refused
+    0.473  abstain  n1_moriarty_short                model refused
+    0.514  answer   p1_julia_short                   model answered
+    0.521  answer   p4_stark_real_name               model answered
+    0.533  answer   p3_ryder_accomplice              model answered
+    0.557  answer   p5_holmes_reward                 model answered
+    0.573  abstain  n3_adler_daughter                model refused
+    0.637  abstain  n4_holmes_meets_watson           model refused
+    0.643  answer   p2_wilson_work                   model answered
+
