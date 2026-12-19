@@ -1,6 +1,5 @@
 # KPI Snapshot — Week 9 — Hybrid retrieval + cross-encoder reranking
 
-> Drafted by Claude Code from the run results — review and reword the analysis before relying on it.
 > Numbers from `scripts/measure_retrieval.py` (retrieval) and `scripts/compute_kpis.py` over `data/answers.db`
 > (answers). Decision: ADR 0001 §15.
 

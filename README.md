@@ -15,7 +15,13 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
   - `src/rag/` — Week 6 naive RAG (chunk, embed, index, retrieve, grounded prompt); Week 7 Qdrant store (`qdrant_store.py`)
   - `src/ingest/` — Week 8 ingestion pipeline (PDF parsing + headings, chunkers, PII scrubbing, metadata)
   - `src/rag/retrieval.py` — Week 9 retrieval modes (BM25, hybrid RRF, cross-encoder rerank); `query_rewrite.py` (HyDE trial)
-  - `src/eval/` — Week 5–6 evaluation (golden set, judge, pairwise, RAG measures)
+  - `src/eval/` — Week 5–6 evaluation (golden set, judge, pairwise, RAG measures); Week 11 RAGAS metrics, 8-KPI dashboard, `eval_results` store
+  - `src/rag/cache.py` — Week 10 semantic cache (SQLite, cosine threshold + identifier guard)
+  - `src/rag/trace.py`, `src/debug/` — Week 12 per-stage pipeline trace, offline debugging drill, live trace
+- `eval/` — Week 11 eval-as-code pytest suite and the baseline-anchored thresholds (`thresholds.json`)
+- `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
+- `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
+- `docs/dr/` — Design Review one-pagers (DR #1, DR #2)
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
 - `data/corpus/SOURCES.md` — the 15-document IMDA / PDPC / MAS corpus with official URLs (PDFs kept locally in the gitignored `data/corpus/raw/`)
@@ -250,3 +256,88 @@ pytest                                                                      # 15
 The course's `qdrant_rag.py` doesn't exist here: retrieval is selected in `naive_rag.retrieve()`, which the API,
 the UI stream and the eval all call. Precision is page-based because the golden set records pages, not chunk ids.
 
+## Week 10 — Semantic cache + KB lifecycle
+
+Two additions around the unchanged retrieval: a **semantic cache** in front of both endpoints, and a **safe update
+flow** for documents. Repeated questions got 90 % faster and 99.8 % cheaper with byte-identical answers; documents
+can be replaced, removed and rolled back without losing history.
+
+```bash
+python scripts/measure_wk10_cache.py                 # cold / warm / paraphrase passes + near-miss probe, ~$0.01
+python -m scripts.cache_admin stats                  # cache entries and hits; `clear` empties it
+python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf" --dry-run     # what an update would do, $0
+python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf"               # replace a document (clears the cache)
+python -m scripts.update_document "MAS Notice FSM-N05.pdf" --history                    # versions; roll back with --restore <time>
+# .env: PIPELINE_CACHE=on|off · PIPELINE_CACHE_THRESHOLD=0.95 · PIPELINE_CACHE_GUARD · PIPELINE_CACHE_DB=data/cache.db
+```
+
+- [x] Track A notebooks (Day 1 caching, Day 2 KB lifecycle) run end to end: in the course folder
+- [x] `src/rag/cache.py`: cosine 0.95 **+ identifier guard**: look-alike questions (3A vs 3C, FSM-N05 vs N06) gave 3/8 false hits at 0.95 alone, 0/8 with the guard
+- [x] Warm pass −90 % p50 (2.53 → 0.24 s), −99.8 % cost; paraphrases 3/20 hits; evals bypass the cache
+- [x] Tombstones: old chunks get `deleted_at` (filtered with IsEmptyCondition; IsNull matched 0 of 5,230), history kept, `--restore` rolls back; hit@3 15/18 throughout
+- [x] `docs/runbooks/document_update.md`, stale-cache incident runbook + drill (`docs/runbooks/wk10_incident_*`), `docs/kb-changelog.md`
+- [x] `docs/kpi/wk10-snapshot.md`, ADR 0001 §16; Stretch: cold-start priming (`docs/wk10-cold-start-primed.md`)
+
+## Week 11 — Evaluation as code: RAGAS + the 8-KPI dashboard
+
+The golden set now runs through **RAGAS** (faithfulness, answer relevance, context precision, context recall) plus
+the W5 judge for task success, and every row is stored in `data/answers.db` (`eval_results`, tagged with
+`kb_version`). Two live baseline runs set the regression bars; a pytest suite enforces them. Baseline: task success
+8/20, faithfulness 0.72–0.74 (18 answerable): retrieval is the constraint. Full guide: `docs/eval/README.md`.
+
+```bash
+python3.12 -m venv ../.venvs/ragas-eval && ../.venvs/ragas-eval/bin/pip install -r requirements-eval.txt   # RAGAS stays out of the app venv
+.venv/bin/python scripts/run_ragas_eval.py rows   --label <label>      # the 20 golden questions through the app, ~$0.004
+../.venvs/ragas-eval/bin/python scripts/run_ragas_eval.py score --label <label>   # RAGAS, gpt-4o judge, ~$0.5
+.venv/bin/python scripts/run_ragas_eval.py report --label <label>      # task success, 8 KPIs, answers.db, docs/eval/runs/<label>.md
+EVAL_RUN=<label> .venv/bin/python -m pytest eval -q                     # the regression gate
+python -m pytest eval -q                                                # offline suite (synthetic rows), $0
+```
+
+- [x] Track A notebooks 1–2 (the four RAG metrics + task-success judge; eval as code + the 8-KPI dashboard) run end to end: in the course folder
+- [x] `src/eval/ragas_metrics.py`, `harness.py`, `kpi.py`, `results_store.py`; `scripts/run_ragas_eval.py` (rows / score / report / compare)
+- [x] Two live baselines (`wk11-live-1/2`) + a cache pass; thresholds = lowest run − max(spread, 0.03) on 18 answerable (`eval/thresholds.json`)
+- [x] `eval/` suite: offline proxies on every commit, live gate with `EVAL_RUN`
+- [x] `docs/kpi/wk11-snapshot.md` (8 KPIs; tool success and escalation N/A until W13 / W17), ADR 0001 §17
+- [x] Activity: diagnosing a broken eval report (`docs/wk11-activity-bhanu.md`)
+
+## Week 12 (12.1) — RAG debugging + M2 / Design Review #2
+
+A debugging toolchain on the real pipeline: a **per-stage trace** of every query, an offline drill of six seeded
+failures, a 4-bucket failure taxonomy (retrieval · generation · prompt · infra) and a 5-step runbook. Used on the
+capstone it isolated g011 to retrieval (the answer list sits one chunk after its lead-in, at rank 4). k = 5 was
+measured against a rule set beforehand and **not adopted**; k stays 3. Phase 2 closed at M2 (ADR 0001 v2).
+
+```bash
+python scripts/debug_drill.py list                   # the six symptoms; `run S1` shows the trace, `grade S1 retrieval` checks you
+python scripts/trace_query.py --golden g011          # live trace of one golden question, relevant chunks marked
+python scripts/trace_query.py --golden g011 --k 10   # the same, deeper retrieval
+python scripts/m2_check.py --run-eval --api http://localhost:8000      # M2 readiness (start the API first)
+```
+
+- [x] Track A notebooks 1–2 (Day 1 debugging; Day 2 the M2 milestone + DR #2) run end to end: in the course folder
+- [x] `src/rag/trace.py`, `src/debug/` (drill pipeline, scenarios, live trace), `scripts/debug_drill.py`, `scripts/trace_query.py`
+- [x] Drill 6/6 classified from the traces (`docs/wk12-drill-diagnosis.md`); own system: `docs/wk12-debug-trace.md`
+- [x] `docs/debugging/rag_failure_taxonomy.md`, `docs/runbooks/rag_debugging.md`
+- [x] k = 5 (2 live runs): task success +7.5 pp against a pre-set +10 pp, fixed g011 and g006, broke g001 → not adopted
+- [x] M2: KPI #4 reconciled to page hit@3 (0.83), `docs/kpi/wk12-snapshot.md`, ADR 0001 §18 (v2), `docs/dr/dr2-summary.md`
+- [x] `scripts/m2_check.py`: the course checker, with its one-pager file-name bug fixed
+
+## After DR #2 — acting on the review
+
+DR #2 scored 18/20 ("quality and safety claims need tighter qualification"). The challenges, responses and every
+change since are in **ADR 0001 §19**; the one-pager was revised to match.
+
+```bash
+python scripts/compare_runs.py --a wk11-live-1,wk11-live-2 --b wk12-k5-1,wk12-k5-2 --name-a "k = 3" --name-b "k = 5"   # paired, per question, $0
+.venv/bin/python scripts/run_ragas_eval.py label-declines --labels <label> …     # decline labels for older runs (~$0.001)
+# .env: PIPELINE_SYSTEM_PROMPT_FILE=data/prompt-v2.txt (default) | prompt-v3.txt | prompt-v3.1.txt   (clear the cache after switching)
+pytest                                               # 214 tests, offline (+ `pytest eval`: 27)
+```
+
+- [x] `scripts/compare_runs.py`: per-question outcomes, run-to-run flips and a sign test (k = 5's real effect: g006 + g011 vs g001)
+- [x] Document updates fixed: insert → tombstone the old ids → clear the cache even on failure, so a document always has a live version. Fault-injection tests in `tests/test_tombstones.py`; **tested offline only** (in-memory Qdrant)
+- [x] Refusal redirects: v2 sent out-of-scope questions to unrelated documents. Prompt v3 removed the redirect but gave no pointer; v3.1 gives a correct pointer (hand-checked 4/4) but declines 5 answerable questions. Both measured against rules written in advance, both **not adopted**: v2 stays the default
+- [x] Eval gate: faithfulness and relevance over answered rows only; declines labelled per row and gated separately (`_refusals` in `eval/thresholds.json`); hand corrections in `eval/decline_overrides.json`
+- [x] KPI 1 target revised 3.5 → 3.0 before the holdout run: the oracle condition scored 3.25
+- [ ] Phase 3: chunk-level answer labels, one retrieval fix (lists with their lead-in), an unseen holdout set, lifecycle tests on the cloud cluster

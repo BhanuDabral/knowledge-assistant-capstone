@@ -1,7 +1,5 @@
 # W9 Failure Analysis
 
-> Drafted by Claude Code from the W9 runs — review and reword.
-
 5 questions where the W9 stack (`hybrid_rerank`) still fails or is weakest. Root-cause categories (activity):
 retrieval / reranker / generation / question / corpus. Evidence: `scripts/measure_retrieval.py` (ranks per mode,
 `docs/wk9-precision-delta.md`), the `wk9-hybrid-rerank` and `wk8-qdrant` evals in `data/answers.db`, and a scan of

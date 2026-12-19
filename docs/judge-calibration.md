@@ -35,8 +35,6 @@ python scripts/compute_calibration.py --calibration-file docs/judge-calibration.
 
 ## Findings
 
-> Drafted by Claude Code from your scores and the judge's reasoning in `eval_runs` — review and reword.
-
 ### Agreement (`scripts/compute_calibration.py`, label eval-run-001)
 
 - **Exact: 15 / 30 (50%)** · **Within-1: 29 / 30 (97%)**

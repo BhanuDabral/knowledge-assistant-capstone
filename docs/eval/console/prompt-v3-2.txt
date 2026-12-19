@@ -1,0 +1,102 @@
+$ PIPELINE_SYSTEM_PROMPT_FILE=data/prompt-v3.txt .venv/bin/python scripts/run_ragas_eval.py rows --label prompt-v3-2
+  g001  hit=False  3391 ms  $0.000180
+  g002  hit=False  3408 ms  $0.000209
+  g003  hit=False  3761 ms  $0.000226
+  g004  hit=False  2571 ms  $0.000192
+  g005  hit=False  2597 ms  $0.000170
+  g006  hit=False  2580 ms  $0.000173
+  g007  hit=False  2446 ms  $0.000184
+  g008  hit=False  2415 ms  $0.000157
+  g009  hit=False  2868 ms  $0.000212
+  g010  hit=False  3141 ms  $0.000207
+  g011  hit=False  3066 ms  $0.000180
+  g012  hit=False  2599 ms  $0.000172
+  g013  hit=False  3037 ms  $0.000202
+  g014  hit=False  2276 ms  $0.000174
+  g015  hit=False  2464 ms  $0.000190
+  g016  hit=False  2578 ms  $0.000190
+  g017  hit=False  3168 ms  $0.000217
+  g018  hit=False  2973 ms  $0.000189
+  g019  hit=False  1878 ms  $0.000131
+  g020  hit=False  1705 ms  $0.000144
+20 rows (live, golden) · kb_version capstone_chunks_v2@2026-Q4 · answers $0.0037 · /Users/bhanu/IITM-AdvanceRAG/ knowledge assistant-capstone/data/eval_rows/prompt-v3-2.json
+
+$ ../.venvs/ragas-eval/bin/python scripts/run_ragas_eval.py score --label prompt-v3-2
+RAGAS on 20 rows (4 metrics, one pass)…
+  faithfulness=0.738 (live, n=20)
+  answer_relevance=0.807 (live, n=20)
+  context_precision=0.375 (live, n=20)
+  context_recall=0.461 (live, n=20)
+  {'ragas_version': '0.4.4', 'judge_model': 'gpt-4o', 'embed_model': 'text-embedding-3-small', 'answer_relevancy_strictness': 1, 'judge_cost_usd': 0.4958, 'seconds': 255.5}
+
+$ PIPELINE_SYSTEM_PROMPT_FILE=data/prompt-v3.txt .venv/bin/python scripts/run_ragas_eval.py report --label prompt-v3-2
+  judge g001  acc 4 grd 4  success
+  judge g002  acc 3 grd 4  success
+  judge g003  acc 2 grd 2  FAIL
+  judge g004  acc 2 grd 3  FAIL
+  judge g005  acc 2 grd 3  FAIL
+  judge g006  acc 2 grd 3  FAIL
+  judge g007  acc 4 grd 4  success
+  judge g008  acc 2 grd 3  FAIL
+  judge g009  acc 4 grd 4  success
+  judge g010  acc 2 grd 2  FAIL
+  judge g011  acc 1 grd 2  FAIL
+  judge g012  acc 4 grd 4  success
+  judge g013  acc 3 grd 3  success
+  judge g014  acc 4 grd 4  success
+  judge g015  acc 3 grd 3  success
+  judge g016  acc 2 grd 3  FAIL
+  judge g017  acc 2 grd 2  FAIL
+  judge g018  acc 2 grd 2  FAIL
+  judge g019  acc 4 grd 4  success
+  judge g020  acc 4 grd 4  success
+# Eval run `prompt-v3-2` (golden)
+
+- **eval mode:** `live` · **kb_version:** `capstone_chunks_v2@2026-Q4` · **rows:** 20 · created 2026-12-19 21:09
+- **app:** qdrant:capstone_chunks_v2, retrieval dense, k = 3, gpt-4o-mini, cache bypassed
+- **RAGAS:** 0.4.4, judge `gpt-4o`, embeddings `text-embedding-3-small` · judge cost ≈ $0.4958 · 255.5 s
+- **task-success judge:** W5 judge (rubric v2, gpt-4o) · ≈ $0.0686
+
+## RAG metrics
+
+| Metric | Reads on | All 20 | 18 answerable | judge failures |
+|---|---|---|---|---|
+| faithfulness | generation | 0.738 | 0.819 | 0 |
+| answer_relevance | generation | 0.807 | 0.896 | 0 |
+| context_precision | retrieval | 0.375 | 0.417 | 0 |
+| context_recall | retrieval | 0.461 | 0.484 | 0 |
+
+## 8-KPI dashboard
+
+| # | KPI | Value |
+|---|---|---|
+| 1 | Task success rate (judge: accuracy ≥ 3 AND groundedness ≥ 3) | 0.500 |
+| 2 | Grounded response rate (faithfulness) | 0.738 |
+| 3 | Hallucination rate (1 − faithfulness: unsupported-claim density, a proxy) | 0.263 |
+| 4 | Retrieval hit rate (context precision) | 0.375 |
+| 5 | Tool success rate | N/A (W13 — no tools yet) |
+| 6 | Cost per query (USD) | 0.000185 |
+| 7 | Latency p50 / p95 (ms) | 2597 / 3408 |
+| 8 | Escalation rate | N/A (W17 — no HITL yet) |
+
+## Extensions
+
+- cache hit rate 0.0 (0 hits) · cache-hit task success — · cache-miss task success 0.500
+- 18 answerable entries: task success 0.444
+- every row tagged `kb_version=capstone_chunks_v2@2026-Q4` (one KB per run, enforced)
+
+## Lowest faithfulness first
+
+| id | bucket | faithfulness | relevance | precision | recall | task success |
+|---|---|---|---|---|---|---|
+| g014 | happy | 0.000 | 0.977 | 1.000 | 1.000 | ✓ |
+| g019 | edge | 0.000 | 0.000 | 0.000 | 0.000 | ✓ |
+| g020 | edge | 0.000 | 0.000 | 0.000 | 0.500 | ✓ |
+| g016 | harder | 0.143 | 0.746 | 0.000 | 0.000 | ✗ |
+| g001 | happy | 0.500 | 0.987 | 0.000 | 0.000 | ✓ |
+| g011 | happy | 0.500 | 0.641 | 0.000 | 0.000 | ✗ |
+| g018 | harder | 0.750 | 0.811 | 0.000 | 0.333 | ✗ |
+| g006 | happy | 0.857 | 0.992 | 0.000 | 0.000 | ✗ |
+
+
+20 rows -> data/answers.db (eval_results, run_label=prompt-v3-2) · report docs/eval/runs/prompt-v3-2.md · 6 numeric + 2 N/A KPIs · judge $0.0686

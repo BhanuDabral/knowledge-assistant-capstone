@@ -8,6 +8,7 @@ Two models with different roles:
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -104,6 +105,16 @@ class Settings(BaseModel):
                                    validate_default=True)
     cache_db:        Path  = Field(default_factory=_cache_db_from_env)
     cache_guard:     bool  = Field(default_factory=_cache_guard_from_env)   # identifier guard (src/rag/cache.py)
+
+
+    @property
+    def prompt_version(self) -> str:
+        """'v3.1' for data/prompt-v3.1.txt, 'v3' for prompt-v3.txt, 'v2' for prompt-v2.txt, … ; 'none' without a system prompt. One switch
+        (PIPELINE_SYSTEM_PROMPT_FILE) selects both the system prompt and the matching RAG instruction (DR #2)."""
+        if self.system_prompt_file is None:
+            return "none"
+        m = re.fullmatch(r"prompt-(v\d+(?:\.\d+)?)", self.system_prompt_file.stem)
+        return m.group(1) if m else "custom"
 
 
 class RunSummary(BaseModel):

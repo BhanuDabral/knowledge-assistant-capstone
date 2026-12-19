@@ -1,6 +1,6 @@
 # Runbook — Debugging a wrong RAG answer
 
-> Drafted by Claude Code for W12 — review and reword. Worked example: `docs/wk12-debug-trace.md` (g011).
+> Worked example: `docs/wk12-debug-trace.md` (g011).
 
 **When:** a golden question fails, a user reports a wrong answer, or a KPI drops below its bar
 (`EVAL_RUN=<label> python -m pytest eval -q`). Buckets: `docs/debugging/rag_failure_taxonomy.md`.

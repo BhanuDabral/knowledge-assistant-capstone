@@ -24,12 +24,15 @@ silent bug of W10 Day 2. include_deleted=True is the audit escape hatch (past KB
 """
 from __future__ import annotations
 
+import logging
 import os
 import time
 import uuid
 from dataclasses import dataclass, field
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 QDRANT_PREFIX = "qdrant:"           # index spec "qdrant:<collection>" (API, eval, migration)
 DEFAULT_COLLECTION = "capstone_chunks"
@@ -256,14 +259,48 @@ def upsert_chunks(client, collection: str, chunks: list[dict], vectors: np.ndarr
     Ids are random UUIDs: never one of the bulk ingest's integer ids, and never the id of an earlier
     version. (Ids derived from chunk id + ingested_at collided for two updates in the same second, and
     the upsert then overwrote the tombstoned version: caught by tests/test_tombstones.py.)
+
+    All or nothing (DR #2): if a batch fails, the batches already written are deleted before the error is
+    re-raised, so a failed update never leaves half a new version live. They were never a complete version,
+    so there is no history to keep.
     """
-    from qdrant_client.models import PointStruct
+    from qdrant_client.models import PointIdsList, PointStruct
     ids = [str(uuid.uuid4()) for _ in chunks]
-    for start in range(0, len(chunks), UPSERT_BATCH):
-        client.upsert(collection, points=[
-            PointStruct(id=ids[i], vector=np.asarray(vectors[i]).tolist(), payload={**chunks[i], **(extra_payload or {})})
-            for i in range(start, min(start + UPSERT_BATCH, len(chunks)))], wait=True)
+    written = 0
+    try:
+        for start in range(0, len(chunks), UPSERT_BATCH):
+            end = min(start + UPSERT_BATCH, len(chunks))
+            client.upsert(collection, points=[
+                PointStruct(id=ids[i], vector=np.asarray(vectors[i]).tolist(), payload={**chunks[i], **(extra_payload or {})})
+                for i in range(start, end)], wait=True)
+            written = end
+    except Exception:
+        if written:
+            try:
+                client.delete(collection, points_selector=PointIdsList(points=ids[:written]), wait=True)
+            except Exception:                           # Qdrant itself is down: say exactly what is left behind
+                logger.error("upsert failed and cleanup failed: %d partial new chunks remain live: %s",
+                             written, ids[:written])
+        raise
     return ids
+
+
+def live_ids(client, collection: str, source: str) -> list:
+    """Ids of the LIVE chunks of `source`: captured before an update so only those are tombstoned after."""
+    out, offset = [], None
+    while True:
+        points, offset = client.scroll(collection, scroll_filter=source_filter(source, live_only=True), limit=1000,
+                                       offset=offset, with_payload=False, with_vectors=False)
+        out += [p.id for p in points]
+        if offset is None:
+            return out
+
+
+def tombstone_points(client, collection: str, ids: list, at: float | None = None) -> int:
+    """Tombstone exactly these points (deleted_at = epoch seconds). Returns how many."""
+    if ids:
+        client.set_payload(collection, payload={"deleted_at": at or time.time()}, points=ids, wait=True)
+    return len(ids)
 
 
 def open_index(spec: str, client=None):
@@ -297,8 +334,9 @@ def source_history(client, collection: str, source: str) -> list[dict]:
 def restore_version(client, collection: str, source: str, deleted_at: float) -> tuple[int, int]:
     """Roll a document back to the version tombstoned at `deleted_at` (from source_history).
 
-    The current live chunks are tombstoned first (so the rollback is itself reversible), then that
-    version's chunks lose their deleted_at. Returns (retired, restored). Clear the semantic cache after.
+    The chosen version's chunks lose their deleted_at first, then the chunks that were live before are
+    tombstoned by id (so the rollback is itself reversible). This order never leaves the document with no live
+    chunks; for one call both versions are live. Returns (retired, restored). Clear the semantic cache after.
     """
     from qdrant_client.models import FieldCondition, Filter, MatchValue, Range
     version = Filter(must=[FieldCondition(key="source", match=MatchValue(value=source)),
@@ -306,6 +344,6 @@ def restore_version(client, collection: str, source: str, deleted_at: float) -> 
     n_version = client.count(collection, count_filter=version, exact=True).count
     if not n_version:
         raise ValueError(f"no chunks of {source!r} tombstoned at {deleted_at}; see source_history()")
-    retired = tombstone_source(client, collection, source)
+    current = live_ids(client, collection, source)
     client.delete_payload(collection, keys=["deleted_at"], points=version, wait=True)
-    return retired, n_version
+    return tombstone_points(client, collection, current), n_version

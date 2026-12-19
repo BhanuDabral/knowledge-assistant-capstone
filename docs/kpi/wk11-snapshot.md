@@ -1,6 +1,5 @@
 # KPI Snapshot — Week 11 — RAGAS baseline + the 8-KPI dashboard
 
-
 > Runs: `docs/eval/runs/wk11-live-1.md`, `wk11-live-2.md`, `wk11-cache-pass.md` (consoles in `docs/eval/console/`);
 > per-row scores and verdicts in `data/answers.db`, table `eval_results`; thresholds in `eval/thresholds.json`.
 > Decisions: ADR 0001 §17. How it works: `docs/eval/README.md`.

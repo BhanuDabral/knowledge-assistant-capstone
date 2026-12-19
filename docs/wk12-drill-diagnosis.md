@@ -1,7 +1,6 @@
 # W12 activity — The debugging drill: six broken RAG queries
 
-> Drafted by Claude Code for the W12 activity — review and reword. Classified from the traces first, then checked
-> with the grader: **6/6 correct** (`docs/debugging/wk12-drill-grades.txt`). Reproduce: `python scripts/debug_drill.py run S1`.
+> Classified from the traces first, then checked with the grader: **6/6 correct** (`docs/debugging/wk12-drill-grades.txt`). Reproduce: `python scripts/debug_drill.py run S1`.
 
 | # | Symptom (one line) | Bucket | Trace evidence (what tipped me off) | Root cause | Smallest fix |
 |---|---|---|---|---|---|

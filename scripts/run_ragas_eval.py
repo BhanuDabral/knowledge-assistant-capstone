@@ -19,6 +19,9 @@ Three steps, two Python environments (ragas must not touch the app's venv; requi
     # offline (no key, no cost): synthetic rows + token-overlap proxies, banner-marked
     .venv/bin/python scripts/run_ragas_eval.py rows --label offline --offline && ... score/report --label offline
 
+    # DR #2: decline labels for runs stored before the label existed (report labels new runs itself)
+    .venv/bin/python scripts/run_ragas_eval.py label-declines --labels wk11-live-1 wk11-live-2
+
 Options: --limit N (dry run on the first N rows, e.g. 5, before paying for 20 x 4 metrics).
 Rows live in data/eval_rows/<label>.json (git-ignored: they hold retrieved corpus text); scores and
 verdicts are persisted per row in data/answers.db, table eval_results (committed).
@@ -160,6 +163,64 @@ def _judge(rows: list[dict]) -> float:
     return asyncio.run(go())
 
 
+def _label_declines(pairs: list[tuple[str, str, str]]) -> tuple[dict[str, bool], float]:
+    """{id: declined} for (id, question, answer) triples, via the W6 refusal classifier (gpt-4o-mini, ~$0.0001 each).
+    DR #2: the label lets the gate keep answer quality and safe refusal apart (src/eval/results_store.py)."""
+    import asyncio
+    from src.eval.rag_metrics import REFUSAL_MODEL, classify_refusal
+    from src.pipeline.llm import _client
+    from src.pipeline.settings import Settings
+
+    async def go():
+        out, cost = {}, 0.0
+        client = _client(Settings(model=REFUSAL_MODEL))     # one client, closed before the loop ends
+        try:
+            for gid, question, answer in pairs:
+                out[gid], c = await classify_refusal(question, answer, client)
+                cost += c
+                if out[gid]:
+                    print(f"  declined {gid}: {answer[:100]!r}", flush=True)
+        finally:
+            await client.close()
+        return out, cost
+    return asyncio.run(go())
+
+
+DECLINE_OVERRIDES = ROOT / "eval" / "decline_overrides.json"
+
+
+def _overrides_for(label: str) -> dict[str, bool]:
+    """Hand-adjudicated decline labels for a run (eval/decline_overrides.json): {golden_id: declined}."""
+    if not DECLINE_OVERRIDES.exists():
+        return {}
+    entries = json.loads(DECLINE_OVERRIDES.read_text()).get("overrides", {}).get(label, {})
+    return {gid: bool(v["declined"]) for gid, v in entries.items()}
+
+
+def cmd_label_declines(args) -> int:
+    """Backfill decline labels for runs already in data/answers.db (rows whose label is NULL)."""
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+    from src.eval.results_store import read_run, set_declined
+    total = 0.0
+    for label in args.labels:
+        rows = [r for r in read_run(label) if r.get("declined") is None or args.redo]
+        fixed = _overrides_for(label)
+        if not rows:
+            if fixed:
+                set_declined(label, fixed)
+                print(f"{label}: {len(fixed)} hand override(s) applied")
+            else:
+                print(f"{label}: nothing to label")
+            continue
+        labels, cost = _label_declines([(r["golden_id"], r["question"], r["answer"]) for r in rows])
+        total += cost
+        labels.update(_overrides_for(label))           # hand adjudications always win
+        print(f"{label}: {set_declined(label, labels)} rows labelled, {sum(labels.values())} declined · ${cost:.4f}")
+    print(f"total ${total:.4f}")
+    return 0
+
+
 def cmd_report(args) -> int:
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
@@ -179,6 +240,12 @@ def cmd_report(args) -> int:
             print("reusing the judge verdicts already in the rows file")
         else:
             judge_cost = _judge(rows)
+        todo = [r for r in rows if r.get("declined") is None]
+        if todo:
+            labels, c = _label_declines([(r["id"], r["question"], r["answer"]) for r in todo])
+            for r in todo:
+                r["declined"] = labels[r["id"]]
+            judge_cost += c
         success = {r["id"]: r["task_success"] for r in rows}
     out = compute_kpis(rows, metrics, success)
     run["kpis"], run["judge_cost_usd"] = out, round(judge_cost, 4)
@@ -223,6 +290,10 @@ def render_report(run: dict, out: dict, metrics: dict, scored: bool) -> str:
                      f"`{info.get('embed_model')}` · judge cost ≈ ${info.get('judge_cost_usd')} · {info.get('seconds')} s\n")
     if run.get("judge_cost_usd"):
         lines.append(f"- **task-success judge:** W5 judge (rubric v2, gpt-4o) · ≈ ${run['judge_cost_usd']}\n")
+    if any(r.get("declined") is not None for r in run["rows"]):
+        dec = [r["id"] for r in run["rows"] if r.get("declined")]
+        lines.append(f"- **declined (refusal classifier, gpt-4o-mini):** {len(dec)} of {len(run['rows'])}"
+                     f"{': ' + ', '.join(dec) if dec else ''} · faithfulness and relevance in the gate use answered rows only\n")
     if scored:
         lines += ["\n## RAG metrics\n\n| Metric | Reads on | All 20 | 18 answerable | judge failures |\n|---|---|---|---|---|\n"]
         from src.eval.ragas_metrics import LAYER
@@ -298,6 +369,10 @@ def cmd_compare(args) -> int:
                           "answer_relevancy_strictness": runs[0].get("score_info", {}).get("answer_relevancy_strictness"),
                           "task_success_judge": "gpt-4o, rubric v2 (src/eval/judge.py)"},
                "thresholds": proposal}
+        if THRESHOLDS.exists():                         # keep the DR #2 refusal bars: they aren't derived from runs
+            old = json.loads(THRESHOLDS.read_text())
+            if "_refusals" in old:
+                doc["_refusals"] = old["_refusals"]
         THRESHOLDS.parent.mkdir(parents=True, exist_ok=True)
         THRESHOLDS.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
         print(f"wrote {THRESHOLDS}")
@@ -319,6 +394,9 @@ def parse_args(argv=None):
     rp.add_argument("--label", required=True)
     rp.add_argument("--no-judge", action="store_true", help="reuse verdicts already in the rows file")
     rp.add_argument("--persist", action="store_true", help="also store an offline run in data/answers.db")
+    ld = sub.add_parser("label-declines", help="backfill decline labels for stored runs (DR #2)")
+    ld.add_argument("--labels", nargs="+", required=True)
+    ld.add_argument("--redo", action="store_true", help="relabel rows that already have a label")
     c = sub.add_parser("compare")
     c.add_argument("--labels", nargs="+", required=True)
     c.add_argument("--answerable", action="store_true", help="the 18 answerable entries only")
@@ -329,7 +407,8 @@ def parse_args(argv=None):
 
 def main(argv=None) -> int:
     args = parse_args(argv)
-    return {"rows": cmd_rows, "score": cmd_score, "report": cmd_report, "compare": cmd_compare}[args.cmd](args)
+    return {"rows": cmd_rows, "score": cmd_score, "report": cmd_report, "compare": cmd_compare,
+            "label-declines": cmd_label_declines}[args.cmd](args)
 
 
 if __name__ == "__main__":

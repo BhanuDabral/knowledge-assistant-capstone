@@ -37,5 +37,3 @@ Local is genuinely free: the cost ratio to either hosted model is infinite, whic
 /Applications/Ollama.app/Contents/Resources/ollama rm llama3.2:3b   # frees 2 GB
 rm -rf /Applications/Ollama.app ~/.ollama
 ```
-
-> Drafted by Claude Code from the actual run outputs. Review and reword it in your own words before submitting.

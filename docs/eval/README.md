@@ -1,7 +1,5 @@
 # Evaluation — how the capstone is measured (W11)
 
-
-
 ## The four RAG metrics and the layer each one points at
 
 | Metric (RAGAS) | Question it answers | Reads on | A low score means: look first at… |
@@ -52,6 +50,12 @@ EVAL_RUN=<label> .venv/bin/python -m pytest eval -q
 
 Rules: one `kb_version` per run (enforced); cache bypassed for quality runs; thresholds come from live baselines
 (`compare --write`), never from proxies; re-baseline when the judge model, the RAGAS version or the KB changes.
+
+**Declines (DR #2):** `report` labels each answer declined / answered (W6 refusal classifier, gpt-4o-mini). The gate
+averages faithfulness and answer relevance over answered rows only, and checks safe refusal separately
+(`_refusals` in `eval/thresholds.json`: both out-of-scope questions declined, at most 1 of 18 answerable declined).
+Runs stored before the label existed: `.venv/bin/python scripts/run_ragas_eval.py label-declines --labels <label> …`.
+Whether a decline points to the right source is checked by hand, not by the gate.
 
 ## Where things live
 

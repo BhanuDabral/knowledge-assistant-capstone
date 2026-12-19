@@ -25,8 +25,13 @@ from the W10 runs; every command below was run against `capstone_chunks_v2` on
    ```bash
    python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf"
    ```
-   It embeds the new version, tombstones the old chunks (`deleted_at` set, points kept), inserts the new ones,
-   **clears the semantic cache**, and appends a row to `docs/kb-changelog.md`. Expect:
+   It embeds the new version, inserts the new chunks, then tombstones exactly the chunks that were live before
+   (`deleted_at` set, points kept), **clears the semantic cache** (even if a step fails), and appends a row to
+   `docs/kb-changelog.md`. The document is never without a live version (DR #2 fix, ADR 0001 §19):
+   - insert fails → nothing was tombstoned, any partial insert is deleted, the old version stays live;
+   - tombstone fails → both versions are live and the error says "re-run the update": re-run it.
+   (These failure paths are tested offline, on an in-memory Qdrant; not yet exercised on the Qdrant Cloud cluster.)
+   Expect:
    ```
    Tombstoned:    12 old chunks (kept, deleted_at set)
    Inserted:      12 new chunks  (0 PII flags, embed $0.00002, 4.4 s)
@@ -70,8 +75,8 @@ python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf" --his
 #     12 chunks  LIVE
 python -m scripts.update_document "data/corpus/raw/MAS Notice FSM-N05.pdf" --restore 1795961274.099784
 ```
-The live chunks are tombstoned (so the rollback can itself be undone), the chosen version's chunks lose their
-`deleted_at`, the cache is cleared, and the changelog records `restore <time>`. Then repeat step 4.
+The chosen version's chunks lose their `deleted_at` first, then the chunks that were live are tombstoned (so the
+rollback can itself be undone, and the document always has a live version), the cache is cleared, and the changelog records `restore <time>`. Then repeat step 4.
 
 ## Why it works this way
 

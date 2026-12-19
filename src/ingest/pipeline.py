@@ -188,14 +188,19 @@ async def ingest_or_update_source(path: str | Path, index, settings: Settings, s
     """Add or replace one document in a Qdrant collection (an open QdrantIndex).
 
     1. prepare + embed the new version (before touching the collection)
-    2. tombstone the document's live chunks (IsEmpty filter; points kept)
-    3. insert the new chunks (fresh UUID ids, no deleted_at → live)
-    4. clear the semantic cache: every cached answer may quote the old text. clear_cache_after=False
+    2. note the ids of the document's live chunks (the version being replaced)
+    3. insert the new chunks (fresh UUID ids, no deleted_at → live); all or nothing
+    4. tombstone exactly the ids from step 2 (points kept)
+    5. clear the semantic cache, in a finally: it runs even when a step fails. clear_cache_after=False
        only for a batch of updates followed by ONE cache.clear() (docs/runbooks/document_update.md).
+    Insert-then-tombstone (DR #2, ADR 0001 §19): the document always has a live version. If the insert
+    fails, nothing was tombstoned and the old version stays live. For the one call between steps 3 and 4,
+    both versions are live (a query may see old and new chunks together); if step 4 fails, both stay live
+    until the update is re-run, and the error says so.
     Returns {source, tombstoned, ingested, cache_cleared, pii_flags, embed_cost_usd, seconds, kb_version}.
     """
     from src.rag import cache
-    from src.rag.qdrant_store import tombstone_source, upsert_chunks
+    from src.rag import qdrant_store as qs
     t0 = time.perf_counter()
     chunks, report = prepare_source(path, index, scrub, doc_meta)
     if not chunks:
@@ -204,14 +209,23 @@ async def ingest_or_update_source(path: str | Path, index, settings: Settings, s
     vectors, cost = await embed_texts([c["text"] for c in chunks], settings,
                                       EMBED_MODEL if model == "fake" else model)
     source = Path(path).name
-    n_tombstoned = tombstone_source(index.client, index.collection, source)
     build = {k: index.meta[k] for k in ("embedder", "chunker", "chunk_size", "chunk_overlap", "scrubber", "parser")
              if index.meta.get(k) is not None}
     build.setdefault("embedder", "fake" if settings.use_fake else model)     # an empty collection records none
     build.setdefault("chunker", _update_chunker(index))
-    upsert_chunks(index.client, index.collection, chunks, vectors, build)
-    index.__dict__.pop("_bm25", None)                   # W9 BM25 (this process) rebuilds on next use
-    n_cleared = cache.clear(settings.cache_db) if clear_cache_after else 0
+    old_ids = qs.live_ids(index.client, index.collection, source)
+    n_cleared = 0
+    try:
+        qs.upsert_chunks(index.client, index.collection, chunks, vectors, build)
+        try:
+            n_tombstoned = qs.tombstone_points(index.client, index.collection, old_ids)
+        except Exception as e:
+            raise RuntimeError(f"{source}: new version inserted but the old one could not be tombstoned, so both "
+                               f"are live; re-run the update ({e})") from e
+    finally:
+        index.__dict__.pop("_bm25", None)               # W9 BM25 (this process) rebuilds on next use
+        if clear_cache_after:
+            n_cleared = cache.clear(settings.cache_db)
     return {"source": source, "tombstoned": n_tombstoned, "ingested": len(chunks), "cache_cleared": n_cleared,
             "pii_flags": len(report.flags), "embed_cost_usd": round(cost, 6),
             "seconds": round(time.perf_counter() - t0, 1), "kb_version": KB_VERSION}
@@ -221,7 +235,11 @@ def remove_source(source: str, index, settings: Settings, clear_cache_after: boo
     """Retire a document: tombstone its live chunks, insert nothing, clear the cache."""
     from src.rag import cache
     from src.rag.qdrant_store import tombstone_source
-    n_tombstoned = tombstone_source(index.client, index.collection, source)
-    index.__dict__.pop("_bm25", None)
-    n_cleared = cache.clear(settings.cache_db) if clear_cache_after else 0
+    n_cleared = 0
+    try:
+        n_tombstoned = tombstone_source(index.client, index.collection, source)
+    finally:
+        index.__dict__.pop("_bm25", None)
+        if clear_cache_after:
+            n_cleared = cache.clear(settings.cache_db)
     return {"source": source, "tombstoned": n_tombstoned, "ingested": 0, "cache_cleared": n_cleared}

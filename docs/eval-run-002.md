@@ -4,8 +4,6 @@
 **Candidate:** `/ask_batched`, gpt-4o-mini, no retrieval, **no system prompt** (same as eval-run-001)
 **Judge:** gpt-4o, temperature 0, **rubric v2** (`RUBRIC_VERSION = "v2"` in `src/eval/judge.py`)
 
-> **Drafted by Claude Code — review and reword.**
-
 ## What changed since eval-run-001
 
 1. **Rubric v2:** three sharpenings agreed after the blind calibration (`docs/judge-calibration.md`):

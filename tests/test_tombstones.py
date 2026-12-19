@@ -163,3 +163,119 @@ def test_changelog_row(tmp_path):
     rows = path.read_text().splitlines()
     assert rows[0] == "# KB changelog" and "| kb | leave.txt | replace | 4 | 5 | 2 | 2026-Q4 |" in rows[-2]
     assert "NO (--keep-cache)" in rows[-1]
+
+
+# ─── the failed-update window (DR #2, ADR 0001 §19) ─────────────────────────
+# Found by DR #2: the update used to run tombstone → insert, so a failed insert left the document with no live
+# chunks and the cache uncleared. These tests were written first, as strict xfails, and confirmed all three gaps
+# (0 of 4 chunks live, cache kept, mid-update query found nothing). The flow is now insert → tombstone by id →
+# clear cache in a finally. Fault injection: the update flow calls qdrant_store.<fn> at call time, so
+# monkeypatching the module attribute reaches it.
+NEW_TEXT = "Parental leave is twelve weeks paid and four weeks unpaid. "
+
+
+def _failing_insert(*args, **kwargs):
+    raise RuntimeError("injected: Qdrant upsert failed")
+
+
+def test_failed_insert_raises_to_the_caller(index, corpus, settings, monkeypatch):
+    """Passes today and must keep passing: a failed update is never silent."""
+    monkeypatch.setattr(qs, "upsert_chunks", _failing_insert)
+    (corpus / "leave.txt").write_text(NEW_TEXT * 6)
+    with pytest.raises(RuntimeError, match="injected"):
+        asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
+
+
+def test_failed_insert_leaves_the_old_version_live(index, corpus, settings, monkeypatch):
+    original = sorted(c["text"] for c in index.all_chunks() if c["source"] == "leave.txt")
+    monkeypatch.setattr(qs, "upsert_chunks", _failing_insert)
+    (corpus / "leave.txt").write_text(NEW_TEXT * 6)
+    with pytest.raises(RuntimeError):
+        asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
+    live = sorted(c["text"] for c in index.all_chunks() if c["source"] == "leave.txt")
+    assert live == original, f"document has {len(live)} live chunks after a failed update (was {len(original)})"
+
+
+def test_failed_insert_still_clears_the_cache(index, corpus, settings, monkeypatch):
+    q = "How long is parental leave?"
+    asyncio.run(rag.rag_answer(q, index, settings))
+    assert asyncio.run(rag.rag_answer(q, index, settings)).cache_hit
+    monkeypatch.setattr(qs, "upsert_chunks", _failing_insert)
+    (corpus / "leave.txt").write_text(NEW_TEXT * 6)
+    with pytest.raises(RuntimeError):
+        asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
+    assert cache.stats(settings.cache_db)["n_entries"] == 0, "cached answers survive a failed update"
+
+
+def test_concurrent_query_during_an_update_still_finds_the_document(index, corpus, settings, monkeypatch):
+    """A query that lands between tombstone and insert (simulated inside the insert call) must not lose the doc."""
+    seen = {}
+    real_insert = qs.upsert_chunks
+
+    def insert_after_a_concurrent_query(*args, **kwargs):
+        seen["sources"] = {h["source"] for h in index.search(ask_vec("parental leave weeks"), 10)}
+        return real_insert(*args, **kwargs)
+
+    monkeypatch.setattr(qs, "upsert_chunks", insert_after_a_concurrent_query)
+    (corpus / "leave.txt").write_text(NEW_TEXT * 6)
+    asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
+    assert index.count("leave.txt") > 0                  # the update itself succeeded
+    assert "leave.txt" in seen["sources"], "mid-update query found no live chunks of the document"
+
+
+def test_partial_insert_is_cleaned_up(index, corpus, settings, monkeypatch):
+    """A failure after some batches were written deletes those batches: no half version stays live."""
+    original = index.count("leave.txt")
+    monkeypatch.setattr(qs, "UPSERT_BATCH", 1)
+    real_upsert, calls = index.client.upsert, {"n": 0}
+
+    def upsert_fails_on_second_batch(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise RuntimeError("injected: batch 2 failed")
+        return real_upsert(*args, **kwargs)
+
+    monkeypatch.setattr(index.client, "upsert", upsert_fails_on_second_batch)
+    (corpus / "leave.txt").write_text(NEW_TEXT * 60)    # long enough for several chunks, so several batches
+    with pytest.raises(RuntimeError, match="batch 2"):
+        asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
+    assert calls["n"] == 2
+    assert index.count("leave.txt") == original and index.count("leave.txt", live_only=False) == original
+    assert all("twelve weeks" not in c["text"] for c in index.all_chunks())
+
+
+def test_failed_tombstone_leaves_both_versions_live_says_so_and_clears_the_cache(index, corpus, settings, monkeypatch):
+    q = "How long is parental leave?"
+    asyncio.run(rag.rag_answer(q, index, settings))
+    original = index.count("leave.txt")
+
+    def tombstone_fails(*args, **kwargs):
+        raise RuntimeError("injected: set_payload failed")
+
+    monkeypatch.setattr(qs, "tombstone_points", tombstone_fails)
+    (corpus / "leave.txt").write_text(NEW_TEXT * 6)
+    with pytest.raises(RuntimeError, match="both are live; re-run the update"):
+        asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
+    texts = [c["text"] for c in index.all_chunks() if c["source"] == "leave.txt"]
+    assert len(texts) > original and any("twelve weeks" in t for t in texts) and any("six weeks" in t for t in texts)
+    assert cache.stats(settings.cache_db)["n_entries"] == 0
+    monkeypatch.undo()                                   # the re-run the error asks for repairs it
+    asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
+    assert all("twelve weeks" in c["text"] for c in index.all_chunks() if c["source"] == "leave.txt")
+
+
+def test_restore_never_leaves_the_document_without_live_chunks(index, corpus, settings, monkeypatch):
+    (corpus / "leave.txt").write_text(NEW_TEXT * 6)
+    asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
+    old = qs.source_history(index.client, "kb", "leave.txt")[0]["deleted_at"]
+    seen = {}
+    real_set = index.client.set_payload
+
+    def set_payload_after_a_concurrent_query(*args, **kwargs):
+        seen["live"] = index.count("leave.txt")
+        return real_set(*args, **kwargs)
+
+    monkeypatch.setattr(index.client, "set_payload", set_payload_after_a_concurrent_query)
+    qs.restore_version(index.client, "kb", "leave.txt", old)
+    assert seen["live"] > 0
+    assert all("six weeks" in c["text"] for c in index.all_chunks() if c["source"] == "leave.txt")

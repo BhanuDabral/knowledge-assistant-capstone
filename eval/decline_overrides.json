@@ -1,0 +1,8 @@
+{
+ "_rule": "Hand-adjudicated decline labels (DR #2, ADR 0001 §19). They override the refusal classifier and are re-applied by scripts/run_ragas_eval.py label-declines, so --redo cannot undo them. Each entry gives a reason.",
+ "overrides": {
+  "wk11-live-2": {
+   "g006": {"declined": false, "reason": "Partial answer (lists 5 of the 9 dimensions and says the rest are missing). The classifier's own rule: a partial answer is NOT declined. Adjudicated by Bhanu, 2026-12-19."}
+  }
+ }
+}

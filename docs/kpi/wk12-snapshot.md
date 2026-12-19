@@ -1,6 +1,5 @@
 # KPI Snapshot — Week 12 — M2 · Phase 2 close (the 8-KPI dashboard)
 
-> Drafted by Claude Code from the W6–W12 runs — review and reword before DR #2.
 > Shipped configuration (unchanged in W12): dense retrieval, **k = 3**, prompt v2, gpt-4o-mini, semantic cache 0.95 +
 > identifier guard, tombstones, `kb_version = capstone_chunks_v2@2026-Q4`. KPIs 1–3 and 6–7 come from the two live
 > baseline runs of this configuration (`wk11-live-1/2`, `data/answers.db`); KPI #4 was re-measured on 18/12/2026

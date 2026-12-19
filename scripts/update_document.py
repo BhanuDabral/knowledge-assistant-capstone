@@ -9,9 +9,10 @@
 
 What it does (docs/runbooks/document_update.md):
     1. parse → chunk (the collection's own chunker) → scrub PII → embed the new version
-    2. tombstone the document's live chunks (payload deleted_at; points kept, reversible)
-    3. insert the new chunks (live)
-    4. clear the semantic cache (data/cache.db): DEFAULT. --keep-cache is the exception, and says so loudly
+    2. insert the new chunks (live); all or nothing
+    3. tombstone the chunks that were live before (payload deleted_at; points kept, reversible)
+    4. clear the semantic cache (data/cache.db), even if a step failed: DEFAULT. --keep-cache is the exception
+       Insert-then-tombstone: the document always has a live version (DR #2, ADR 0001 §19)
     5. append a row to docs/kb-changelog.md (date, file, counts, kb_version)
 
 The collection is the app's: PIPELINE_RAG_INDEX=qdrant:<name> from .env, or --collection.

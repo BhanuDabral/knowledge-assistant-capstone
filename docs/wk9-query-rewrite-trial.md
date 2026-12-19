@@ -1,7 +1,5 @@
 # W9 Stretch — Query rewriting trial
 
-> Drafted by Claude Code from the W9 runs — review and reword.
-
 **Technique tried:** HyDE (hypothetical document embeddings), `src/rag/query_rewrite.py`
 **Reason for choice:** the failure analysis (`docs/wk9-failure-analysis.md`) found two genuine retrieval failures
 caused by a vocabulary gap: g008 ("created to perform" vs the source's "to help organisations apply") and g017

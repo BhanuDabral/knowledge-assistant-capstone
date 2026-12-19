@@ -36,7 +36,7 @@ async def trace_query(question: str, index, settings, k: int | None = None, use_
     from src.pipeline.models import Question
     from src.rag import cache
     from src.rag.naive_rag import cited_sources, embed_question, retrieve
-    from src.rag.prompt import RAG_INSTRUCTIONS, format_context
+    from src.rag.prompt import format_context, instructions_for
 
     k = k or settings.rag_k
     tr = Trace(question=question)
@@ -85,10 +85,10 @@ async def trace_query(question: str, index, settings, k: int | None = None, use_
         tr.add("rerank", f"skipped (mode {settings.retrieval_mode})", {})
 
     context = format_context(hits)
-    msgs = system_messages(settings) + [user_message(question, context)]
+    msgs = system_messages(settings) + [user_message(question, context, version=settings.prompt_version)]
     prompt_text = "\n".join(m["content"] for m in msgs)
     tr.add("prompt", f"prompt built ({count_prompt_tokens(prompt_text, settings.model)} tokens)",
-           {"has_grounding_instruction": RAG_INSTRUCTIONS in prompt_text,
+           {"has_grounding_instruction": instructions_for(settings.prompt_version) in prompt_text,
             "system_prompt": str(settings.system_prompt_file), "context_chars": len(context)})
 
     t0 = time.perf_counter()

@@ -1,7 +1,5 @@
 # RAG failure taxonomy — four primary runtime buckets
 
-> Drafted by Claude Code for W12 (adapted from the course package to this capstone) — review and reword.
-
 **Classify first, fix second.** "The answer is wrong" is a symptom, not a diagnosis: the same symptom has different
 causes. The four buckets localise a failure **from the trace** (`python scripts/trace_query.py --golden gNNN`):
 find the **first** stage whose output is wrong.

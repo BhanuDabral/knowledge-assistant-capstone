@@ -175,3 +175,52 @@ def test_stream_path_asks_for_inline_citations():
     assert "After each fact, cite the id" in stream and "`sources`" not in stream
     assert user_message("Q?")["content"] == "Q?"                          # no context: bare question
 
+
+
+# ─── prompt v3: the refusal-redirect fix (DR #2) ────────────────────────────
+
+def test_prompt_version_follows_the_system_prompt_file(tmp_path):
+    from pathlib import Path
+    assert Settings(system_prompt_file=Path("data/prompt-v2.txt")).prompt_version == "v2"
+    assert Settings(system_prompt_file=Path("data/prompt-v3.txt")).prompt_version == "v3"
+    assert Settings(system_prompt_file=None).prompt_version == "none"
+    assert Settings(system_prompt_file=tmp_path / "mine.txt").prompt_version == "custom"
+
+
+def test_v3_drops_the_name_the_publication_rule_everywhere():
+    from pathlib import Path
+    from src.pipeline.llm import user_message
+    ctx = "[a:p1:c0] (A.pdf, p.1)\ntext"
+    v2, v3 = user_message("Q?", ctx)["content"], user_message("Q?", ctx, version="v3")["content"]
+    v3_stream = user_message("Q?", ctx, inline_citations=True, version="v3")["content"]
+    assert "name the publication to check" in v2                          # v2 unchanged: the measured baseline
+    for text in (v3, v3_stream):
+        assert "name the publication" not in text and "only if that passage is about the question" in text
+        assert "official source" in text and "ONLY the context" in text
+    assert "`sources`" in v3 and "After each fact, cite the id" in v3_stream
+    assert user_message("Q?", ctx, version="v1")["content"] == v2         # no own RAG wording → v2
+    system_v3 = Path("data/prompt-v3.txt").read_text()
+    assert "name the publication" not in system_v3 and "outside the documents you cover" in system_v3
+
+
+def test_every_api_path_passes_the_prompt_version():
+    """/ask_batched, its JSON-mode fallback and the /ask stream all build the user turn with settings.prompt_version."""
+    import inspect
+    from src.pipeline import llm
+    src = inspect.getsource(llm)
+    assert src.count("user_message(") - 1 == src.count("version=settings.prompt_version)")   # minus the def
+
+
+def test_v3_1_requires_a_two_part_decline_with_a_pointer():
+    from pathlib import Path
+    from src.pipeline.llm import user_message
+    assert Settings(system_prompt_file=Path("data/prompt-v3.1.txt")).prompt_version == "v3.1"
+    ctx = "[a:p1:c0] (A.pdf, p.1)\ntext"
+    for text in (user_message("Q?", ctx, version="v3.1")["content"],
+                 user_message("Q?", ctx, inline_citations=True, version="v3.1")["content"],
+                 Path("data/prompt-v3.1.txt").read_text()):
+        assert "Decline in two sentences" in text and "where the user should look instead" in text
+        assert "name the publication" not in text and "never state figures" in text
+    for text in (user_message("Q?", ctx, version="v3.1")["content"], Path("data/prompt-v3.1.txt").read_text()):
+        # no golden-set leakage: the edge questions' own answers must not be written into the prompt
+        assert "EU AI Act" not in text and "Enforcement Decision" not in text and "PDPC fine" not in text

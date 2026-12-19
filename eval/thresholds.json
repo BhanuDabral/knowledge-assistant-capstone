@@ -39,5 +39,10 @@
    "baseline_min": 0.3889,
    "spread": 0.0555
   }
+ },
+ "_refusals": {
+  "_rule": "DR #2 (ADR 0001 \u00a719), set 2026-12-19 before any prompt v3.1 run: safe refusal is gated apart from answer quality. Faithfulness and answer relevance are averaged over answered rows only; declines are labelled per row by the W6 refusal classifier (gpt-4o-mini) and must stay within these bounds. Whether a decline's pointer is correct is NOT automated: it is hand-checked.",
+  "edge_declined_min": 2,
+  "answerable_declined_max": 1
  }
 }

@@ -1,6 +1,6 @@
 # W12 — Debugging my own system: g011 (the lowest-scoring golden question)
 
-> Drafted by Claude Code from the W12 runs — review and reword. Workflow: `docs/runbooks/rag_debugging.md`;
+> Workflow: `docs/runbooks/rag_debugging.md`;
 > buckets: `docs/debugging/rag_failure_taxonomy.md`. Traces: `docs/debugging/g011-trace-k3.txt`, `g011-trace-k5.txt`.
 
 **Why g011.** Ranked on the two W11 live runs (18 answerable questions, judge accuracy then the four RAGAS scores),

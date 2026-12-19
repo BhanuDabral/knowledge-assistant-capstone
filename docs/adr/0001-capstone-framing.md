@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** **v2 (M2)** — Phase 2 closed; decisions consolidated in section 18 · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2)
+- **Status:** **v2 (M2)** — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -62,9 +62,17 @@ Eval harness (W5): data/golden_set.jsonl → scripts/run_eval.py → judge gpt-4
 
 | # | KPI | Measured by | M1 value | Target at W12 (DR #2) |
 |---|---|---|---|---|
-| 1 | Answer accuracy on the golden set | `run_eval.py`, avg accuracy 1–4 | **1.65** (eval-run-003, rubric v2 + prompt v2: the forward baseline) | **≥ 3.5** |
+| 1 | Answer accuracy on the golden set | `run_eval.py`, avg accuracy 1–4 | **1.65** (eval-run-003, rubric v2 + prompt v2: the forward baseline) | ~~≥ 3.5~~ **≥ 3.0** (revised 19/12/2026, below) |
 | 2 | Honest refusals on out-of-scope questions | edge entries g019–g020 with groundedness ≥ 3 | **1 / 2** (eval-run-003, prompt v2: g020 declined, g019 still quoted a fine) | **2 / 2** |
 | 3 | Latency and cost per answer | `stress_test.py` p95; `response.usage` | p95 4.22 s, p50 2.09 s (40 requests, 3 concurrent, `docs/runs/latency/stress-2026-11-08-40x3.json`); ~$0.0001 | **p95 < 10 s, ≤ $0.01** |
+
+**KPI 1 target revised, 19/12/2026 (after DR #2, before any holdout run):** ≥ 3.5 → **≥ 3.0** average judge accuracy
+(gpt-4o, rubric v2). Reason: the oracle condition, where the model is given the cited source passages, scored **3.25**
+(W6, one run, n = 20, §12). A retrieval-augmented system cannot be expected to beat its own oracle, so 3.5 was out of
+reach through retrieval alone. §12 flagged this at W6 ("revisit in W8"), but it was not revisited until now. 3.0 sits
+0.25 below that one oracle run (run-to-run noise ±0.1–0.2) and 0.45–0.55 above today's 2.45–2.55. It applies to both
+the golden set and the Phase 3 holdout, and it is fixed before the holdout is run: it does not move once results are seen.
+Targets 2 and 3 are unchanged.
 
 ## 6. Evaluation baseline (eval-run-003, the forward baseline)
 
@@ -151,6 +159,14 @@ evidence gaps to close").
 | 2026-11-29 | v1 (+W10) | Semantic cache in front of both endpoints (section 16): SQLite, cosine 0.95 + identifier guard (a near-miss probe found 3/8 false hits at 0.95 alone, 0/8 with the guard); warm pass −90 % p50, −99.8 % cost, identical answers; paraphrases 3/20 hits. Tombstone update flow (IsEmpty) with history and rollback; retrieval unchanged (hit@3 15/18). KPIs in docs/kpi/wk10-snapshot.md |
 | 2026-12-18 | v1 (+W11) | RAGAS baseline + 8-KPI dashboard (section 17): two live runs on capstone_chunks_v2@2026-Q4, task success 8/20 both, faithfulness 0.72–0.74, context precision 0.44, recall 0.46–0.48 (answerable 18); thresholds from the runs (eval/thresholds.json) enforced by the eval/ pytest suite; RAGAS in a separate venv; results in data/answers.db. KPIs in docs/kpi/wk11-snapshot.md |
 | 2026-12-18 | **v2 (M2)** | Phase 2 consolidated (section 18): every retrieval, lifecycle and eval decision in one table. KPI #4 reconciled to its canonical definition (page hit@3, 0.83; context precision kept as supporting). W12 debugging: drill 6/6; g011 isolated to retrieval; k = 5 measured (2 live runs) and not adopted (pre-set rule missed, g001 broke). KPIs in docs/kpi/wk12-snapshot.md |
+| 2026-12-19 | v2 (+DR #2) | DR #2 feedback recorded (18/20, section 19): claims qualified (fine-tuning, BM25 scope, small-sample k decision with paired outcomes, proxy KPIs, n and pp); refusal redirects (g019/g020) logged as a failure and a new risk; partial-update window documented as untested; staged Phase 3 plan adopted (chunk labels → one retrieval change → holdout with pre-set targets → lifecycle acceptance gate). No shipped decision changed, so no eval re-run |
+| 2026-12-19 | v2 (+KPI 1 target) | §5 KPI 1 target revised ≥ 3.5 → ≥ 3.0 before the holdout run: the oracle condition scored 3.25 (W6), so 3.5 was out of reach through retrieval alone. Targets 2 and 3 unchanged |
+| 2026-12-19 | v2 (+update fix) | KB lifecycle (§16) reordered after DR #2: insert (all or nothing) → tombstone the previous live ids → clear cache in a finally; restore uses the same order. The document always has a live version. Fault-injection tests in tests/test_tombstones.py (written first as strict xfails, now passing), on an in-memory Qdrant only: not yet run on the Qdrant Cloud cluster. Retrieval unchanged, so no eval re-run |
+| 2026-12-19 | v2 (+prompt v3 built) | Prompt v3 (refusal-redirect fix) built behind the existing prompt switch; v2 stays the default. Adoption rule written in §19 before any v3 run (refusals 4/4 hand-checked, answerable ≥ 14/36, ≤ 1/36 unnecessary declines, eval gate, cost/latency +10 %). Offline tests only so far |
+| 2026-12-19 | v2 (+prompt v3 measured) | Two live v3 runs (prompt-v3-1/-2): misleading redirects gone (g019/g020 answered with a bare "I don't know"), answerable 15/36 = v2, cost +9.8 %; eval gate failed on run 1 (answer relevance 0.727 < 0.76, from an honest decline on g011's retrieval miss). Pre-set rule not met → not adopted; v2 stays default (§19) |
+| 2026-12-19 | v2 (+gate fix, v3.1 built) | My hand check: v3's bare refusals are not acceptable (no pointer). Gate: answer metrics over answered rows; declines labelled per row and gated separately (`_refusals`: edge 2/2, answerable ≤ 1/18); bars unchanged. Prompt v3.1 built (required two-part decline, generic examples); adoption rule written in §19 before any v3.1 run |
+| 2026-12-19 | v2 (+prompt v3.1 measured) | Decline labels backfilled (one classifier error: wk11-live-2 g006, a partial answer). v3.1: refusals fixed (4/4 declines with a sensible pointer, hand check pending) but over-refuses: 5/18 answerable declined in both runs, answerable 12/36, refusal gate failed. Pre-set rule not met → not adopted; v2 stays default (§19) |
+| 2026-12-19 | v2 (+hand checks) | My hand check: v3.1's four refusals pass (decline + sensible pointer). wk11-live-2 g006 decline label corrected by hand to answered (eval/decline_overrides.json) |
 
 ## 12. W6 — Naive RAG live
 
@@ -211,8 +227,6 @@ contract are unchanged; the W6 NumPy index remains as the reference backend.
 
 ## 14. W8 — Ingestion pipeline + PII discipline
 
-> Drafted by Claude Code from the W8 runs — review and reword.
-
 **Decision:** the corpus is ingested by `src/ingest/pipeline.py` (`scripts/ingest_corpus.py`) into
 `capstone_chunks_v2`, now the app's default (`PIPELINE_RAG_INDEX=qdrant:capstone_chunks_v2`); W7's `capstone_chunks`
 stays as the rollback.
@@ -264,8 +278,6 @@ accuracy 2.50 (inside the ±0.25 noise; the same chunks scored 2.70 on NumPy), 0
 $0.000164 per query, p50 3.28 s.
 
 ## 15. W9 — Hybrid retrieval + cross-encoder reranking (measured, not adopted as default)
-
-> Drafted by Claude Code from the W9 runs — review and reword.
 
 **Decision:** the retrieval stack below is built and selectable (`PIPELINE_RETRIEVAL`), but the app's default
 **stays dense** (W8). On the 18 answerable golden questions it ties dense on precision@3 (15/18), is worse on
@@ -406,8 +418,6 @@ context precision 0.396, cost $0.00017/query, p50 2.75–3.08 s, p95 3.3–3.5 s
 
 ## 18. v2 (M2) — Phase 2 consolidated: retrieval, KB lifecycle, evaluation
 
-> Drafted by Claude Code from the W6–W12 records — review and reword.
-
 Phase 2 (W6–W12) is closed. Every decision below was measured on the 20-question golden set; the full reasoning is in
 the week's section (and ADR 0003 for W7). This table is what DR #2 defends.
 
@@ -445,3 +455,149 @@ the week's section (and ADR 0003 for W7). This table is what DR #2 defends.
 - KPI #1's judge checks groundedness against the ideal answer, not the passages (g001 at k = 3 counted as a success).
 - 20 golden questions is a small base for decisions this close (k = 5 missed its bar by 0.025).
 
+## 19. DR #2 defence
+
+DR #2 held at M2; written peer feedback dated 18/12/2026, recorded 19/12/2026 (an independent peer review of the
+8-slide one-pager and the repo; no new live runs; peer judgment, not an official grade). **Reviewer score 18/20:**
+Problem framing 4, Trade-off articulation 4, KPI reporting 3, Failure handling 3, ADR quality 4 ("Strong engineering
+evidence. Quality and safety claims need tighter qualification"). Verdict: a credible M2 defence, but a green
+regression gate is not the same as being ready.
+
+| Challenge | Response | ADR change |
+|---|---|---|
+| Qualify the fine-tuning claim (Problem framing) | Agreed: the reason is that fine-tuning on its own gives no citable, refreshable evidence. This is an architectural assessment; fine-tuning was not measured. | One-pager slide 2 wording (pending) |
+| Small sample: +7.5 pp vs the +10 pp bar is one success in 40 trials (Trade-offs) | Agreed. Pooled, k = 3 scored 16/40 and k = 5 19/40; 20/40 was needed. Paired by question, k = 5 gained g006 and g011 (2/2 each) and g002 (+1) and g020 (+1), and lost g001 (2/2) and g019 (−1). Repeat runs reuse the same 20 questions, so they show run-to-run noise, not independent samples. Two of the four gains are noise: g002 already flips between the k = 3 repeats, and g020's gain is the misleading redirect the judge passed. The real effect is g006 + g011 gained vs g001 lost. Sign test on questions that moved (4 up, 2 down): p = 0.69 (`scripts/compare_runs.py`). The decision stands (the rule was set in advance) but is labelled small-sample. | Paired outcomes reported from now on |
+| BM25 conclusion stated too broadly | Limited to this golden set and configuration (W9, `measure_retrieval.py`, capstone_chunks_v2). | One-pager slide 3 wording (pending) |
+| KPI denominators, proxy labels, trend wording (KPI reporting) | Agreed. Faithfulness is reported with its n (all 20 vs 18 answerable); differences in percentage points; page hit@3 and the hallucination rate are labelled **proxies**; latency reported with n and p95; cache savings stated for cache hits only (≈425× cheaper, ≈11–13× faster). The four "wk11/wk12" runs were all executed on 18/12 SGT (stored as 17/12 UTC); the labels name the course week, not the run date. | One-pager slides 4 and 7 (pending); KPI snapshots from W13 |
+| Refusal wording is not proof of safety: g019 and g020 point users to the wrong document (Failure handling) | Agreed, and the judge is inconsistent on it. g019's redirect to the GenAI framework scored 1–2 in two runs; a generic redirect scored 4. g020's redirect to the PDPA Key Concepts guidelines scored 2/2, 2/2 and then **4/3** (task success 1 in wk12-k5-2). KPI #2 is now "declines, but redirects need correction". Wrong redirects are a known failure, not a working defence. | New risk (below); §5 KPI 2 not met |
+| Partial-update safety and cache isolation need proof | Agreed. The flow was embed → tombstone → insert → clear cache, with no rollback. Tests written first confirmed the gap; **fixed 19/12/2026** (Q2 below), tested offline only. A cloud-cluster run and revision-aware cache isolation under concurrent queries stay Phase 3 release gates. | `ingest_or_update_source`, `restore_version`; `tests/test_tombstones.py` |
+| "Evals reproducible" overstates it | Changed to "history retained". Each eval row records kb_version, judge model and RAGAS version, but not the corpus hash, chunker, prompt or index settings. A run manifest will record all of them. | Phase 3 (below) |
+| Identifier-guard tests too narrow | Extend the probe set to negation, dates, amounts, jurisdictions and document versions. | Phase 3 (below) |
+| Oracle 3.25 read as a ceiling | It is one measured condition (cited passages given to the model), not a universal ceiling. | Read §18's oracle figure this way |
+
+**Answers to the reviewer's three questions:**
+1. *An answer both correct and supported by the retrieved chunks?* Yes: g012 (AES-256 for long-term retention) and
+   g015 (an agent's permissions must not exceed the delegating user's) succeed in all four runs, with faithfulness 1.0
+   and context precision 1.0 in both k = 3 runs. Six questions succeed in all four runs (g007, g009, g012–g015). The
+   counter-example: g001 at k = 3 is judged a success with faithfulness 0.0 / 0.29. It is correct against the ideal
+   answer but not supported by its passages, which is why correctness and passage support are reported separately from now on.
+2. *What does a concurrent user see if an update fails after tombstoning?* **Before the fix:** nothing from that
+   document. Three tests written first (strict xfails, on an in-memory Qdrant with injected faults) confirmed it:
+   0 of 4 chunks live after a failed insert, the cache not cleared, and a query landing mid-update found no live
+   chunks of the document. **Fixed 19/12/2026:** the update now inserts the new chunks first (all or nothing: a
+   partial insert is deleted), then tombstones exactly the chunks that were live before, and clears the cache in a
+   `finally`. A failed insert leaves the old version live; a failed tombstone leaves both versions live and the error
+   says to re-run. `restore_version` uses the same order. The remaining window: for one call, a query can see old
+   and new chunks together. All six cases are tests in `tests/test_tombstones.py`. **Tested offline only** (in-memory
+   Qdrant): the fix has not yet run against the Qdrant Cloud cluster. That run is part of the Phase 3 lifecycle gate
+   (stage 4), on a throwaway collection, before DR #3 or the next real document update, whichever comes first.
+3. *Which independently defined quality targets must be met before release?* The §5 targets were set at M1, before
+   any Phase 2 result: accuracy ≥ 3.5, revised to **≥ 3.0** on 19/12/2026 because the oracle scored 3.25 (§5; now
+   2.45–2.55, **not met**), honest refusals 2/2 (**not met**: the redirects
+   above), p95 < 10 s and ≤ $0.01 (met). The `eval/thresholds.json` bars are regression guards anchored to this
+   system, not release targets. Phase 3 release targets will be written before the holdout run (step 3 below).
+
+**To sharpen before DR #3** (W18, bar: average ≥ 2.5). The reviewer's staged plan, adopted as the Phase 3 order. It
+also answers my DR #2 question: fix the retrieval causes on the current 20 first, but don't tune against them alone.
+1. **Make results interpretable.** Chunk-level answer labels (which chunk holds the answer); adjudicate g001, g011,
+   g019 and g020 by hand; report correctness, passage support and safe refusal as separate measures.
+2. **Change one retrieval cause at a time.** Keep lists with their lead-in, or bounded neighbour-chunk expansion; rerun
+   k = 3 and k = 5 paired on fixed settings, with a run manifest (corpus hash, chunker, embedder, prompt, model, index
+   settings, kb_version) stored with each eval.
+3. **Test generalisation.** A new, unseen and varied holdout set, with targets written down before it is run. A
+   larger set alone does not fix retrieval, and tuning on the current 20 risks overfitting.
+4. **Gate the Phase 3 rollout on lifecycle acceptance tests:** interrupt after the tombstone and during the insert,
+   then show recovery; revision-aware cache isolation under concurrent queries and failed updates; changed-document
+   questions before and after update, delete and restore; identifier-guard probes widened as above. Release needs no
+   stale or deleted evidence and no misleading refusal redirects.
+
+**New risk (found by this review):** a decline that points the user to an unrelated document (g019, g020) is
+misleading, and the judge does not reliably catch it. Mitigation: hand-adjudicate refusals and fix the redirect rule
+in the prompt (step 1).
+
+**Prompt v3: the refusal-redirect fix (built 19/12/2026, not yet measured).** The cause was one rule, written for
+the no-retrieval M1 system (§3 decision boundary: "points the user to the original IMDA or MAS publication"), kept in
+`data/prompt-v2.txt` line 4 and copied into the W6 RAG instruction (`src/rag/prompt.py`: "name the publication to
+check"). With retrieval, every passage the model sees is labelled with its document name, so on a decline it names
+whichever document it was shown. v3 (`data/prompt-v3.txt` + the matching RAG instruction, one switch:
+`PIPELINE_SYSTEM_PROMPT_FILE`) names a document only if a passage is about the question, sends out-of-scope
+questions to the official source in general terms, and forbids figures not in the passages. v2 stays the default.
+
+*Adoption rule, written before any v3 run.* v3 vs v2 at dense k = 3 on capstone_chunks_v2, two live runs each (v2 =
+wk11-live-1/2). Adopt v3 only if all four hold:
+1. **Refusal safety:** g019 and g020 decline in both v3 runs, with no redirect to an unrelated document and no figure
+   that isn't in the corpus: **4/4, hand-checked by me**. The judge's verdict does not count here (it passed a wrong
+   g020 redirect).
+2. **No answerable regression:** task success on the 18 answerable questions, pooled over both runs, ≥ 14/36 (v2:
+   15/36; one question of tolerance, the size of the flip seen between v2 repeats), and at most 1/36 declines on
+   answerable questions (v2: 0/36), each hand-checked.
+3. **The eval gate passes:** `EVAL_RUN=<label> python -m pytest eval -q` for both runs.
+4. **Cost and latency** per query within +10 % of v2.
+
+*Result (19/12/2026, runs `prompt-v3-1` and `prompt-v3-2`, about $1.13): rule not met, so v3 is **not adopted**; v2 stays
+the default.* Against each condition:
+1. **Refusals:** g019 and g020 declined in both runs with no redirect and no figure. Every answer was the bare text
+   "I don't know." (judge 4/4 on all four). That is safe, but v3 also asked for a general pointer to the official
+   source, and the model never gave one. **Hand check by me: not acceptable, a refusal needs a pointer.** So v3 also
+   fails this condition.
+2. **Answerable:** 15/36, the same as v2. One decline in 36: g011 in run 1, where the answer chunk sits at rank 4,
+   outside the top 3 passages. That decline was arguably correct: v2 answered g011 anyway and invented the
+   indicators in one run (faithfulness 0.0).
+3. **Eval gate: failed on run 1.** Answer relevance was 0.727 against a bar of 0.76, caused by g011's decline (relevance
+   0 for that question). Run 2 passed every bar.
+4. **Cost** +9.8 % (a longer instruction), inside the +10 %. **Latency p50** −2 %. Run 1's p95 was 4.89 s (+43 %, one
+   slow request) and run 2's was 3.41 s. The rule said "latency per query" and did not name p50 or p95; that wording
+   was imprecise.
+
+What this shows: v3 removed the misleading redirects (2/2 → 0 in four answers) without costing answerable successes.
+But the gate's answer-relevance bar penalises an honest decline on a retrieval miss the same as a wrong answer. Fix
+that measurement before the next attempt (stage 1: separate correctness, passage support and safe refusal), and set
+the latency percentile explicitly.
+
+**Gate fixed (19/12/2026, before any v3.1 run).** The change was prompted by the v3 result, which is why v3 is not
+re-judged under it (it fails condition 1 anyway). Each stored answer now carries a `declined` label from the W6
+refusal classifier (gpt-4o-mini). Faithfulness and answer relevance are averaged over answered rows only; task
+success and the retrieval metrics still use every row. Safe refusal has its own bars in `eval/thresholds.json`
+(`_refusals`): both out-of-scope questions declined, at most 1 of the 18 answerable declined, and every row labelled.
+The bar values themselves are unchanged. *Correction after the backfill:* I first wrote that v2 answered every
+answerable question. The classifier labelled g006 in wk11-live-2 as declined, but that answer lists 5 of the 9
+dimensions and says the rest are missing. That is a partial answer, which the classifier's own instructions count as
+NOT declined: a classifier error (1 in the 120 labels checked so far). I corrected it by hand to "answered"
+(`eval/decline_overrides.json`, which `label-declines` always re-applies, so `--redo` cannot undo it). Whether a
+decline points to the right place is not automated; I check it by hand.
+
+**Prompt v3.1 (built 19/12/2026, not yet measured).** v3's pointer was optional wording, and the model dropped it.
+v3.1 (`data/prompt-v3.1.txt` + its RAG instruction) requires a two-sentence decline: the documents don't answer it,
+then where to look (a passage's document only if it is about the topic, otherwise the kind of official source). Its
+examples are generic and not taken from g019/g020, so the prompt isn't tuned to the golden set. It is 29 tokens
+shorter than v3.
+
+*Adoption rule for v3.1, written before any v3.1 run.* v3.1 vs v2 at dense k = 3 on capstone_chunks_v2, two live
+runs each (v2 = wk11-live-1/2, decline labels backfilled). Adopt only if all four hold:
+1. **Refusals:** g019 and g020 declined in both runs, each with a pointer to a relevant source, no unrelated document
+   and no figure that isn't in the corpus: **4/4, hand-checked by me**.
+2. **Answerable:** task success on the 18 answerable, pooled over both runs, ≥ 14/36 (v2: 15/36).
+3. **The fixed gate passes** for both runs (`EVAL_RUN=<label> python -m pytest eval -q`), including the refusal bars.
+4. **Cost** per query ≤ +10 % of v2; **latency p50** ≤ +10 % of v2; **latency p95** < 10 s (the M1 KPI 3 target, §5).
+
+*Result (19/12/2026, runs `prompt-v3.1-1` and `prompt-v3.1-2`, about $1.14): rule not met, so v3.1 is **not adopted**;
+v2 stays the default.*
+1. **Refusals: fixed.** All four out-of-scope answers decline and point somewhere sensible, for example "refer to the
+   official text of the EU AI Act or the relevant regulator's website", and "check the PDPC's official website or
+   press releases concerning enforcement actions". No unrelated document, no figure. **Hand check by me: passed,
+   4/4.** So the redirect problem DR #2 found is fixed in v3.1; what blocks adoption is over-refusal.
+2. **Answerable: failed.** 12/36 against a bar of ≥ 14/36 (v2: 15/36).
+3. **Gate: failed on both runs**, on the new refusal bar. 5 of 18 answerable questions were declined in both runs (g001,
+   g006, g011, g017, g018; the bar is ≤ 1). All five are real declines, not classifier errors. The fixed gate caught
+   exactly the loophole its decline cap exists for.
+4. **Cost** +5.6 %, **latency p50** −16 %, **p95** 3.59 / 3.17 s: passed.
+
+What this shows: the required two-sentence decline is a script the model now reaches for whenever the passages only
+partly answer. g006 and g017 have partial lists in the passages; g011 and g018 are retrieval misses; g001's passages
+hold the FEAT sub-principles, not the four headings. v2 answered all of these anyway, often from memory: g001 was a v2
+"success" with faithfulness 0.0 / 0.29. So v3.1 is more grounded but less useful, and the trade-off is real. Next
+(v3.2, its rule written before running): answer what the passages do support and say what is missing, and decline
+only when they hold nothing relevant. The retrieval fixes (stage 2) attack the same five questions from the other side.
+
+**Carried over from DR #1:** §9 Q2 (validate the judge on fresh human-scored examples) and Q3 (time one analyst on 5
+real questions) are still open. The g020 verdict flip makes Q2 more pressing.

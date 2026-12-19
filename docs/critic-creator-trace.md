@@ -51,8 +51,6 @@ The critic does **not** see the ideal answer (no leakage); the judge scores each
 
 ## Reflection
 
-> **Drafted by Claude Code — review and reword in your own words.**
-
 **Did it improve?** Not on the judge's scale: 2.33 in all three rounds. The
 wording got more careful, but the substance never changed. Every draft said
 "stay within the permissions granted" and none found the specifics the

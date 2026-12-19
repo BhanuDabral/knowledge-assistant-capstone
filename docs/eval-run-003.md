@@ -4,8 +4,6 @@
 **Candidate:** `/ask_batched`, gpt-4o-mini, no retrieval, **system prompt v2** (`PIPELINE_SYSTEM_PROMPT_FILE=data/prompt-v2.txt` in `.env`)
 **Judge:** gpt-4o, temperature 0, rubric v2 · **Golden set:** 20 entries (corrected ideal answers)
 
-> Drafted by Claude Code from the run output — review and reword.
-
 ## Why this run exists
 
 Prompt v2 won pairwise 001 and is now shipped. eval-run-002 was measured **without** a system prompt, so

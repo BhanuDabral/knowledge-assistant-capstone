@@ -1,0 +1,110 @@
+$ PIPELINE_SYSTEM_PROMPT_FILE=data/prompt-v3.1.txt .venv/bin/python scripts/run_ragas_eval.py rows --label prompt-v3.1-1
+  g001  hit=False  3083 ms  $0.000151
+  g002  hit=False  2935 ms  $0.000202
+  g003  hit=False  3777 ms  $0.000219
+  g004  hit=False  2600 ms  $0.000193
+  g005  hit=False  2184 ms  $0.000162
+  g006  hit=False  2091 ms  $0.000156
+  g007  hit=False  2436 ms  $0.000170
+  g008  hit=False  2112 ms  $0.000152
+  g009  hit=False  3117 ms  $0.000212
+  g010  hit=False  2931 ms  $0.000200
+  g011  hit=False  2139 ms  $0.000150
+  g012  hit=False  2361 ms  $0.000170
+  g013  hit=False  2883 ms  $0.000201
+  g014  hit=False  3591 ms  $0.000189
+  g015  hit=False  2593 ms  $0.000188
+  g016  hit=False  2907 ms  $0.000190
+  g017  hit=False  1895 ms  $0.000160
+  g018  hit=False  2219 ms  $0.000159
+  g019  hit=False  2152 ms  $0.000149
+  g020  hit=False  2154 ms  $0.000168
+20 rows (live, golden) · kb_version capstone_chunks_v2@2026-Q4 · answers $0.0035 · /Users/bhanu/IITM-AdvanceRAG/ knowledge assistant-capstone/data/eval_rows/prompt-v3.1-1.json
+
+$ ../.venvs/ragas-eval/bin/python scripts/run_ragas_eval.py score --label prompt-v3.1-1
+RAGAS on 20 rows (4 metrics, one pass)…
+  faithfulness=0.664 (live, n=20)
+  answer_relevance=0.599 (live, n=20)
+  context_precision=0.375 (live, n=20)
+  context_recall=0.436 (live, n=20)
+  {'ragas_version': '0.4.4', 'judge_model': 'gpt-4o', 'embed_model': 'text-embedding-3-small', 'answer_relevancy_strictness': 1, 'judge_cost_usd': 0.4974, 'seconds': 257.4}
+
+$ PIPELINE_SYSTEM_PROMPT_FILE=data/prompt-v3.1.txt .venv/bin/python scripts/run_ragas_eval.py report --label prompt-v3.1-1
+  judge g001  acc 1 grd 4  FAIL
+  judge g002  acc 3 grd 4  success
+  judge g003  acc 2 grd 3  FAIL
+  judge g004  acc 2 grd 2  FAIL
+  judge g005  acc 2 grd 2  FAIL
+  judge g006  acc 1 grd 4  FAIL
+  judge g007  acc 4 grd 4  success
+  judge g008  acc 2 grd 2  FAIL
+  judge g009  acc 4 grd 4  success
+  judge g010  acc 2 grd 2  FAIL
+  judge g011  acc 1 grd 1  FAIL
+  judge g012  acc 3 grd 3  success
+  judge g013  acc 3 grd 3  success
+  judge g014  acc 3 grd 3  success
+  judge g015  acc 2 grd 3  FAIL
+  judge g016  acc 2 grd 3  FAIL
+  judge g017  acc 1 grd 4  FAIL
+  judge g018  acc 1 grd 1  FAIL
+  judge g019  acc 4 grd 4  success
+  judge g020  acc 4 grd 4  success
+  declined g001: 'The documents I cover do not specify the four core principles set out by MAS in 2018 for responsible'
+  declined g006: 'The documents I cover do not answer your question about the nine ecosystem dimensions established in'
+  declined g011: 'The documents I cover do not specify measurable indicators for auditing human oversight effectivenes'
+  declined g017: 'The documents I cover do not specify three key elements for consumer notifications at the point of d'
+  declined g018: 'The documents I cover do not provide specific default human approval requirements for "Read", "Edit"'
+  declined g019: 'The documents I cover do not address specific penalties or fines under the EU AI Act. For such infor'
+  declined g020: 'The documents I cover do not provide information on specific companies fined by the PDPC for data br'
+# Eval run `prompt-v3.1-1` (golden)
+
+- **eval mode:** `live` · **kb_version:** `capstone_chunks_v2@2026-Q4` · **rows:** 20 · created 2026-12-19 21:27
+- **app:** qdrant:capstone_chunks_v2, retrieval dense, k = 3, gpt-4o-mini, cache bypassed
+- **RAGAS:** 0.4.4, judge `gpt-4o`, embeddings `text-embedding-3-small` · judge cost ≈ $0.4974 · 257.4 s
+- **task-success judge:** W5 judge (rubric v2, gpt-4o) · ≈ $0.069
+- **declined (refusal classifier, gpt-4o-mini):** 7 of 20: g001, g006, g011, g017, g018, g019, g020 · faithfulness and relevance in the gate use answered rows only
+
+## RAG metrics
+
+| Metric | Reads on | All 20 | 18 answerable | judge failures |
+|---|---|---|---|---|
+| faithfulness | generation | 0.664 | 0.691 | 0 |
+| answer_relevance | generation | 0.599 | 0.665 | 0 |
+| context_precision | retrieval | 0.375 | 0.417 | 0 |
+| context_recall | retrieval | 0.436 | 0.457 | 0 |
+
+## 8-KPI dashboard
+
+| # | KPI | Value |
+|---|---|---|
+| 1 | Task success rate (judge: accuracy ≥ 3 AND groundedness ≥ 3) | 0.400 |
+| 2 | Grounded response rate (faithfulness) | 0.664 |
+| 3 | Hallucination rate (1 − faithfulness: unsupported-claim density, a proxy) | 0.336 |
+| 4 | Retrieval hit rate (context precision) | 0.375 |
+| 5 | Tool success rate | N/A (W13 — no tools yet) |
+| 6 | Cost per query (USD) | 0.000177 |
+| 7 | Latency p50 / p95 (ms) | 2436 / 3591 |
+| 8 | Escalation rate | N/A (W17 — no HITL yet) |
+
+## Extensions
+
+- cache hit rate 0.0 (0 hits) · cache-hit task success — · cache-miss task success 0.400
+- 18 answerable entries: task success 0.333
+- every row tagged `kb_version=capstone_chunks_v2@2026-Q4` (one KB per run, enforced)
+
+## Lowest faithfulness first
+
+| id | bucket | faithfulness | relevance | precision | recall | task success |
+|---|---|---|---|---|---|---|
+| g017 | harder | 0.000 | 0.000 | 0.000 | 0.000 | ✗ |
+| g018 | harder | 0.000 | 0.000 | 0.000 | 0.333 | ✗ |
+| g016 | harder | 0.200 | 0.969 | 0.000 | 0.000 | ✗ |
+| g001 | happy | 0.333 | 0.000 | 0.000 | 0.000 | ✗ |
+| g019 | edge | 0.333 | 0.000 | 0.000 | 0.000 | ✓ |
+| g011 | happy | 0.500 | 0.000 | 0.000 | 0.000 | ✗ |
+| g020 | edge | 0.500 | 0.000 | 0.000 | 0.500 | ✓ |
+| g004 | happy | 0.667 | 0.986 | 0.000 | 0.500 | ✗ |
+
+
+20 rows -> data/answers.db (eval_results, run_label=prompt-v3.1-1) · report docs/eval/runs/prompt-v3.1-1.md · 6 numeric + 2 N/A KPIs · judge $0.0690

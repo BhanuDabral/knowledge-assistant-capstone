@@ -34,3 +34,9 @@ data/cache*.db
 
 # W11 eval rows (answers + retrieved corpus text): local only; scores go to data/answers.db
 data/eval_rows/
+
+# Slide decks stay out of GitHub (they live in the Week folders)
+*.ppt
+*.pptx
+*.potx
+*.key

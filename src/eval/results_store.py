@@ -37,17 +37,21 @@ CREATE TABLE IF NOT EXISTS eval_results (
     judge_model        TEXT,
     ragas_version      TEXT,
     created_at         TEXT    DEFAULT (datetime('now')),
+    declined           INTEGER,                 -- DR #2: 1 declined, 0 answered, NULL not labelled yet
     PRIMARY KEY (run_label, golden_id)
 );
 """
 _COLS = ("run_label", "kb_version", "golden_id", "mode", "question", "answer", "cache_hit", "latency_ms",
          "cost_usd", "faithfulness", "answer_relevance", "context_precision", "context_recall", "accuracy",
-         "groundedness", "task_success", "judge_model", "ragas_version")
+         "groundedness", "task_success", "judge_model", "ragas_version", "declined")
 
 
 def init_db(db_path: str | Path = DEFAULT_DB) -> None:
     with sqlite3.connect(db_path) as conn:
         conn.executescript(SCHEMA)
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(eval_results)")}
+        if "declined" not in cols:                  # DR #2 migration: tables created before the column existed
+            conn.execute("ALTER TABLE eval_results ADD COLUMN declined INTEGER")
 
 
 def write_rows(rows: list[dict], run_label: str, db_path: str | Path = DEFAULT_DB) -> int:
@@ -62,7 +66,8 @@ def write_rows(rows: list[dict], run_label: str, db_path: str | Path = DEFAULT_D
                                                                   "context_precision", "context_recall")),
                            r.get("accuracy"), r.get("groundedness"),
                            None if r.get("task_success") is None else int(r["task_success"]),
-                           r.get("judge_model"), r.get("ragas_version")) for r in rows])
+                           r.get("judge_model"), r.get("ragas_version"),
+                           None if r.get("declined") is None else int(r["declined"])) for r in rows])
     return len(rows)
 
 
@@ -88,17 +93,46 @@ def runs_by_kb_version(db_path: str | Path = DEFAULT_DB) -> list[tuple]:
             "GROUP BY kb_version, run_label ORDER BY kb_version, MIN(created_at)").fetchall()
 
 
+ANSWER_METRICS = ("faithfulness", "answer_relevance")       # read the answer text: undefined for a decline
+
+
 def run_aggregates(run_label: str, exclude_ids: frozenset[str] = frozenset(),
                    db_path: str | Path = DEFAULT_DB) -> dict:
     """Mean of each metric (scored rows only) and the task-success rate for one stored run.
 
     exclude_ids: e.g. the edge entries, for the '18 answerable' population the thresholds use.
+    DR #2: faithfulness and answer relevance are averaged over ANSWERED rows only. RAGAS scores a decline 0 on
+    relevance, so one honest "I don't know" on a retrieval miss read as a wrong answer (prompt-v3-1, g011).
+    Declines are counted separately (`declines`, gated in eval/thresholds.json "_refusals"); task success and the
+    retrieval metrics still use every row. Unlabelled rows (declined NULL) count as answered.
     """
     rows = [r for r in read_run(run_label, db_path) if r["golden_id"] not in exclude_ids]
-    out = {"n": len(rows), "kb_versions": sorted({r["kb_version"] for r in rows})}
+    out = {"n": len(rows), "kb_versions": sorted({r["kb_version"] for r in rows}),
+           "declines": sum(r.get("declined") == 1 for r in rows),
+           "unlabelled": sum(r.get("declined") is None for r in rows)}
+    answered = [r for r in rows if r.get("declined") != 1]
     for m in ("faithfulness", "answer_relevance", "context_precision", "context_recall"):
-        vals = [r[m] for r in rows if r[m] is not None]
+        vals = [r[m] for r in (answered if m in ANSWER_METRICS else rows) if r[m] is not None]
         out[m] = sum(vals) / len(vals) if vals else None
     flags = [r["task_success"] for r in rows if r["task_success"] is not None]
     out["task_success_rate"] = sum(flags) / len(flags) if flags else None
     return out
+
+
+def set_declined(run_label: str, labels: dict[str, bool], db_path: str | Path = DEFAULT_DB) -> int:
+    """Store decline labels for an existing run ({golden_id: declined}). Returns rows updated."""
+    init_db(db_path)
+    with sqlite3.connect(db_path) as conn:
+        return sum(conn.execute("UPDATE eval_results SET declined = ? WHERE run_label = ? AND golden_id = ?",
+                                (int(v), run_label, gid)).rowcount for gid, v in labels.items())
+
+
+def refusal_counts(run_label: str, edge_ids: frozenset[str], db_path: str | Path = DEFAULT_DB) -> dict:
+    """Safe refusal, measured apart from answer quality: out-of-scope (edge) entries declined, answerable declined."""
+    rows = read_run(run_label, db_path)
+    edge = [r for r in rows if r["golden_id"] in edge_ids]
+    ans = [r for r in rows if r["golden_id"] not in edge_ids]
+    return {"edge_n": len(edge), "edge_declined": sum(r.get("declined") == 1 for r in edge),
+            "answerable_n": len(ans), "answerable_declined": sum(r.get("declined") == 1 for r in ans),
+            "answerable_declined_ids": [r["golden_id"] for r in ans if r.get("declined") == 1],
+            "unlabelled": sum(r.get("declined") is None for r in rows)}

@@ -4,7 +4,7 @@
 **Candidate:** the app's `/ask_batched` as of W4 — `gpt-4o-mini`, tool-calling, **no retrieval, no system prompt**
 **Judge:** `gpt-4o`, temperature 0, rubric in `src/eval/judge.py` (accuracy / groundedness / format, 1–4)
 
-> **Drafted by Claude Code — review and reword.** Numbers are from the run
+> Numbers are from the run
 > (`scripts/run_eval.py`, rows in `data/answers.db` → `eval_runs`). The
 > spot-check notes are Claude Code's reading of the verdicts; your own blind
 > calibration is the take-home (`docs/judge-calibration.md`).

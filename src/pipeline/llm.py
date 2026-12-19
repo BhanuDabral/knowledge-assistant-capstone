@@ -123,14 +123,16 @@ def system_messages(settings: Settings) -> list[dict]:
     return [{"role": "system", "content": settings.system_prompt_file.read_text(encoding="utf-8").strip()}]
 
 
-def user_message(question: str, context: str | None = None, inline_citations: bool = False) -> dict:
+def user_message(question: str, context: str | None = None, inline_citations: bool = False,
+                 version: str = "v2") -> dict:
     """The user turn: the bare question (W4/W5), or the grounded prompt when RAG supplies context (W6).
 
     inline_citations (W7): the streaming path asks for [id] citations in the text itself.
+    version (DR #2): Settings.prompt_version, so the grounding instruction matches the system prompt.
     """
     if context is None:
         return {"role": "user", "content": question}
-    return {"role": "user", "content": rag_prompt(question, context, inline_citations)}
+    return {"role": "user", "content": rag_prompt(question, context, inline_citations, version)}
 
 
 def _client(settings: Settings) -> AsyncOpenAI:
@@ -153,7 +155,7 @@ async def _call_once(q: Question, settings: Settings, context: str | None = None
     model = settings.model.removeprefix("ollama:")
     request = {
         "model": model,
-        "messages": system_messages(settings) + [user_message(q.question, context)],
+        "messages": system_messages(settings) + [user_message(q.question, context, version=settings.prompt_version)],
         "tools": [ANSWER_TOOL],
     }
     if not local:
@@ -172,7 +174,7 @@ async def _call_once(q: Question, settings: Settings, context: str | None = None
             model=model,
             messages=system_messages(settings)
                      + [{"role": "system", "content": "Answer the question using the provided schema."},
-                        user_message(q.question, context)],
+                        user_message(q.question, context, version=settings.prompt_version)],
             response_format={"type": "json_schema", "json_schema": {
                 "name": "answer_question", "schema": _ANSWER_SCHEMA, "strict": True}},
         )
@@ -236,7 +238,7 @@ async def stream_answer(question: str, settings: Settings | None = None,
 
     stream = await _client(settings).chat.completions.create(
         model=settings.model.removeprefix("ollama:"),
-        messages=system_messages(settings) + [user_message(question, context, inline_citations=True)],
+        messages=system_messages(settings) + [user_message(question, context, inline_citations=True, version=settings.prompt_version)],
         stream=True,
         stream_options={"include_usage": True},             # last chunk carries usage
     )
