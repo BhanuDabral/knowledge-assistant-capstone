@@ -1,7 +1,5 @@
 # MP3 Reflection
 
-> Drafted by Claude Code from the run results — review and reword in your own voice before submitting.
-
 **Corpus:** the five Sherlock Holmes summaries shipped with MP3 (no substitution). **Stack:** OpenAI
 `text-embedding-3-small` + `gpt-4o-mini` (temperature 0), Qdrant collection `mp3_sherlock`.
 **Final settings:** 800-character section-bounded chunks (59), top-k 5, `RETRIEVAL_THRESHOLD` 0.35.
@@ -27,13 +25,14 @@ bitten her as she lay in bed") ranked 4th, behind three chunks about her death. 
   I don't know". The *Identity of the Assistant* chunk ranked 8th.
 
 `experiments/compare_retrieval.py` measured, for 11 hand-labelled answerable questions, whether the section
-holding the answer reached the top-k. Results: starter 7/11 at k=3; 800-character chunks at k=5 got 11/11. It
-also found a starter chunker bug: after a section header, the "overlap" glued the *previous* section's last
-80 characters (cut mid-word, e.g. "gh the ventilator…") onto the new section. After both fixes the grounded rate
+holding the answer reached the top-k. Results: starter 7/11 at k=3; 800-character chunks at k=5 got 11/11. Reading
+the retrieved excerpts also exposed a starter chunker bug: after a section header, the "overlap" glued the
+*previous* section's last 80 characters onto the new section, cut mid-word (*The Mysterious Engagement* began
+"ne for Sherlock Holmes, took Hatherley…"). After both fixes the grounded rate
 went from 0.50 to **1.00** with the threshold unchanged.
 
-**Threshold: 0.35.** Out-of-domain questions top out at **0.20**; the lowest answerable question ("What killed
-Julia Stoner?") scores **0.514**. Every threshold between those gives identical results on both question sets,
+**Threshold: 0.35.** In my tested sets, out-of-domain questions top out at **0.201**; the lowest answerable question ("What killed
+Julia Stoner?") scores **0.514**. The tested thresholds above 0.201 and below 0.514 give identical end-to-end metrics on both question sets,
 so I put it in the middle of the gap, leaving about 0.15 margin each side. Moving 0.30 → 0.35 did not fix a
 failure; 0.30 also sat in that band. I could not push it higher to make the gate catch Moriarty (0.473–0.482).
 That needs about 0.50, which leaves 0.014 margin on the Julia question. At 0.55 the probe set's grounded rate
@@ -42,8 +41,9 @@ falls to 0.4.
 ## Citations
 
 **No invented markers.** Across the 61 live answers saved in `results/`, plus every `ask` run,
-`validate_citations` found **0** out-of-range markers. Why: the model never sees more than five excerpts, they
-are clearly numbered `[1]`–`[5]`, temperature is 0, and the prompt says to cite after each claim. The catch is
+`validate_citations` found **0** out-of-range markers. I used at most five excerpts,
+clearly numbered `[1]`–`[5]`, temperature 0, and a prompt requesting a citation after each claim. These
+choices may have helped, but my runs do not establish which caused the result or guarantee valid citations. The catch is
 shown only by the synthetic `[3]` in `selftest`. I widened the regex to read grouped markers such as `[1, 2]`.
 The starter's `\[(\d+)\]` would skip those, so a grouped citation would count as "no citation" and a fake number
 inside it would go unseen. The model never produced that format in my runs.
@@ -55,15 +55,16 @@ half-crowns) was in the *Coining Operation* chunk, which was not retrieved. `val
 (the marker is in range), and `evaluate` scored it **grounded ✓** (right story, valid marker). It is a wrong
 answer with a valid citation. It went away only when the Coining Operation chunk entered the top 5.
 
-**Citations are per answer, not per claim.** The model tends to put one cluster at the end: in q5, three
-sentences share `[3][4]`, so a reader cannot tell which excerpt backs which sentence.
+**Citations are per answer, not per claim.** The model tends to put one cluster at the end: in q5 of the
+final eval, three sentences share a single `[3]`, so a reader cannot tell which claim it backs.
 
-## Reading your eval table
+## What I learned from my eval table
 
-The four numbers say that on these 9 questions the assistant retrieves the right story, answers with valid
-citations to it, refuses everything outside the corpus, and invents nothing. But the table has hit its
-ceiling (every metric at its best value), so it cannot rank further improvements, and two of its metrics are
-weaker than they look:
+On these 9 questions, the table reports that the assistant retrieves the expected story for all 6 answerable
+questions, answers them with valid citations, and refuses all 3 should-abstain questions. The 0.0 hallucination
+rate only covers the 3 should-abstain questions; it says nothing about wrong claims in answers. The baseline
+q4 error (wrong, yet scored grounded) shows what these checks can miss. The table has also hit its ceiling, so it cannot distinguish further
+improvements on this set. I see three limitations:
 
 - **Retrieval hit rate is the weakest measure.** It checks the *story*, not the section. It read 1.0 at
   baseline while half the answers failed. With five stories and top-5 it is almost always 1.0.
@@ -79,14 +80,10 @@ Ask for per-sentence citations.
 
 ## One surprise
 
-*(Pick the one that surprised you, or write your own.)*
-
 - **"How did Sherlock Holmes first meet Doctor Watson?" scored 0.637**, higher than 7 of the 11 answerable
   questions, yet the corpus never covers it. Cosine similarity measures *topic*, not *answerability*: any
   question full of Holmes, Watson and Baker Street looks relevant. I had assumed the score gate would be the
   main defence against hallucination; on this corpus the prompt is.
-- Even at temperature 0, 3 of the 9 answers were worded differently across three runs (the citations and the
-  table did not change).
 
 ## Threshold tuning (Step 7)
 
@@ -108,7 +105,7 @@ Ask for per-sentence citations.
 | 0.60 | 1.0 | 0.67 | 0.33 | 1.0 | 0.0 | 1.00 | 0.2 | 0.8 |
 | 0.70 | 1.0 | 0.17 | 0.83 | 1.0 | 0.0 | 1.00 | 0.0 | 1.0 |
 
-**The sweet spot is 0.20–0.50; I chose 0.35.** Raising it buys *gate* refusals of in-domain unanswerables (no
+**On these tested sets, 0.25–0.50 makes the gate reject both out-of-domain questions (boiling point 0.144, capital of France 0.201) without losing any answerable question; I chose 0.35.** Raising it buys *gate* refusals of in-domain unanswerables (no
 model call, no reliance on the prompt), but the cost is false refusals of real questions. On the probe set that
 starts at 0.55; on the eval set at 0.60. The hit rate column never moves, because `retrieved_sources` is
 recorded before the gate. So the trade-off shows up as **grounded rate and false-abstention rate**, not hit rate.
