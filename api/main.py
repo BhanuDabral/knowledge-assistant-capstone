@@ -17,12 +17,19 @@ the retrieved passages. The contract is unchanged (schema v1).
 W10: a semantic cache (src/rag/cache.py, data/cache.db) sits in front of both endpoints when
 retrieval is on (PIPELINE_CACHE=off disables it). A hit skips retrieval and the LLM; /ask then
 says in its footer that the answer came from the cache. /metrics reports the cache's size.
+
+W13: POST /agent — the four-tool agent (src/agents): it picks a tool (search_documents, query_sql, calculate,
+search_web), runs it, and answers, returning every step. Additive: /ask and /ask_batched are unchanged, and
+/agent uses its own response model. Real router: gpt-4o-mini function calling; with PIPELINE_USE_FAKE the
+offline StubRouter. The side-DB the SQL tool reads is built from data/document_metadata.csv if missing.
 """
+import asyncio
 import logging
 from typing import AsyncIterator
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
 # Public models — shared with the pipeline since W4 (src/pipeline/models.py)
 from src.pipeline.models import Answer, Question
@@ -84,6 +91,23 @@ def _warm_up(index, mode: str) -> None:
 _index = _load_rag_index(_settings)
 
 
+def _build_agent():
+    """W13: the agent over the same index, built once. Never stops the server: /agent reports if it's off."""
+    from scripts.seed_db import ensure_db
+    from src.agents.agent import build_agent
+    try:
+        ensure_db()
+        agent = build_agent(_index, _settings)
+        log.info("agent on: %d tools, router=%s", len(agent.tools), agent.router.name)
+        return agent
+    except Exception as exc:  # noqa: BLE001 - e.g. no OpenAI key: /ask still works
+        log.warning("agent off: %s", exc)
+        return None
+
+
+_agent = _build_agent()
+
+
 def _too_long(exc: PromptTooLong, question: str) -> HTTPException:
     """422 in the same {"detail": [...]} shape FastAPI uses for validation errors."""
     return HTTPException(status_code=422, detail=[{
@@ -132,6 +156,44 @@ async def ask_batched(q: Question) -> Answer:
             schema_version=answer.schema_version,
         )
     return answer
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# /agent — W13: the tool-calling agent, with every step returned
+# ─────────────────────────────────────────────────────────────────────────────
+
+class AgentStep(BaseModel):
+    tool: str
+    args: dict
+    observation: str
+    ok: bool
+
+
+class AgentAnswer(BaseModel):
+    answer: str
+    tool_used: str | None
+    steps: list[AgentStep]
+    stopped: bool                 # True when the step budget ran out before an answer
+    router: str                   # "llm" (gpt-4o-mini) or "stub" (offline)
+    cost_usd: float
+    latency_s: float
+    schema_version: str = "v1"
+
+
+@app.post("/agent", response_model=AgentAnswer)
+async def agent(q: Question) -> AgentAnswer:
+    """The four-tool agent: decide → call a tool → observe → answer (W13)."""
+    log.info("agent  question=%r", q.question[:80])
+    try:
+        check_prompt_size(q.question, _settings)
+    except PromptTooLong as exc:
+        raise _too_long(exc, q.question)
+    if _agent is None:
+        raise HTTPException(status_code=503, detail="the agent is off: see the API log at start-up")
+    result = await asyncio.to_thread(_agent.run, q.question)     # the loop is sync; keep the event loop free
+    log.info("agent  tools=%s  cost=$%.5f  %.2fs", [s["tool"] for s in result["steps"]], result["cost_usd"],
+             result["latency_s"])
+    return AgentAnswer(**{k: result[k] for k in AgentAnswer.model_fields if k in result})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -202,6 +264,9 @@ async def metrics():
                       if _index is not None else None),
         # W10: semantic cache size and hits (None when off or retrieval is off)
         "cache": (_cache_stats() if _index is not None and _settings.cache_enabled else None),
+        # W13: the agent (None when off)
+        "agent": ({"tools": [t.name for t in _agent.tools], "router": _agent.router.name}
+                  if _agent is not None else None),
     }
 
 

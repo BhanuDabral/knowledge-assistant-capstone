@@ -31,6 +31,8 @@ data/index/
 
 # W10 semantic cache (src/rag/cache.py): answered questions, never committed
 data/cache*.db
+# W13 side-DB for the query_sql tool: rebuilt from data/document_metadata.csv (python -m scripts.seed_db); its audit_log is local
+data/capstone_side.db
 
 # W11 eval rows (answers + retrieved corpus text): local only; scores go to data/answers.db
 data/eval_rows/

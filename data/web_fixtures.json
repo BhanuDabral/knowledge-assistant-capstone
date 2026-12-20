@@ -1,0 +1,15 @@
+{
+  "_about": "Offline stand-ins for search_web (W13). They are placeholders, not facts: a live search (TAVILY_API_KEY) would return real snippets. Keys match case-insensitively inside the query.",
+  "eu ai act": [
+    {"title": "Offline fixture — EU AI Act", "snippet": "No live search ran. A web search would return current coverage of the EU AI Act here; this corpus does not cover it."}
+  ],
+  "news": [
+    {"title": "Offline fixture — news", "snippet": "No live search ran. A web search would return recent news articles here."}
+  ],
+  "price": [
+    {"title": "Offline fixture — pricing", "snippet": "No live search ran. A web search would return the provider's current price list here."}
+  ],
+  "_default": [
+    {"title": "Offline fixture", "snippet": "No live search ran (set TAVILY_API_KEY for real results). A public-web snippet would appear here."}
+  ]
+}

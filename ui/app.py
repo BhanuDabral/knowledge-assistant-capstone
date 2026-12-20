@@ -4,42 +4,75 @@ Run with:
     streamlit run ui/app.py --server.port 8501
 
 Assumes your FastAPI service is running on port 8000.
-"""
-import streamlit as st
-import requests
 
-API_URL = "http://localhost:8000/ask"
+Two modes (W13):
+  Ask (RAG)   POST /ask — the answer streams back, then the passages it was given (W6–W12, unchanged)
+  Agent       POST /agent — the four-tool agent: which tool it picked, the arguments, what came back, the answer
+"""
+import json
+
+import requests
+import streamlit as st
+
+API = "http://localhost:8000"
+API_URL = f"{API}/ask"
 
 st.set_page_config(page_title="SG AI Governance Q&A", page_icon="🤖", layout="centered")
 st.title("Singapore AI & Data Governance Q&A")
-st.caption("Ask about IMDA, PDPC and MAS AI & data governance frameworks. Since W6 the answer comes from "
-           "the 15 source documents (naive RAG): it streams back, then lists the passages it was given.")
+mode = st.radio("Mode", ["Ask (RAG)", "Agent (W13)"], horizontal=True,
+                help="Ask: answers from the 15 documents (streamed). Agent: picks a tool — search the documents, "
+                     "query their metadata, calculate, or search the web — and shows each step.")
+if mode == "Ask (RAG)":
+    st.caption("Ask about IMDA, PDPC and MAS AI & data governance frameworks. Since W6 the answer comes from "
+               "the 15 source documents (naive RAG): it streams back, then lists the passages it was given.")
+else:
+    st.caption("W13 agent: it decides which tool to call (search_documents, query_sql, calculate, search_web), "
+               "calls it, reads the result and answers. Web search runs on offline placeholders unless "
+               "TAVILY_API_KEY is set.")
 
 with st.form(key="ask_form", clear_on_submit=False):
     question = st.text_input(
         "Your question:",
-        placeholder="e.g. What are the four FEAT principles set out by MAS in 2018?",
+        placeholder=("e.g. What are the four FEAT principles set out by MAS in 2018?" if mode == "Ask (RAG)"
+                     else "e.g. How many of the documents were published by MAS?"),
     )
     submitted = st.form_submit_button("Ask")
 
-if submitted and question:
+
+def ask_stream(question: str) -> None:
     placeholder = st.empty()
     answer = ""
+    with requests.post(API_URL, json={"question": question}, stream=True, timeout=60) as response:
+        response.raise_for_status()
+        for chunk in response.iter_content(decode_unicode=True):
+            if chunk:
+                answer += chunk
+                placeholder.markdown(answer)
+
+
+def ask_agent(question: str) -> None:
+    with st.spinner("The agent is choosing a tool…"):
+        response = requests.post(f"{API}/agent", json={"question": question}, timeout=90)
+    response.raise_for_status()
+    r = response.json()
+    st.markdown(r["answer"])
+    st.markdown(f"**Agent steps** · router `{r['router']}` · {len(r['steps'])} tool call(s) · "
+                f"${r['cost_usd']:.5f} · {r['latency_s']:.2f} s" + (" · stopped at the step budget" if r["stopped"] else ""))
+    for i, s in enumerate(r["steps"], 1):
+        with st.expander(f"{i}. {s['tool']} {'✓' if s['ok'] else '✗'}", expanded=True):
+            st.code(json.dumps(s["args"], indent=2, ensure_ascii=False), language="json", wrap_lines=True)
+            st.text(s["observation"])
+
+
+if submitted and question:
     try:
-        with requests.post(
-            API_URL,
-            json={"question": question},
-            stream=True,
-            timeout=60,
-        ) as response:
-            response.raise_for_status()
-            for chunk in response.iter_content(decode_unicode=True):
-                if chunk:
-                    answer += chunk
-                    placeholder.markdown(answer)
+        if mode == "Ask (RAG)":          # a plain if/else: a bare `a() if … else b()` expression is
+            ask_stream(question)         # echoed by Streamlit "magic" as a stray `None` badge
+        else:
+            ask_agent(question)
     except requests.exceptions.ConnectionError:
         st.error("Cannot reach the API. Is uvicorn running on port 8000?")
     except requests.exceptions.HTTPError as e:
         st.error(f"API error: {e}")
     except requests.exceptions.Timeout:
-        st.error("Request timed out after 60 seconds.")
+        st.error("Request timed out.")

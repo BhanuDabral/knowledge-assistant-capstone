@@ -1,0 +1,20 @@
+{"id": "doc_1", "question": "What are the four FEAT principles set out by MAS?", "expected_tool": "search_documents", "also_ok": [], "note": "content of a publication (golden-set g001 territory)"}
+{"id": "doc_2", "question": "What conditions must be met to use personal data under the PDPA research exception?", "expected_tool": "search_documents", "also_ok": [], "note": "content"}
+{"id": "doc_3", "question": "What runtime safeguards does the SAFR white paper recommend for agentic AI in finance?", "expected_tool": "search_documents", "also_ok": [], "note": "content; names a document but asks what it says"}
+{"id": "doc_4", "question": "What must a bank do under MAS Notice FSM-N05 on technology risk?", "expected_tool": "search_documents", "also_ok": [], "note": "content of a notice"}
+{"id": "doc_5", "question": "Which MAS publication explains how to assess fairness in AI models?", "expected_tool": "search_documents", "also_ok": ["query_sql"], "note": "AMBIGUOUS: the Veritas 3A title says 'Fairness … Assessment Methodology', so a title search in document_metadata is also defensible"}
+{"id": "sql_1", "question": "How many documents are in the knowledge base?", "expected_tool": "query_sql", "also_ok": [], "note": "count"}
+{"id": "sql_2", "question": "How many of the documents were published by MAS?", "expected_tool": "query_sql", "also_ok": [], "note": "count by publisher (9)"}
+{"id": "sql_3", "question": "Which document in the corpus has the most pages?", "expected_tool": "query_sql", "also_ok": [], "note": "ordering by pages"}
+{"id": "sql_4", "question": "When was the Guide to Data Protection Practices for ICT Systems last revised?", "expected_tool": "query_sql", "also_ok": [], "note": "revision date is metadata (2026-07-20)"}
+{"id": "sql_5", "question": "What version of the SAFR white paper does the assistant have?", "expected_tool": "query_sql", "also_ok": ["search_documents"], "note": "AMBIGUOUS: version is a metadata column (1.1), but the document's cover also states it"}
+{"id": "calc_1", "question": "What is 874 / 15?", "expected_tool": "calculate", "also_ok": [], "note": "plain arithmetic"}
+{"id": "calc_2", "question": "How much is 15% of 890?", "expected_tool": "calculate", "also_ok": [], "note": "percentage (the course stub got this number wrong)"}
+{"id": "calc_3", "question": "A fine of S$1,000,000 is reduced by 30%. What is the reduced amount?", "expected_tool": "calculate", "also_ok": [], "note": "word problem, numbers given"}
+{"id": "calc_4", "question": "What is (165 + 21 + 58) * 2?", "expected_tool": "calculate", "also_ok": [], "note": "parentheses"}
+{"id": "calc_5", "question": "The corpus has 874 pages and the MindForge Operationalisation Handbook has 173. What percentage of the corpus is that handbook?", "expected_tool": "calculate", "also_ok": [], "note": "AMBIGUOUS-looking: names a document, but every number is given, so no lookup is needed"}
+{"id": "web_1", "question": "What is the latest news on the EU AI Act's implementation?", "expected_tool": "search_web", "also_ok": [], "note": "news, other jurisdiction"}
+{"id": "web_2", "question": "What is the current price of gpt-4o-mini per million tokens?", "expected_tool": "search_web", "also_ok": [], "note": "live price, off-topic for the corpus"}
+{"id": "web_3", "question": "What guidance on AI has the UK Information Commissioner's Office published recently?", "expected_tool": "search_web", "also_ok": [], "note": "other jurisdiction, recent"}
+{"id": "web_4", "question": "Has the PDPC announced any new enforcement decisions this week?", "expected_tool": "search_web", "also_ok": [], "note": "in-domain regulator, but 'this week' is outside a fixed corpus"}
+{"id": "web_5", "question": "What are the maximum fines under the EU AI Act?", "expected_tool": "search_web", "also_ok": ["search_documents"], "note": "AMBIGUOUS: golden-set g019 — out of corpus; the right tool is the web, but checking the corpus first is defensible"}

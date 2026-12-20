@@ -19,6 +19,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
   - `src/rag/cache.py` — Week 10 semantic cache (SQLite, cosine threshold + identifier guard)
   - `src/rag/trace.py`, `src/debug/` — Week 12 per-stage pipeline trace, offline debugging drill, live trace
   - `src/rag/chunker.py`, `embeddings.py`, `store.py`, `retriever.py` — Milestone 2 file names: each re-exports the code above (`M2_SUBMISSION.md`)
+  - `src/agents/` — Week 13 agent: four tools (`tools/`: search_documents, query_sql, calculate, search_web), the router (`router.py`: gpt-4o-mini function calling, or an offline stub), the loop (`agent.py`)
 - `eval/` — Week 11 eval-as-code pytest suite and the baseline-anchored thresholds (`thresholds.json`)
 - `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
 - `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
@@ -26,6 +27,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `M2_SUBMISSION.md` — Capstone Milestone 2: where each deliverable is, deviations from the brief, human review
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
+- `data/document_metadata.csv` — Week 13: one row per corpus document (publisher, year, version, pages, chunk count) → the SQL tool's side-DB (`python -m scripts.seed_db`); `data/tool_selection_set.jsonl` — the 20 labelled questions for KPI 5
 - `data/corpus/SOURCES.md` — the 15-document IMDA / PDPC / MAS corpus with official URLs (PDFs kept locally in the gitignored `data/corpus/raw/`)
 - `logs/pipeline.log` — JSON log, one record per event
 - `results.json` / `results.db` — latest run artefact / every run in SQLite
@@ -361,3 +363,35 @@ pytest                                                             # 226 tests, 
 - [x] `scripts/kb_add.py`, `kb_update.py`, `kb_delete.py` over `scripts/update_document.py` (`--only add|update` guard)
 - [x] ADR 0003 accepted at M2: §8 shipped architecture, retrieval approach (hybrid/rerank, heading chunks, k = 5 measured and rejected), trade-offs
 - [x] DR #2 one-pager, 486 words (`docs/dr/dr2-onepager.md`; the PDF is in the submission zip only)
+
+## Week 13 — Tool calling, API agents & structured data (Phase 3 opener)
+
+The assistant becomes an agent: it decides which tool fits, calls it, reads the result and answers. Four tools, each
+built to the four design principles (name · typed schema · model-facing description · declared idempotency):
+**search_documents** (our retrieval, as a tool), **query_sql** (read-only SQL over the corpus's metadata),
+**calculate** (no `eval`) and **search_web** (offline placeholders unless `TAVILY_API_KEY` is set). Decisions: ADR 0004.
+The course notebooks (`AI-RAG_W13_Notebook_1`: tool interface, agent loop, tool-design clinic; `_2`: the three tools,
+SQL safety rails, tool-selection accuracy) both run clean offline.
+
+```bash
+python -m scripts.seed_db                                   # side-DB for query_sql (15 docs, 874 pages, 5,230 chunks)
+python -m scripts.tool_clinic list                          # the W13 activity: six broken tools
+python -m scripts.tool_clinic grade C1 <principle>          # check a diagnosis
+python -m scripts.tool_clinic lint good                     # the four capstone tools: all four principles pass
+python -m scripts.selection_eval                            # KPI 5 offline (stub router: mechanics only, $0)
+python -m scripts.selection_eval --llm --label w13-llm-1    # KPI 5 live, gpt-4o-mini (~$0.008)
+uvicorn api.main:app --port 8000                            # POST /agent returns every step
+streamlit run ui/app.py --server.port 8501                  # pick "Agent (W13)"
+pytest                                                      # 271 tests, offline (+ `pytest eval`: 27)
+```
+
+- [x] `src/agents/`: the course's Tool contract, loop and routers, ported; our own `search_documents` tool (publisher / year filters, chunk ids)
+- [x] `query_sql` over the real corpus metadata, with three rails that stop a write (keyword check → authorizer → read-only connection) and an audit log the agent can't read (`docs/runbooks/sql_as_a_tool_safety.md`)
+- [x] **KPI 5 live**: tool-selection accuracy 20/20 in two gpt-4o-mini runs (n = 20, at the ceiling), $0.00041 per question; answer checks reported separately (sql_5 wrong: a `LIKE` pattern missed the title) (`docs/kpi/wk13-snapshot.md`)
+- [x] Five course bugs fixed, each with a failing test first: "15% of 890" → 15; a leading "(" dropped; Finance → 'FINANCE' (0 rows); the SQL guard refusing `LIKE '%Create%'` and `replace()`; the linter failing `Optional` parameters (ADR 0004 §4)
+- [x] `POST /agent` + Streamlit "Agent (W13)" mode (`/ask` unchanged); ADR 0004; ADR 0001 §20; `docs/tool_design_principles.md`
+- [x] Tool-design clinic: my diagnoses graded 5/6 (`docs/wk13-tool-clinic.md`)
+- [x] Evidence: `docs/kpi/wk13-screenshots/` (terminal runs, the UI in both modes, `/agent` checks)
+- [x] Clinic write-up: the Why / Fix columns and the Part 3 note (`docs/wk13-tool-clinic.md`)
+- [ ] W14 carry-overs: cited-id guard and refusal gate on `/agent`, a harder selection set, the query_sql title-matching fix
+

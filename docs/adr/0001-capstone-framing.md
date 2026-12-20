@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** **v2 (M2)** — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback)
+- **Status:** **v2 (M2)**, Phase 3 under way (W13 agent tools: section 20, ADR 0004) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -167,6 +167,7 @@ evidence gaps to close").
 | 2026-12-19 | v2 (+gate fix, v3.1 built) | My hand check: v3's bare refusals are not acceptable (no pointer). Gate: answer metrics over answered rows; declines labelled per row and gated separately (`_refusals`: edge 2/2, answerable ≤ 1/18); bars unchanged. Prompt v3.1 built (required two-part decline, generic examples); adoption rule written in §19 before any v3.1 run |
 | 2026-12-19 | v2 (+prompt v3.1 measured) | Decline labels backfilled (one classifier error: wk11-live-2 g006, a partial answer). v3.1: refusals fixed (4/4 declines with a sensible pointer, hand check pending) but over-refuses: 5/18 answerable declined in both runs, answerable 12/36, refusal gate failed. Pre-set rule not met → not adopted; v2 stays default (§19) |
 | 2026-12-19 | v2 (+hand checks) | My hand check: v3.1's four refusals pass (decline + sensible pointer). wk11-live-2 g006 decline label corrected by hand to answered (eval/decline_overrides.json) |
+| 2026-12-20 | v2 (+W13) | Agent tools (section 20, ADR 0004): four tools (search_documents, query_sql over the real corpus metadata, calculate, search_web on offline placeholders), gpt-4o-mini function-calling router, `POST /agent` + Streamlit mode. **KPI 5 (tool success) live**: tool-selection accuracy 20/20 in two runs (n = 20, at the ceiling); answer checks reported separately (sql_5 wrong). SQL rails hardened; five course bugs fixed |
 
 ## 12. W6 — Naive RAG live
 
@@ -601,3 +602,25 @@ only when they hold nothing relevant. The retrieval fixes (stage 2) attack the s
 
 **Carried over from DR #1:** §9 Q2 (validate the judge on fresh human-scored examples) and Q3 (time one analyst on 5
 real questions) are still open. The g020 verdict flip makes Q2 more pressing.
+
+## 20. W13 — Agent tools (Phase 3 opener; decisions in ADR 0004)
+
+The assistant can now choose a tool instead of always retrieving: **search_documents** (the W6–W12 retrieval, as a
+tool), **query_sql** (read-only SQL over `document_metadata`, the 15 real documents), **calculate** and
+**search_web** (offline placeholders: no Tavily key). `POST /agent` returns every step; `/ask` and `/ask_batched`
+are unchanged, so KPIs 1–4 and 6–7 for the RAG path carry over from W12.
+
+**KPI 5 (tool success) is no longer N/A.** Definition: tool-selection accuracy (strict), the first tool picked
+equals the label, on `data/tool_selection_set.jsonl` (20 questions, 5 per tool, labels reviewed by me before the
+run). gpt-4o-mini: **20/20 in both runs** (`w13-llm-1/-2`), tool-execution success 25/25 steps, $0.00041 per
+question, p50 2.4–2.6 s / p95 9.5–9.7 s. Course aim ≥ 0.80: met, but at the ceiling, so the set needs harder
+questions before it can rank descriptions (ADR 0004 §7).
+
+Selection is not correctness: in the hand check, query_sql answered sql_5 ("version of the SAFR white paper") with
+"no record", because its `LIKE` pattern missed the stored title; calculate 5/5; search_web declined honestly 5/5;
+search_documents cited only retrieved chunks, but doc_5 missed Veritas 3A. The agent path also lacks `/ask`'s
+cited-id guard and refusal gate (ADR 0004 §6).
+
+Tool-design clinic (the W13 activity): my blind diagnoses graded 5/6 by `tool_clinic grade`; C5 I answered "single
+responsibility principle", which the grader does not accept as one of its four words (`docs/wk13-tool-clinic.md`).
+
