@@ -399,6 +399,18 @@ async def rag_answer(question: str, index: RagIndex, settings: Settings, k: int 
     return RagResult(answer, hits, embed_cost, time.perf_counter() - t0, usage=dict(answer._usage))
 
 
+async def ask_rag(question: str, index: RagIndex, settings: Settings, k: int = 3,
+                  use_cache: bool | None = None) -> RagResult:
+    """The M2 brief's entry point: ask one question, get a grounded answer with its sources.
+
+    Same pipeline as rag_answer (the name the API and the eval have used since W6): cache check →
+    retrieve top-k → passages in the prompt → tool-calling Answer. result.answer.sources holds the
+    chunk ids the answer cites (invented ids are dropped); result.hits holds the retrieved passages
+    with source and page span.
+    """
+    return await rag_answer(question, index, settings, k=k, use_cache=use_cache)
+
+
 def passages_footer(hits: list[dict], cached: dict | None = None) -> str:
     """What /ask appends after the streamed answer: the passages it was given (a stream has no sources
     field). W10: on a cache hit, says so first, with the similarity and the question first asked."""

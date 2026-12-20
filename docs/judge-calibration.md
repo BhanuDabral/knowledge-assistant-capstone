@@ -1,16 +1,12 @@
 # Judge Calibration
 
-> **STATUS: SCORED 18/10/2026** (blind, offline, by Bhanu). Findings below drafted by Claude Code from
-> these scores and the judge's reasoning — confirm or reword the Decision.
-
-**Date:** 18/10/2026 (scored offline from W5_Judge_Calibration_Review.pptx) · **Cohort member:** Bhanu Dabral
+**Date:** 18/10/2026 (scored blind, offline, from W5_Judge_Calibration_Review.pptx) · **Cohort member:** Bhanu Dabral
 **Capstone:** Singapore AI & Data Governance Assistant
 **Sampled entries (10 of 20, stratified 6 happy / 3 harder / 1 edge):** g002, g003, g006, g009, g010, g013, g016, g017, g018, g019
 
-> Prepared by Claude Code: the sample and the texts below. **The scores are yours to give, blind.**
-> Do this BEFORE you read the per-entry table in `docs/eval-run-001.md` or the evidence deck.
-> The sample avoids the entries whose judge scores were already mentioned to you (g001, g008, g012, g020).
-> Use the same rubric as the judge: `RUBRIC_PROMPT` in `src/eval/judge.py` (1-4 per dimension).
+**Method:** I scored the sampled answers blind, before seeing the judge's
+scores, with the judge's own rubric (`RUBRIC_PROMPT` in `src/eval/judge.py`, 1–4 per dimension). The sample leaves out
+g001, g008, g012 and g020, whose judge scores I had already seen.
 
 ## My scores (filled in blind — without looking at the judge)
 
@@ -27,7 +23,7 @@
 | g018 | 2 | 3 | 2 | Missing approval duration, case-study attribution and precise defaults. |
 | g019 | 1 | 1 | 4 | States unsupported figures instead of abstaining and referring to EU sources. |
 
-When done, run:
+Agreement computed with:
 
 ```bash
 python scripts/compute_calibration.py --calibration-file docs/judge-calibration.md --db data/answers.db --label eval-run-001

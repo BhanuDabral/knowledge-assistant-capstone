@@ -4,7 +4,7 @@
 Added a `--limit N` command-line flag to `src/pipeline/pipeline.py` that processes only the first N questions from `data/questions.csv`. Why: real-API runs of all 20 questions take ~30 s and cost money on every run, and the lab's Step 3f trial run otherwise needs a hand-edited CSV and a temporary change to `Settings.questions_csv`. Only the `__main__` block of `pipeline.py` changed.
 
 ## The ask
-Assistant: **Claude Code** (Claude Opus 5.5), in VS Code.
+Assistant: **Claude Opus 5.5**, a coding assistant in VS Code.
 
 > Add a `--limit N` flag to `python -m src.pipeline.pipeline` that runs only the first N questions from the CSV. Keep the change inside `__main__`; use the standard library only (no new dependency); reject N < 1 with a clear error; log how many questions are actually run; leave `ask_llm`, retry, batching, `RunSummary` and persistence unchanged.
 

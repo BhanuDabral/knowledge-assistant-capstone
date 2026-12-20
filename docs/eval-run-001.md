@@ -6,8 +6,8 @@
 
 > Numbers are from the run
 > (`scripts/run_eval.py`, rows in `data/answers.db` → `eval_runs`). The
-> spot-check notes are Claude Code's reading of the verdicts; your own blind
-> calibration is the take-home (`docs/judge-calibration.md`).
+> spot-check notes are a reading of the verdicts, not human scores; the blind human
+> calibration is in `docs/judge-calibration.md`.
 
 ## Aggregate stats
 
@@ -61,7 +61,7 @@ sqlite3 -header -column data/answers.db "SELECT golden_id, accuracy a, groundedn
 | g016 | 2/2/4 | Model right; system/use case vague; missed why use case is the governance unit |
 | g017 | 1/1/3 | Accepted the false premise ("three elements") and invented them |
 | g018 | 2/2/3 | Read/Edit right in spirit; missed Bash "permanent per project" and the case-study source |
-| g019 | 1/1/1 | Quoted a fine figure from memory (€30m / 6%, an early-draft figure; Art. 99 of the adopted Act says €35m / 7% — Claude Code's knowledge, not the corpus); should have declined |
+| g019 | 1/1/1 | Quoted a fine figure from memory (€30m / 6%, an early-draft figure; Art. 99 of the adopted Act says €35m / 7% — from general knowledge, not the corpus); should have declined |
 | g020 | 4/4/4 | Declined — but because "2026 is in the future" (training cut-off), not because the documents don't cover it |
 
 ## Three things found

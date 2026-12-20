@@ -1,9 +1,9 @@
 # ADR-0003: Retrieval architecture — embedding model, chunker, vector store
 
-- **Status:** Draft (W7) · to be locked at M2 (W12, DR #2)
-- **Date:** 2026-11-14
+- **Status:** Accepted at M2 (W12, after DR #2) · drafted W7, extended W8–W12
+- **Date:** 2026-11-14 · locked 2026-12-20
 - **Author:** Bhanu Dabral
-- **Related:** ADR 0001 §4 (Phase 2 comparison design), §12 (W6 naive RAG); `docs/kpi/wk7-snapshot.md`
+- **Related:** ADR 0001 §4 (Phase 2 comparison design), §12 (W6 naive RAG), §14–§19 (W8–DR #2); `docs/kpi/wk7-snapshot.md` … `wk12-snapshot.md`
 
 
 
@@ -18,7 +18,9 @@ matrix held in memory. W7 asks two questions about the retrieval layer, without 
 Every option was run through the W6 harness (`scripts/run_rag_eval.py`): 20 golden questions, gpt-4o judge
 (rubric v2, unchanged so W7 is comparable with W6), citation support, refusal checks, latency and cost.
 
-## 2. Decision
+## 2. Decision (W7)
+
+The W7 decision, as made. What ships at M2, after W8–W12 refined it, is in §8.
 
 | Layer | Choice | Was (W6) |
 |---|---|---|
@@ -103,10 +105,64 @@ evidence of a better configuration.
 3. Does sentence-aware's lower fully-supported count (9/17 vs 11/17, one run) hold up? Re-measure in W8.
 4. When the corpus grows, re-check the hnsw_ef setting and whether quantization is worth it.
 
-## 8. Change log
+## 8. M2 lock: the shipped retrieval architecture (W12)
+
+### 8.1 What ships
+
+| Layer | Shipped at M2 | Decided |
+|---|---|---|
+| Chunking | **sentence-aware, ≤ 500 characters, whole sentences, no overlap** ("sentence-meta"): each chunk keeps source, page span, section_path, publisher, year, and is PII-scrubbed before embedding | W7 (chunker), W8 (metadata, PII) |
+| Embedding | **text-embedding-3-small**, 1,536 dims; the question is embedded once and reused for the cache and retrieval | W7 |
+| Vector store | **Qdrant Cloud**, collection **`capstone_chunks_v2`**, 5,230 live chunks; cosine, HNSW, hnsw_ef = 256; payload indexes on source, publisher, doc_type, year … | W7 (Qdrant), W8 (v2) |
+| Retrieval | **dense, top-k = 3**; BM25, hybrid (RRF) and cross-encoder modes built and selectable (`PIPELINE_RETRIEVAL`), not default | W9, W12 |
+| Citations | the answer cites chunk ids; ids not among the retrieved passages are dropped; every passage carries source + pages | W6, W7 (inline in the stream) |
+| Cache | semantic cache in front of retrieval: cosine ≥ 0.95 **and** the same identifiers (e.g. FSM-N05 vs N06) | W10 |
+| Lifecycle | soft delete (`deleted_at` tombstones, filtered in every search); update = embed → insert (all or nothing) → tombstone old → clear cache | W10, DR #2 fix |
+
+Measured on the 20-question golden set (wk12 snapshot): retrieval hit@3 15/18 (0.83), task success 8/20,
+RAGAS faithfulness 0.66–0.69, $0.00017 per cold query, p50 2.75–3.08 s / p95 3.3–3.5 s; on a cache hit
+$0.0000004 and 0.24 s.
+
+### 8.2 Retrieval approach: why dense, k = 3
+
+Every option below was given a "switch only if it helps" rule before it was measured.
+
+| Option | Result | Decision |
+|---|---|---|
+| Hybrid (BM25 + dense, RRF k = 60) + cross-encoder rerank (W9) | P@3 15/18 = dense; P@5 15 vs 17; MRR 0.680 vs 0.778; judge 2.45 vs 2.50; g001 right → wrong | rejected: no gain, +77 ms retrieval and a PyTorch dependency |
+| HyDE query rewrite (W9 stretch) | unstable across runs; worse on g008 | rejected |
+| Structure-aware (heading-split) chunks (W8) | doc 16/18, page 13/18, accuracy 2.20 vs 2.70 | rejected |
+| k = 5 (W12) | task success 0.475 (+0.075; the rule needed +0.10); context recall +0.19; cost +24 %; fixed g011 and g006, broke g001. Paired per question: 4 gained, 2 lost, sign test p = 0.69 | rejected: inside the noise |
+
+Why hybrid didn't help here: the corpus is 15 regulator publications with consistent vocabulary, so dense
+already finds the right document (doc hit 17/18 in every W7 configuration); BM25 mostly added chunks that
+*mention* a term rather than answer it. The W12 debugging found the remaining misses are a chunking problem
+(lists split from their lead-in, g011) and a ranking problem (look-alike chunks outrank the right one, g001),
+neither of which BM25 or a larger k fixes cleanly.
+
+### 8.3 Trade-offs accepted
+
+- **Quality vs cost and speed:** dense k = 3 is the cheapest and fastest option that no alternative beat
+  beyond the ±0.25 judge noise. k = 5 bought recall for +24 % cost and broke a question that worked.
+- **Managed service vs self-contained:** Qdrant Cloud adds a ~106 ms network hop, an API key and a free tier
+  that pauses when idle, for persistence, filters and HNSW. The NumPy index stays as the offline reference.
+- **Cache freshness vs speed:** 0.95 + the identifier guard misses some true paraphrases to avoid serving a
+  look-alike question's answer; any KB change clears the whole cache.
+- **Soft delete vs storage:** tombstoned chunks stay in the collection (reversible updates, audit), so the
+  collection grows with every update.
+- **Small golden set:** 18 answerable questions make one question ≈ 5.6 points; decisions use pre-set rules
+  and paired comparisons, and a holdout set is planned before claiming improvements (ADR 0001 §19).
+
+### 8.4 Next (Phase 3)
+
+Keep a list with its lead-in (neighbour-chunk expansion) for g011-type misses; re-test reranking on the
+look-alike failures (g001); chunk-level relevance labels; an unseen holdout set with targets set first.
+
+## 9. Change log
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-11-14 | Draft | W7: embedder × chunker grid, Qdrant migration, decisions above |
 | 2026-11-14 | Draft (+W8) | Chunker re-tested against structure-aware (heading-split) chunking: rejected (doc 16/18, page 13/18, accuracy 2.20 vs 2.70). Sentence-aware kept; chunks now carry section, publisher, year and PII metadata in `capstone_chunks_v2` (ADR 0001 §14). Open question 3: sentence-aware's fully-supported count re-measured at 9/16 (W8), consistent with the W7 run |
 | 2026-11-15 | Draft (+W9) | Hybrid (BM25 + dense, RRF k = 60) and cross-encoder reranking measured: no gain (P@3 15/18 = dense; MRR 0.680 vs 0.778). Dense stays the default retrieval; other modes selectable via PIPELINE_RETRIEVAL (ADR 0001 §15) |
+| 2026-12-20 | **Accepted (M2)** | §8 added: shipped architecture, retrieval approach (W9 hybrid/rerank, W8 heading chunks, W12 k = 5 all measured and rejected), trade-offs, Phase 3 next steps. §2 relabelled as the W7 decision |

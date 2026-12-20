@@ -18,10 +18,12 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
   - `src/eval/` — Week 5–6 evaluation (golden set, judge, pairwise, RAG measures); Week 11 RAGAS metrics, 8-KPI dashboard, `eval_results` store
   - `src/rag/cache.py` — Week 10 semantic cache (SQLite, cosine threshold + identifier guard)
   - `src/rag/trace.py`, `src/debug/` — Week 12 per-stage pipeline trace, offline debugging drill, live trace
+  - `src/rag/chunker.py`, `embeddings.py`, `store.py`, `retriever.py` — Milestone 2 file names: each re-exports the code above (`M2_SUBMISSION.md`)
 - `eval/` — Week 11 eval-as-code pytest suite and the baseline-anchored thresholds (`thresholds.json`)
 - `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
 - `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
-- `docs/dr/` — Design Review one-pagers (DR #1, DR #2)
+- `docs/dr/` — Design Review one-pagers (DR #1, DR #2) and the M2 one-pager (400–500 words, `dr2-onepager.md`)
+- `M2_SUBMISSION.md` — Capstone Milestone 2: where each deliverable is, deviations from the brief, human review
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
 - `data/corpus/SOURCES.md` — the 15-document IMDA / PDPC / MAS corpus with official URLs (PDFs kept locally in the gitignored `data/corpus/raw/`)
@@ -332,7 +334,7 @@ change since are in **ADR 0001 §19**; the one-pager was revised to match.
 python scripts/compare_runs.py --a wk11-live-1,wk11-live-2 --b wk12-k5-1,wk12-k5-2 --name-a "k = 3" --name-b "k = 5"   # paired, per question, $0
 .venv/bin/python scripts/run_ragas_eval.py label-declines --labels <label> …     # decline labels for older runs (~$0.001)
 # .env: PIPELINE_SYSTEM_PROMPT_FILE=data/prompt-v2.txt (default) | prompt-v3.txt | prompt-v3.1.txt   (clear the cache after switching)
-pytest                                               # 214 tests, offline (+ `pytest eval`: 27)
+pytest                                               # 214 tests at the time, offline (+ `pytest eval`: 27)
 ```
 
 - [x] `scripts/compare_runs.py`: per-question outcomes, run-to-run flips and a sign test (k = 5's real effect: g006 + g011 vs g001)
@@ -341,3 +343,21 @@ pytest                                               # 214 tests, offline (+ `py
 - [x] Eval gate: faithfulness and relevance over answered rows only; declines labelled per row and gated separately (`_refusals` in `eval/thresholds.json`); hand corrections in `eval/decline_overrides.json`
 - [x] KPI 1 target revised 3.5 → 3.0 before the holdout run: the oracle condition scored 3.25
 - [ ] Phase 3: chunk-level answer labels, one retrieval fix (lists with their lead-in), an unseen holdout set, lifecycle tests on the cloud cluster
+
+## Milestone 2 (M2) submission
+
+The Capstone Milestone 2 brief names files the weekly labs built under other names. `M2_SUBMISSION.md` maps each
+of its 10 deliverables to the code, lists where the build differs from the brief (Qdrant, not Chroma; the M1 golden
+set's 14 / 4 / 2 mix; dense retrieval shipped) and why, and where the human review is.
+
+```bash
+python -m scripts.kb_add    "data/corpus/raw/<new>.pdf"            # add a NEW document (refuses one already live)
+python -m scripts.kb_update "data/corpus/raw/MAS Notice FSM-N05.pdf"  # replace a live document (--history / --restore)
+python -m scripts.kb_delete "MAS Notice FSM-N05.pdf"                # soft delete (tombstones; reversible)
+pytest                                                             # 226 tests, offline (+ `pytest eval`: 27)
+```
+
+- [x] `src/rag/chunker.py`, `embeddings.py`, `store.py`, `retriever.py` and `ask_rag()`: the brief's names over the shipped code (re-exports, not copies; `tests/test_m2_layout.py`)
+- [x] `scripts/kb_add.py`, `kb_update.py`, `kb_delete.py` over `scripts/update_document.py` (`--only add|update` guard)
+- [x] ADR 0003 accepted at M2: §8 shipped architecture, retrieval approach (hybrid/rerank, heading chunks, k = 5 measured and rejected), trade-offs
+- [x] DR #2 one-pager, 486 words (`docs/dr/dr2-onepager.md`; the PDF is in the submission zip only)

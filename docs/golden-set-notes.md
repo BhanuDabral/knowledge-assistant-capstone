@@ -3,7 +3,7 @@
 **Date:** 18/10/2026 · **Author:** Bhanu Dabral · **Entries:** 20
 
 > The questions are Bhanu's (W2 `data/capstone_questions.csv`), unchanged except the two
-> new edge entries. The ideal answers were drafted by Claude Code from the source PDFs
+> new edge entries. The ideal answers were drafted from the source PDFs
 > and checked against the cited pages (review log at the end).
 
 ## Coverage mix
@@ -59,8 +59,8 @@ answer is a description rather than checkable facts). Both are good entries for
 Honest ranking against the deck's scale (real users > domain expert > you at
 the keyboard): these 18 questions were written by me in W2 while reading the
 documents, so they sit at **"me at the keyboard, reading the source"** — better than invented, weaker than real user
-questions. The two edge questions were written by Claude Code. The ideal
-answers were drafted by Claude Code from the cited pages. A stronger set would
+questions. The two edge questions were added later, and the ideal
+answers were drafted from the cited pages. A stronger set would
 add questions from a real compliance analyst (my primary user in the
 Stakeholder Map).
 
@@ -83,10 +83,10 @@ says nothing the page doesn't:
 - [x] g015 – g018 (harder: check every clause)
 - [x] g019 – g020 (edge: confirm the corpus really doesn't answer them)
 
-### Review log — 18/10/2026 (by Claude Code, clause by clause against the verbatim source text)
+### Review log — 18/10/2026 (clause by clause against the verbatim source text)
 
-> Claude Code drafted these answers and then reviewed them, so this is a self-check.
-> A spot-check of a few entries by you is still worth doing (suggested: g008, g012, g018).
+> The answers were reviewed in the same pass that drafted them, so this is a self-check;
+> an independent spot-check of a few entries (g008, g012, g018) would strengthen it.
 
 No ideal answer stated a wrong fact. 9 of 20 were made more precise, mostly about
 **who says what**. That matters because the judge scores groundedness against

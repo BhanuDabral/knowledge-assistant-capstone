@@ -15,6 +15,9 @@ What it does (docs/runbooks/document_update.md):
        Insert-then-tombstone: the document always has a live version (DR #2, ADR 0001 §19)
     5. append a row to docs/kb-changelog.md (date, file, counts, kb_version)
 
+M2 names (scripts/kb_add.py, kb_update.py, kb_delete.py) run this script with --only add, --only update
+or --remove: add refuses a document that is already live, update refuses one that isn't.
+
 The collection is the app's: PIPELINE_RAG_INDEX=qdrant:<name> from .env, or --collection.
 A running API sees the change at once in dense mode (the live filter runs in Qdrant); in a BM25 /
 hybrid mode, restart it so its in-memory BM25 index is rebuilt without the old chunks.
@@ -53,6 +56,15 @@ def log_change(collection: str, result: dict, action: str, path: Path = CHANGELO
            f"{result['tombstoned']} | {result['ingested']} | {cleared} | {result.get('kb_version', '—')} |\n")
     with path.open("a", encoding="utf-8") as f:
         f.write(row)
+
+
+def only_check(only: str | None, source: str, live: int) -> str | None:
+    """--only add / --only update (the M2 kb_add / kb_update scripts): an error message, or None to go on."""
+    if only == "add" and live:
+        return f"{source} already has {live} live chunks: use scripts/kb_update.py to replace it"
+    if only == "update" and not live:
+        return f"{source} has no live chunks: use scripts/kb_add.py to add it"
+    return None
 
 
 def collection_from(args) -> str:
@@ -98,6 +110,9 @@ async def main(args) -> int:
               f"cache cleared: {n_cleared if not args.keep_cache else 'NO (--keep-cache)'}. Logged in {CHANGELOG}")
         return 0
 
+    if not args.remove and (problem := only_check(args.only, source, index.count(source))):
+        raise SystemExit(problem)
+
     if args.dry_run:
         if args.remove:
             print(f"Dry run: --remove would tombstone {index.count(source)} chunks and insert none.")
@@ -138,6 +153,8 @@ def parse_args(argv=None):
     p.add_argument("document", help="path to the new version (or, with --remove, the file name)")
     p.add_argument("--collection", help="Qdrant collection (default: from PIPELINE_RAG_INDEX)")
     p.add_argument("--remove", action="store_true", help="retire the document: tombstone only")
+    p.add_argument("--only", choices=("add", "update"),
+                   help="add: refuse if the document is already live; update: refuse if it isn't (M2 kb_* scripts)")
     p.add_argument("--keep-cache", action="store_true",
                    help="do NOT clear the semantic cache (batch updates only; clear once at the end)")
     p.add_argument("--no-scrub", action="store_true", help="skip PII scrubbing (comparison runs only)")
