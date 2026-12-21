@@ -8,6 +8,8 @@ Assumes your FastAPI service is running on port 8000.
 Two modes (W13):
   Ask (RAG)   POST /ask — the answer streams back, then the passages it was given (W6–W12, unchanged)
   Agent       POST /agent — the four-tool agent: which tool it picked, the arguments, what came back, the answer
+W14: each agent step shows its status — ✓ ok · ⚠ degraded (the tool failed; answered without it) · ⛔ blocked
+(a defense refused it) — plus why the loop stopped and any citation the guard removed.
 """
 import json
 
@@ -28,7 +30,8 @@ if mode == "Ask (RAG)":
 else:
     st.caption("W13 agent: it decides which tool to call (search_documents, query_sql, calculate, search_web), "
                "calls it, reads the result and answers. Web search runs on offline placeholders unless "
-               "TAVILY_API_KEY is set.")
+               "TAVILY_API_KEY is set. W14: every tool call runs under retry, a circuit breaker and "
+               "permissioning, so a failing tool shows as ⚠ degraded or ⛔ blocked instead of crashing the answer.")
 
 with st.form(key="ask_form", clear_on_submit=False):
     question = st.text_input(
@@ -50,16 +53,24 @@ def ask_stream(question: str) -> None:
                 placeholder.markdown(answer)
 
 
+STATUS_ICON = {"ok": "✓", "degraded": "⚠ degraded", "blocked": "⛔ blocked"}   # W14
+STOP_TEXT = {"final": "answered", "max_steps": "stopped at the step budget"}
+
+
 def ask_agent(question: str) -> None:
     with st.spinner("The agent is choosing a tool…"):
         response = requests.post(f"{API}/agent", json={"question": question}, timeout=90)
     response.raise_for_status()
     r = response.json()
     st.markdown(r["answer"])
+    stop = r.get("stop_reason", "max_steps" if r["stopped"] else "final")
     st.markdown(f"**Agent steps** · router `{r['router']}` · {len(r['steps'])} tool call(s) · "
-                f"${r['cost_usd']:.5f} · {r['latency_s']:.2f} s" + (" · stopped at the step budget" if r["stopped"] else ""))
+                f"${r['cost_usd']:.5f} · {r['latency_s']:.2f} s · stop: {STOP_TEXT.get(stop, stop)}")
+    if r.get("dropped_citations"):
+        st.warning("Citation guard removed: " + ", ".join(r["dropped_citations"]) + " (not among the retrieved passages)")
     for i, s in enumerate(r["steps"], 1):
-        with st.expander(f"{i}. {s['tool']} {'✓' if s['ok'] else '✗'}", expanded=True):
+        status = s.get("status", "ok" if s["ok"] else "degraded")
+        with st.expander(f"{i}. {s['tool']} {STATUS_ICON.get(status, status)}", expanded=True):
             st.code(json.dumps(s["args"], indent=2, ensure_ascii=False), language="json", wrap_lines=True)
             st.text(s["observation"])
 

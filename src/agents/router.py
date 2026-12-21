@@ -7,12 +7,15 @@ FINAL ANSWER.
   StubRouter — a deterministic, offline stand-in that routes by keyword, so the loop, the selection harness and
                the tests run with no API key. It is a test double for the MECHANICS, not a router to measure:
                its keywords are written by hand, so its selection accuracy says nothing about tool design.
+  ScriptedRouter (W14) — the course's MockLLM "script" mode: fixed decisions in order, or a function. It mocks the
+               LLM for tests and the failure gauntlet: deterministic, free, milliseconds.
 """
 from __future__ import annotations
 
 import json
 import re
 from dataclasses import dataclass, field
+from typing import Callable
 
 from src.agents.tools.base import Tool
 from src.pipeline.cost import compute_cost_usd
@@ -24,6 +27,34 @@ class Decision:
     final: str | None = None
     cost_usd: float = 0.0                         # capstone: what this routing step cost (LLMRouter)
     usage: dict = field(default_factory=dict)
+
+    @staticmethod
+    def call(name: str, **args) -> "Decision":
+        return Decision(tool_call=(name, args))
+
+    @staticmethod
+    def answer(text: str) -> "Decision":
+        return Decision(final=text)
+
+
+# ─── scripted router: mock the LLM (W14) ────────────────────────────────────
+class ScriptedRouter:
+    """Returns the script's decisions in order (then a final "(no more scripted responses)"), or, given `fn`,
+    whatever fn(question, tools, history) returns — e.g. a model that never stops calling tools."""
+
+    name = "scripted"
+
+    def __init__(self, script: list[Decision] | None = None,
+                 fn: Callable[[str, list[Tool], list[dict]], Decision] | None = None):
+        self.script = list(script or [])
+        self.fn = fn
+        self.calls = 0
+
+    def route(self, question: str, tools: list[Tool], history: list[dict]) -> Decision:
+        self.calls += 1
+        if self.fn is not None:
+            return self.fn(question, tools, history)
+        return self.script.pop(0) if self.script else Decision(final="(no more scripted responses)")
 
 
 # ─── deterministic offline router ───────────────────────────────────────────

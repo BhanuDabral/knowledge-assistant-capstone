@@ -1,27 +1,42 @@
-"""src/agents/agent.py — the agent loop (W13; the course's three_tool_agent.py, with four tools).
+"""src/agents/agent.py — the agent loop (W13; hardened in W14).
 
-The whole of "an agent" is this loop:
+The whole of "an agent" is this loop (ReAct: reason → act → observe → repeat):
 
     decide (which tool?) → call it → observe the result → decide again → answer
 
 The intelligence is in the router (which tool) and the tools (what they do); the loop runs the cycle until the
 router produces a final answer or the step budget runs out. Built by hand, no framework (LangGraph: W16).
 
-Capstone additions: cost and latency per run (router tokens + tool costs, so KPIs 6 and 7 cover the agent too),
-the router's name in the result, and default_tools() built around the app's own index and settings.
-There are no retries yet: idempotency is declared on every tool so W14's failure handling can use it.
+W13: cost and latency per run (router tokens + tool costs, so KPIs 6 and 7 cover the agent too), the router's name
+in the result, and default_tools() built around the app's own index and settings.
+
+W14 (failure-oriented design, ADR 0005): every tool call goes through a DefensePolicy (permissioning, circuit
+breaker, retry for idempotent tools, fast-fail), so a failing tool degrades the answer instead of crashing the
+run; each step carries a status (ok · degraded · blocked); the step budget (`max_steps`, the course's max_iter
+guard) stops a runaway loop; and a cited-id guard removes any chunk id the final answer cites that no
+search_documents step returned (the silent-failure defense /ask has had since W6).
 """
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 from typing import Any
 
+from src.agents.defenses import DefensePolicy, PermanentError, TransientError
 from src.agents.router import Decision, LLMRouter, StubRouter
 from src.agents.tools import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, Tool
 from src.agents.tools.query_sql import DB_PATH
 from src.pipeline.settings import Settings
+
+MAX_STEPS = 4
+# a chunk id anywhere in the answer, e.g. [veritas-document-3a:p12:c40] or "chunk ids: a:p1:c2, b:p3:c4" — the shape
+# is distinctive enough to match bare (w14-live-1 found gpt-4o-mini writing a list, which a one-id-per-bracket
+# pattern missed)
+_CHUNK_ID = re.compile(r"(?<![\w.-])([a-z0-9][a-z0-9._-]*:p\d+:c\d+)(?!\w)")
+_EMPTIED = re.compile(r"\s*[\[(][A-Za-z :]*(?:[:\s]|(?<=[\[(]))[\])]")            # "[source: chunk ids: ]", "(see )"
+_RETRIEVED = re.compile(r"^\[([^\]]+)\] ", re.M)                          # search_documents output lines
 
 
 def default_tools(index, settings: Settings, offline_web: bool | None = None,
@@ -31,21 +46,70 @@ def default_tools(index, settings: Settings, offline_web: bool | None = None,
             SearchWebTool(offline=offline_web)]
 
 
+def guard_citations(answer: str, steps: list[dict]) -> tuple[str, list[str]]:
+    """Silent-failure defense: drop chunk ids the answer cites that no successful search_documents step returned."""
+    retrieved = {cid for s in steps if s["tool"] == "search_documents" and s["status"] == "ok"
+                 for cid in _RETRIEVED.findall(s["observation"])}
+    dropped = list(dict.fromkeys(c for c in _CHUNK_ID.findall(answer) if c not in retrieved))
+    if not dropped:
+        return answer, []
+    for c in dropped:
+        e = re.escape(c)
+        for pat in (rf"\s*\[{e}\]", rf"{e}\s*,\s*", rf"\s*,\s*{e}", e):    # [id] · first in a list · later · bare
+            answer = re.sub(pat, "", answer)
+    answer = _EMPTIED.sub("", answer)
+    answer = re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", answer)).strip()
+    what = "a citation to a passage that was" if len(dropped) == 1 else f"{len(dropped)} citations to passages that were"
+    return answer + f"\n\n(Removed {what} not retrieved: {', '.join(dropped)}.)", dropped
+
+
 class Agent:
-    def __init__(self, tools: list[Tool], router: Any):
+    def __init__(self, tools: list[Tool], router: Any, policy: DefensePolicy | None = None):
         self.tools = tools
         self.by_name = {t.name: t for t in tools}
         self.router = router
+        self.policy = policy                  # None = the bare loop (tests, and the W14 "before" demo)
 
-    def run(self, question: str, max_steps: int = 4) -> dict:
+    def _execute(self, name: str, args: dict) -> tuple[str, str]:
+        """Run one tool call → (observation, status ∈ {ok, degraded, blocked}). Never raises."""
+        tool = self.by_name.get(name)
+        if tool is None:
+            return f"[unknown tool '{name}' — use one of: {', '.join(self.by_name)}]", "degraded"
+
+        def call() -> str:
+            try:
+                return tool.call(args or {})
+            except (TransientError, PermanentError, TimeoutError, ConnectionError):
+                raise                                     # already typed: the policy retries or fast-fails
+            except Exception as e:                        # bad / hallucinated arguments, bad schema = permanent
+                raise PermanentError(" ".join(str(e).split())) from e
+
+        if self.policy is not None:
+            obs, status = self.policy.guard(tool, call)
+        else:                                             # bare loop: a failure is reported, not survived
+            try:
+                obs, status = call(), "ok"
+            except Exception as e:  # noqa: BLE001
+                obs, status = f"{name} error: {e}", "degraded"
+        if status == "ok":                                # errors a tool reports as text (the course's way)
+            if obs.startswith(f"{name} DENIED"):
+                status = "blocked"                        # the SQL rails refused it
+            elif obs.startswith(f"{name} error"):
+                status = "degraded"
+        return obs, status
+
+    def run(self, question: str, max_steps: int = MAX_STEPS) -> dict:
         t0 = time.perf_counter()
         history: list[dict] = []          # OpenAI-style assistant/tool turns
         steps: list[dict] = []
         cost = 0.0
 
-        def result(answer: str, stopped: bool) -> dict:
+        def result(answer: str, stop_reason: str) -> dict:
+            answer, dropped = guard_citations(answer, steps)
             return {"question": question, "answer": answer, "steps": steps,
-                    "tool_used": steps[-1]["tool"] if steps else None, "stopped": stopped,
+                    "tool_used": steps[-1]["tool"] if steps else None,
+                    "stopped": stop_reason == "max_steps", "stop_reason": stop_reason,
+                    "dropped_citations": dropped,
                     "router": getattr(self.router, "name", type(self.router).__name__),
                     "cost_usd": round(cost, 6), "latency_s": round(time.perf_counter() - t0, 3)}
 
@@ -53,35 +117,38 @@ class Agent:
             decision: Decision = self.router.route(question, self.tools, history)
             cost += decision.cost_usd
             if decision.final is not None:
-                return result(decision.final, stopped=False)
+                return result(decision.final, "final")
             name, args = decision.tool_call
             tool = self.by_name.get(name)
-            ok = False
-            if tool is None:
-                obs = f"error: unknown tool '{name}'"
-            else:
-                try:
-                    obs = tool.call(args)
-                    ok = not obs.startswith((f"{name} error", f"{name} DENIED"))
-                    cost += tool.last_cost_usd
-                except Exception as e:  # noqa: BLE001 - surface to the agent, don't crash
-                    obs = f"{name} argument error: {e}"
-            steps.append({"tool": name, "args": args, "observation": obs, "ok": ok})
+            if tool is not None:
+                tool.last_cost_usd = 0.0
+            obs, status = self._execute(name, args)
+            if tool is not None:
+                cost += tool.last_cost_usd
+            steps.append({"tool": name, "args": args, "observation": obs, "status": status, "ok": status == "ok"})
             call_id = f"call_{i}"
             history.append({"role": "assistant", "content": None,
                             "tool_calls": [{"id": call_id, "type": "function",
                                             "function": {"name": name, "arguments": json.dumps(args)}}]})
             history.append({"role": "tool", "tool_call_id": call_id, "content": obs})
-        return result("(stopped: max steps reached)", stopped=True)
+        # the step-budget guard (the course's max_iter): non-negotiable, one bad model response can loop forever
+        return result("(stopped after the maximum number of steps — I couldn't reach a final answer safely.)",
+                      "max_steps")
 
 
 def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_web: bool | None = None,
-                db_path: Path | str = DB_PATH, client=None) -> Agent:
-    """The 4-tool agent. use_llm defaults to the real router unless the app runs on the fake LLM (tests)."""
+                db_path: Path | str = DB_PATH, client=None, hardened: bool = True,
+                policy: DefensePolicy | None = None) -> Agent:
+    """The 4-tool agent, hardened by default. use_llm defaults to the real router unless the app runs on the fake
+    LLM (tests)."""
     tools = default_tools(index, settings, offline_web=offline_web, db_path=db_path)
     if use_llm is None:
         use_llm = not settings.use_fake
+    if hardened and policy is None:
+        policy = DefensePolicy()
     if use_llm:
         key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
-        return Agent(tools, LLMRouter(model=settings.model, api_key=key, client=client))
-    return Agent(tools, StubRouter())
+        router: Any = LLMRouter(model=settings.model, api_key=key, client=client)
+    else:
+        router = StubRouter()
+    return Agent(tools, router, policy=policy if hardened else None)

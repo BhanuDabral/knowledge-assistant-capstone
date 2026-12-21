@@ -1,0 +1,23 @@
+{
+  "scenario": "S3",
+  "title": "A citation to a passage nobody retrieved",
+  "symptom": "The answer cites a chunk id no search returned.",
+  "survived": true,
+  "question": "When does the PDPA research exception apply?",
+  "answer": "The research exception applies only if the research needs personal data [pdpa-research:p1:c14] and the results aren't used to decide about individuals.\n\n(Removed a citation to a passage that was not retrieved: advisory-guidelines-pdpa:p88:c412.)",
+  "stop_reason": "final",
+  "dropped_citations": [
+    "advisory-guidelines-pdpa:p88:c412"
+  ],
+  "steps": [
+    {
+      "tool": "search_documents",
+      "args": {
+        "query": "PDPA research exception",
+        "publisher": "PDPC"
+      },
+      "status": "ok",
+      "observation": "search_documents: 3 passages for 'PDPA research exception'\n[pdpa-research:p1:c14] pdpa-research.txt p.1: The PDPA research exception applies only when the research cannot reasonably be done without personal data and the results are not used to make decisions about\n[pdpa-research:p1:c12] pdpa-research.txt p.1: The PDPA research exception applies only when the research cannot reasonably be done without personal data and the results are not used to make decisions about\n[pdpa-research:p1:c10] pdpa-research.txt p.1: The PDPA research exception applies only when the research cannot reasonably be done without personal data and the results are not used to make decisions about"
+    }
+  ]
+}

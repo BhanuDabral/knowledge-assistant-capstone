@@ -1,0 +1,21 @@
+{
+  "scenario": "S1",
+  "title": "Rate limit on the document search",
+  "symptom": "Qdrant answers 429 twice, then works.",
+  "survived": true,
+  "question": "What are the FEAT principles?",
+  "answer": "The FEAT principles are fairness, ethics, accountability and transparency.",
+  "stop_reason": "final",
+  "dropped_citations": [],
+  "steps": [
+    {
+      "tool": "search_documents",
+      "args": {
+        "query": "FEAT principles",
+        "publisher": "MAS"
+      },
+      "status": "ok",
+      "observation": "search_documents: 3 passages for 'FEAT principles'\n[feat-principles:p1:c7] feat-principles.txt p.1: The FEAT principles cover fairness, ethics, accountability and transparency in the use of AI and data analytics by financial institutions.\n[feat-principles:p1:c6] feat-principles.txt p.1: The FEAT principles cover fairness, ethics, accountability and transparency in the use of AI and data analytics by financial institutions.\n[feat-principles:p1:c5] feat-principles.txt p.1: The FEAT principles cover fairness, ethics, accountability and transparency in the use of AI and data analytics by financial institutions."
+    }
+  ]
+}

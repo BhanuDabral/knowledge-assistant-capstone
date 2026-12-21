@@ -1,0 +1,44 @@
+{
+  "scenario": "S4",
+  "title": "The vector database keeps timing out",
+  "symptom": "Every search times out; the model tries four times.",
+  "survived": true,
+  "question": "How is FEAT fairness assessed?",
+  "answer": "The document search is unavailable right now, so I can't answer from the publications.",
+  "stop_reason": "final",
+  "dropped_citations": [],
+  "steps": [
+    {
+      "tool": "search_documents",
+      "args": {
+        "query": "FEAT fairness assessment (try 1)"
+      },
+      "status": "degraded",
+      "observation": "[search_documents failed (transient: TimeoutError: Qdrant read timed out after 10 s) after 3 attempts; answer without it]"
+    },
+    {
+      "tool": "search_documents",
+      "args": {
+        "query": "FEAT fairness assessment (try 2)"
+      },
+      "status": "degraded",
+      "observation": "[search_documents failed (transient: TimeoutError: Qdrant read timed out after 10 s) after 3 attempts; answer without it]"
+    },
+    {
+      "tool": "search_documents",
+      "args": {
+        "query": "FEAT fairness assessment (try 3)"
+      },
+      "status": "degraded",
+      "observation": "[search_documents failed (transient: TimeoutError: Qdrant read timed out after 10 s) after 3 attempts; answer without it]"
+    },
+    {
+      "tool": "search_documents",
+      "args": {
+        "query": "FEAT fairness assessment (try 4)"
+      },
+      "status": "degraded",
+      "observation": "[search_documents unavailable — circuit open after 3 failed calls; retry in 30 s; answer without it]"
+    }
+  ]
+}

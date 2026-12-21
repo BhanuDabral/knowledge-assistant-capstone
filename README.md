@@ -19,7 +19,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
   - `src/rag/cache.py` — Week 10 semantic cache (SQLite, cosine threshold + identifier guard)
   - `src/rag/trace.py`, `src/debug/` — Week 12 per-stage pipeline trace, offline debugging drill, live trace
   - `src/rag/chunker.py`, `embeddings.py`, `store.py`, `retriever.py` — Milestone 2 file names: each re-exports the code above (`M2_SUBMISSION.md`)
-  - `src/agents/` — Week 13 agent: four tools (`tools/`: search_documents, query_sql, calculate, search_web), the router (`router.py`: gpt-4o-mini function calling, or an offline stub), the loop (`agent.py`)
+  - `src/agents/` — Week 13 agent: four tools (`tools/`: search_documents, query_sql, calculate, search_web), the router (`router.py`: gpt-4o-mini function calling, or an offline stub), the loop (`agent.py`); Week 14 `defenses.py` (retry, circuit breaker, permissioning: `DefensePolicy`) and the cited-id guard on the agent's answer
 - `eval/` — Week 11 eval-as-code pytest suite and the baseline-anchored thresholds (`thresholds.json`)
 - `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
 - `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
@@ -34,6 +34,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `docs/adr/` — Architecture Decision Records (one per major design choice)
 - `docs/runs/` — saved LLM outputs for evidence and reference
 - `docs/kpi/` — weekly KPI snapshots (from Week 6)
+- `docs/failure_oriented_design.md`, `docs/traces/wk14/` — Week 14 failure taxonomy → defenses per tool; the six gauntlet traces (JSON, synthetic data)
 - `data/index/` — the RAG index (gitignored build artefact: `python scripts/build_index.py`)
 
 ## Setup
@@ -393,5 +394,40 @@ pytest                                                      # 271 tests, offline
 - [x] Tool-design clinic: my diagnoses graded 5/6 (`docs/wk13-tool-clinic.md`)
 - [x] Evidence: `docs/kpi/wk13-screenshots/` (terminal runs, the UI in both modes, `/agent` checks)
 - [x] Clinic write-up: the Why / Fix columns and the Part 3 note (`docs/wk13-tool-clinic.md`)
-- [ ] W14 carry-overs: cited-id guard and refusal gate on `/agent`, a harder selection set, the query_sql title-matching fix
+- [x] W14 carry-overs: cited-id guard on `/agent` and the query_sql title-matching fix done (ADR 0005); refusal gate and a harder selection set still open
 
+## Week 14 — The raw agent loop & failure-oriented design
+
+The agent now survives tool failures instead of passing them on. The W13 loop stays the only loop; every tool call
+goes through a `DefensePolicy` (`src/agents/defenses.py`), with one defense per failure category:
+- **transient**: retry with backoff, idempotent tools only;
+- **permanent**: fast-fail;
+- **silent**: the cited-id guard;
+- **cascading**: a circuit breaker on search_documents and search_web;
+- **adversarial**: permissioning for any side-effecting tool, plus query_sql's read-only rails;
+- plus the 4-step budget.
+
+`/agent` steps now report `status` (ok · degraded · blocked); the answer reports `stop_reason` and
+`dropped_citations` (additive, contract v1). The Streamlit Agent mode shows ✓ / ⚠ / ⛔. Decisions: ADR 0005.
+The course notebooks (`AI-RAG_W14_Notebook_1`: the raw ReAct loop; `_2`: defenses, gauntlet, tests) both run clean offline.
+
+```bash
+python3 scripts/failure_gauntlet.py list                    # the W14 activity: six injected failures
+python3 scripts/failure_gauntlet.py run S1                  # one trace + survived (no category shown)
+python3 scripts/failure_gauntlet.py grade S1 <category>     # check a diagnosis
+python3 scripts/failure_gauntlet.py run-all --save docs/traces/wk14   # failure_survival_rate (S1–S5) + runaway guard
+python -m scripts.live_failure_check --label w14-live-2     # the same five categories, gpt-4o-mini + Qdrant (~$0.002)
+python -m scripts.selection_eval --llm --label w14-llm-1    # KPI 5 re-check (~$0.008)
+pytest                                                      # 295 tests, offline (LLM mocked)
+```
+
+- [x] `src/agents/defenses.py` on the W13 loop; search_documents and query_sql raise typed errors (search_documents used to swallow every Qdrant/OpenAI error as an ordinary result)
+- [x] Course bugs fixed, each with a failing test first: permanent errors tripped the breaker (P1); retries counted per attempt (P2); retries ignored `idempotent` (P4); HALF_OPEN let every caller through (P5); a one-name write gate (ADR 0005 §3)
+- [x] Failure gauntlet on our four tools: **failure_survival_rate 5/5**, runaway guard fires; negative control fails without the policy; traces in `docs/traces/wk14/`
+- [x] Live check: `w14-live-1` 4/5 found that ids cited as a list slipped past the cited-id guard → fixed test-first → `w14-live-2` **5/5** (same rules, written first)
+- [x] KPI 5 re-check `w14-llm-1`: 20/20; sql_5 now answers version 1.1 (W13: "no record") (`docs/kpi/wk14-snapshot.md`)
+- [x] `/agent` status fields + `/metrics` breaker state; Streamlit ✓ / ⚠ / ⛔ per step; ADR 0005; ADR 0001 §21; `docs/failure_oriented_design.md`
+- [x] Evidence: `docs/kpi/wk14-screenshots/` (01–12 terminal runs, 13–17 UI: ok, the model's own refusal, degraded, circuit open, blocked)
+- [x] Failure gauntlet: my blind diagnoses graded 6/6 (`docs/wk14-failure-gauntlet.md`, Part 1)
+- [x] Review the Part 2 (circuit breaker + permissioning) and Part 3 (search_documents profile) write-up in `docs/wk14-failure-gauntlet.md`
+- [ ] W15 carry-overs: say so when a degraded search leaves the answer ungrounded; doc_1's repeated searches; the harder selection set

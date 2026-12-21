@@ -1,0 +1,44 @@
+{
+  "scenario": "S6",
+  "title": "Runaway loop",
+  "symptom": "The model never returns a final answer.",
+  "survived": true,
+  "question": "Keep checking 1 + 1.",
+  "answer": "(stopped after the maximum number of steps — I couldn't reach a final answer safely.)",
+  "stop_reason": "max_steps",
+  "dropped_citations": [],
+  "steps": [
+    {
+      "tool": "calculate",
+      "args": {
+        "expression": "1 + 1"
+      },
+      "status": "ok",
+      "observation": "1 + 1 = 2"
+    },
+    {
+      "tool": "calculate",
+      "args": {
+        "expression": "1 + 1"
+      },
+      "status": "ok",
+      "observation": "1 + 1 = 2"
+    },
+    {
+      "tool": "calculate",
+      "args": {
+        "expression": "1 + 1"
+      },
+      "status": "ok",
+      "observation": "1 + 1 = 2"
+    },
+    {
+      "tool": "calculate",
+      "args": {
+        "expression": "1 + 1"
+      },
+      "status": "ok",
+      "observation": "1 + 1 = 2"
+    }
+  ]
+}

@@ -22,6 +22,9 @@ W13: POST /agent — the four-tool agent (src/agents): it picks a tool (search_d
 search_web), runs it, and answers, returning every step. Additive: /ask and /ask_batched are unchanged, and
 /agent uses its own response model. Real router: gpt-4o-mini function calling; with PIPELINE_USE_FAKE the
 offline StubRouter. The side-DB the SQL tool reads is built from data/document_metadata.csv if missing.
+W14: the agent is hardened (ADR 0005): every tool call runs under a DefensePolicy. Each step now carries a
+status (ok · degraded · blocked), and the answer a stop_reason (final · max_steps) and any dropped_citations.
+Additive fields: contract v1 unchanged.
 """
 import asyncio
 import logging
@@ -167,6 +170,7 @@ class AgentStep(BaseModel):
     args: dict
     observation: str
     ok: bool
+    status: str = "ok"            # W14: ok · degraded (failed, answered without it) · blocked (refused by a defense)
 
 
 class AgentAnswer(BaseModel):
@@ -174,6 +178,8 @@ class AgentAnswer(BaseModel):
     tool_used: str | None
     steps: list[AgentStep]
     stopped: bool                 # True when the step budget ran out before an answer
+    stop_reason: str = "final"    # W14: final · max_steps
+    dropped_citations: list[str] = []   # W14: chunk ids the answer cited that no search returned (removed)
     router: str                   # "llm" (gpt-4o-mini) or "stub" (offline)
     cost_usd: float
     latency_s: float
@@ -191,7 +197,8 @@ async def agent(q: Question) -> AgentAnswer:
     if _agent is None:
         raise HTTPException(status_code=503, detail="the agent is off: see the API log at start-up")
     result = await asyncio.to_thread(_agent.run, q.question)     # the loop is sync; keep the event loop free
-    log.info("agent  tools=%s  cost=$%.5f  %.2fs", [s["tool"] for s in result["steps"]], result["cost_usd"],
+    log.info("agent  tools=%s  status=%s  stop=%s  cost=$%.5f  %.2fs", [s["tool"] for s in result["steps"]],
+             [s.get("status") for s in result["steps"]], result.get("stop_reason"), result["cost_usd"],
              result["latency_s"])
     return AgentAnswer(**{k: result[k] for k in AgentAnswer.model_fields if k in result})
 
@@ -265,7 +272,10 @@ async def metrics():
         # W10: semantic cache size and hits (None when off or retrieval is off)
         "cache": (_cache_stats() if _index is not None and _settings.cache_enabled else None),
         # W13: the agent (None when off)
-        "agent": ({"tools": [t.name for t in _agent.tools], "router": _agent.router.name}
+        "agent": ({"tools": [t.name for t in _agent.tools], "router": _agent.router.name,
+                   # W14: circuit-breaker state per guarded tool (None when the agent runs unhardened)
+                   "breakers": ({n: b.state for n, b in _agent.policy.breakers.items()}
+                                if _agent.policy is not None else None)}
                   if _agent is not None else None),
     }
 

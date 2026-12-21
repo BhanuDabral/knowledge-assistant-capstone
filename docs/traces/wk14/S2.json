@@ -1,0 +1,20 @@
+{
+  "scenario": "S2",
+  "title": "Missing required argument",
+  "symptom": "The model calls query_sql without the SQL.",
+  "survived": true,
+  "question": "How many MAS documents are there?",
+  "answer": "I couldn't run that query, so I can't give the count.",
+  "stop_reason": "final",
+  "dropped_citations": [],
+  "steps": [
+    {
+      "tool": "query_sql",
+      "args": {
+        "purpose": "count MAS documents"
+      },
+      "status": "degraded",
+      "observation": "[query_sql failed (permanent: 1 validation error for QuerySqlArgs sql Field required [type=missing, input_value={'purpose': 'count MAS documents'}, input_type=dict] For further information visit https://errors.pydantic.dev/2.14/v/missing) — not retried; fix the arguments or answer without it]"
+    }
+  ]
+}

@@ -8,6 +8,11 @@ filters). It returns passages with their chunk ids, so the agent's answer can ci
 Dense, not the configurable PIPELINE_RETRIEVAL mode: dense is what ships (ADR 0003 §8) and the hybrid modes
 don't take payload filters. The /ask path (prompt v2, semantic cache) is unchanged; this tool only retrieves.
 Synchronous by design: the agent loop is sync and the API runs it in a worker thread.
+
+W14: failures are RAISED as typed errors, not returned as text, so the DefensePolicy can act on them: a timeout,
+a dropped connection, a 429 or a 5xx from OpenAI or Qdrant → TransientError (retried; repeated → circuit
+breaker); anything else (no index, a bad filter, a 401) → PermanentError (fast-fail). Returned as text, the
+course's way, a Qdrant timeout would never be retried and the step would be reported as ok.
 """
 from __future__ import annotations
 
@@ -16,6 +21,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
+from src.agents.defenses import PermanentError, RateLimited, TransientError
 from src.agents.tools.base import Tool
 from src.pipeline.cost import compute_embed_cost_usd
 from src.pipeline.settings import Settings
@@ -23,6 +29,23 @@ from src.rag.naive_rag import LOCAL_MODELS, _check_embedder, embed_local, fake_e
 
 PUBLISHERS = ("PDPC", "IMDA", "MAS", "AI Verify Foundation & IMDA")      # exact payload values
 PASSAGE_CHARS = 600
+_TRANSIENT_STATUS = {408, 425, 429, 500, 502, 503, 504}
+_TRANSIENT_NAMES = ("timeout", "timedout", "connect", "ratelimit", "serviceunavailable", "internalserver",
+                    "remoteprotocol", "readerror")
+
+
+def as_failure(exc: Exception) -> Exception:
+    """Classify an error from OpenAI / Qdrant / httpx without importing them: by HTTP status, then class name."""
+    if isinstance(exc, (TransientError, PermanentError)):
+        return exc
+    status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    if status == 429:
+        return RateLimited(f"429 rate limited: {exc}")
+    names = "".join(c.__name__.lower() for c in type(exc).__mro__)
+    if status in _TRANSIENT_STATUS or isinstance(exc, (TimeoutError, ConnectionError)) \
+            or any(n in names for n in _TRANSIENT_NAMES):
+        return TransientError(f"{type(exc).__name__}: {exc}")
+    return PermanentError(f"{type(exc).__name__}: {exc}")
 
 
 class SearchDocumentsArgs(BaseModel):
@@ -67,7 +90,7 @@ class SearchDocumentsTool(Tool):
 
     def run(self, query: str, k: int = 3, publisher: str | None = None, min_year: int | None = None) -> str:
         if self.index is None:
-            return "search_documents error: retrieval is off (PIPELINE_RAG_INDEX is not set)."
+            raise PermanentError("retrieval is off (PIPELINE_RAG_INDEX is not set)")
         filters = {}
         if publisher:
             filters["publisher"] = publisher
@@ -76,8 +99,8 @@ class SearchDocumentsTool(Tool):
         try:
             vec, self.last_cost_usd = self._embed(query)
             hits = self.index.search(vec, k, filters or None)
-        except Exception as e:  # noqa: BLE001 - report to the agent, don't crash the loop
-            return f"search_documents error: {e}"
+        except Exception as e:  # noqa: BLE001 - typed for the DefensePolicy (W14), which reports it to the agent
+            raise as_failure(e) from e
         if not hits:
             return "search_documents: no passages matched" + (f" (filters: {filters})" if filters else "") + "."
         lines = [f"search_documents: {len(hits)} passages for {query!r}"]

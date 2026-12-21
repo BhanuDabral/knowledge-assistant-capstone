@@ -137,8 +137,11 @@ def test_search_documents_returns_cited_passages_and_filters(tiny_index):
         tool.call({"query": "x", "publisher": "Ministry of Magic"})      # not a corpus publisher
 
 
-def test_search_documents_without_an_index_says_so():
-    assert "retrieval is off" in SearchDocumentsTool(None, Settings(use_fake=True)).call({"query": "x"})
+def test_search_documents_without_an_index_raises_a_permanent_error():
+    """W14: raised (typed), not returned as text, so the DefensePolicy fast-fails it instead of reporting ok."""
+    from src.agents.defenses import PermanentError
+    with pytest.raises(PermanentError, match="retrieval is off"):
+        SearchDocumentsTool(None, Settings(use_fake=True)).call({"query": "x"})
 
 
 # ─── the stub router (offline mechanics) ─────────────────────────────────────
@@ -188,7 +191,8 @@ def test_loop_survives_unknown_tools_and_bad_arguments(tiny_index, side_db):
                                 Decision(tool_call=("calculate", {"wrong": 1})),
                                 Decision(final="done")])).run("q")
     assert [s["ok"] for s in r["steps"]] == [False, False] and r["answer"] == "done" and not r["stopped"]
-    assert "unknown tool" in r["steps"][0]["observation"] and "argument error" in r["steps"][1]["observation"]
+    assert [s["status"] for s in r["steps"]] == ["degraded", "degraded"]
+    assert "unknown tool" in r["steps"][0]["observation"] and "Field required" in r["steps"][1]["observation"]
 
 
 def test_loop_stops_at_the_step_budget(tiny_index, side_db):

@@ -624,3 +624,20 @@ cited-id guard and refusal gate (ADR 0004 §6).
 Tool-design clinic (the W13 activity): my blind diagnoses graded 5/6 by `tool_clinic grade`; C5 I answered "single
 responsibility principle", which the grader does not accept as one of its four words (`docs/wk13-tool-clinic.md`).
 
+
+## 21. W14 — Failure-oriented design (decisions in ADR 0005)
+
+The agent now survives tool failures instead of passing them on. Every tool call runs under a `DefensePolicy`:
+retries for transient errors (idempotent tools only), fast-fail for permanent ones, a circuit breaker on the two
+network tools, a permissioning gate for any side-effecting tool, and the step budget. The final answer goes through
+the cited-id guard, which `/ask` already had. Each `/agent` step reports ok · degraded · blocked (additive, contract v1).
+
+**failure_survival_rate** (new, W14): injected failures the agent survives, one per category. Offline gauntlet
+**5/5**; live with gpt-4o-mini and Qdrant **4/5 → 5/5**. The first live run found that the cited-id guard missed ids
+written as a list; it was fixed test-first and re-run under the same rule. KPI 5 re-checked live: **20/20**, and
+sql_5 now answers version 1.1 (W13: "no record").
+
+The course's defense code had five bugs, each fixed with a failing test first (ADR 0005 §3). The most serious
+for us was P3: `search_documents` turned every Qdrant/OpenAI exception into an ordinary observation, so a revoked
+key looked like an empty search. Open: a degraded search lets the model answer from general knowledge without
+saying so (ADR 0005 §8.1).

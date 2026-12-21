@@ -93,3 +93,4 @@ agent can no longer `SELECT` the audit log, which holds every user's requests.
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-20 | Accepted | W13: four tools, LLM router, SQL rails + hardening, `/agent` + UI, KPI 5 live (20/20 × 2), five course bugs fixed |
+| 2026-12-20 | Amended | W14: §6's missing cited-id guard and §7.2–7.3 (query_sql description, idempotency-aware retries) are done in ADR 0005; §7.1 still open |

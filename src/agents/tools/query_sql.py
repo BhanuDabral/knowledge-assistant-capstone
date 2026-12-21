@@ -27,6 +27,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from src.agents.defenses import TransientError
 from src.agents.tools.base import Tool
 
 DB_PATH = Path("data/capstone_side.db")
@@ -93,6 +94,9 @@ class QuerySqlTool(Tool):
         "issued them, their category, sector, year, issue or revision date, version, page count or chunk count. "
         "Table: document_metadata(id, source, title, publisher, category, sector, year, issued, revised, version, "
         "pages, chunk_count); publisher is one of 'PDPC', 'IMDA', 'MAS', 'AI Verify Foundation & IMDA'. "
+        "To find a document by its title, match its most distinctive word, e.g. title LIKE '%Veritas%', not the "
+        "whole phrase. A query that returns 0 rows only shows that this query matched nothing, not that the "
+        "document is missing: try a broader pattern before saying it isn't there. "
         "Do NOT use it for what the documents SAY (use search_documents) — only their metadata.")
     Args = QuerySqlArgs
     idempotent = True            # SELECTs don't change state
@@ -137,7 +141,9 @@ class QuerySqlTool(Tool):
                 self._audit(purpose, sql, "denied", None, reason)
                 return f"query_sql DENIED: {reason}. (Logged to the audit trail.)"
             self._audit(purpose, sql, "error", None, str(e))
-            return f"query_sql error: {e}"
+            if "locked" in str(e) or "busy" in str(e):               # W14: transient → the policy retries it
+                raise TransientError(f"database busy: {e}") from e
+            return f"query_sql error: {e}"                           # a bad query: visible, the model can fix it
         self._audit(purpose, sql, "allowed", len(rows), None)
         if not rows:
             return "query_sql: (0 rows)"
