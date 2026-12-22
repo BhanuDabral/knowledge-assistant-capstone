@@ -19,7 +19,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
   - `src/rag/cache.py` — Week 10 semantic cache (SQLite, cosine threshold + identifier guard)
   - `src/rag/trace.py`, `src/debug/` — Week 12 per-stage pipeline trace, offline debugging drill, live trace
   - `src/rag/chunker.py`, `embeddings.py`, `store.py`, `retriever.py` — Milestone 2 file names: each re-exports the code above (`M2_SUBMISSION.md`)
-  - `src/agents/` — Week 13 agent: four tools (`tools/`: search_documents, query_sql, calculate, search_web), the router (`router.py`: gpt-4o-mini function calling, or an offline stub), the loop (`agent.py`); Week 14 `defenses.py` (retry, circuit breaker, permissioning: `DefensePolicy`) and the cited-id guard on the agent's answer
+  - `src/agents/` — Week 13 agent: four tools (`tools/`: search_documents, query_sql, calculate, search_web), the router (`router.py`: gpt-4o-mini function calling, or an offline stub), the loop (`agent.py`); Week 14 `defenses.py` (retry, circuit breaker, permissioning: `DefensePolicy`) and the cited-id guard on the agent's answer; Week 15 `memory.py` (allowlisted preference memory: answer format only; own DB, TTL, forget)
 - `eval/` — Week 11 eval-as-code pytest suite and the baseline-anchored thresholds (`thresholds.json`)
 - `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
 - `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
@@ -36,6 +36,8 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `docs/kpi/` — weekly KPI snapshots (from Week 6)
 - `docs/failure_oriented_design.md`, `docs/traces/wk14/` — Week 14 failure taxonomy → defenses per tool; the six gauntlet traces (JSON, synthetic data)
 - `data/index/` — the RAG index (gitignored build artefact: `python scripts/build_index.py`)
+- `data/memory_golden_set.jsonl` — Week 15 course drill set (9 questions); `data/memory_golden_set_capstone.jsonl` — our 12-question memory ON-vs-OFF set; `data/user_memory.db` — remembered preferences (gitignored, created on first use)
+- `docs/when_not_to_use_memory.md` — Week 15: the four anti-patterns applied to the capstone
 
 ## Setup
 
@@ -431,3 +433,48 @@ pytest                                                      # 295 tests, offline
 - [x] Failure gauntlet: my blind diagnoses graded 6/6 (`docs/wk14-failure-gauntlet.md`, Part 1)
 - [x] Review the Part 2 (circuit breaker + permissioning) and Part 3 (search_documents profile) write-up in `docs/wk14-failure-gauntlet.md`
 - [ ] W15 carry-overs: say so when a degraded search leaves the answer ungrounded; doc_1's repeated searches; the harder selection set
+
+## Week 15 — Agent memory: prove it helps before you adopt it
+
+The agent can now remember one **stable preference** per user: answer format (bullets · prose). Nothing else is
+stored. The course's state-based layer was ported and narrowed
+(`src/agents/memory.py`):
+- an allowlist with fixed values;
+- our own template text in the prompt, never the user's words;
+- its own gitignored DB (`data/user_memory.db`);
+- a 90-day TTL;
+- `remember …` / `forget …` handled without a model call.
+
+It runs only when `/agent` gets a `user_id`. Without one, the agent is the W14 agent. Decisions: ADR 0006.
+
+It was **measured live before being exposed**: gpt-4o-mini + Qdrant, memory ON vs OFF, 12 questions, two runs, with
+the rule written first. The format preference was honoured 3/4 and 4/4 ON vs 1/4 OFF (gain +2, +3), with no
+stateless regression and no harm on conflict questions → **KEEP (limited)**. A second preference, publisher
+focus, showed no effect (0/2) and was dropped (ADR 0006 §8.1). So `/agent` gained an optional `user_id` (+ `memory_used`, `memory_note`), with
+`GET`/`DELETE /memory/{user_id}` (additive, contract v1), and the Streamlit Agent mode a **"My preferences"** panel.
+The panel is **demo only: no login**, so anyone who types an id sees its preferences.
+
+```bash
+python3 scripts/memory_eval.py list                          # the W15 activity: nine questions (no labels shown)
+python3 scripts/memory_eval.py run Q1                        # memory ON vs OFF for one question
+python3 scripts/memory_eval.py grade Q1 <helps|hurts|neutral>
+python3 scripts/memory_eval.py compare                       # per-question effects + the course verdict (after grading)
+python -m scripts.memory_measure --label w15-mem-1           # live ON vs OFF, gpt-4o-mini + Qdrant (~$0.011)
+python -m scripts.memory_measure --label x --verdict w15-mem-1 w15-mem-2   # apply the rule to saved runs, no model calls
+pytest                                                       # 323 tests, offline (LLM mocked)
+```
+
+In the UI (API on :8000, Streamlit on :8501): choose **Agent (W13)** → open **My preferences** → type a user id → pick
+an answer format → **Save preferences** → ask a question (the steps line shows "🧠 used your preferences") →
+**Forget everything**.
+
+- [x] `src/agents/memory.py`; agent hooks (load → inject → update) in `agent.py`; `context` passed to the router only when memory is used
+- [x] Course bugs fixed with failing tests first: B1 the eval wiped real users' memory (shared side-DB + `seed()`); B2 a capitalised key couldn't be forgotten; B3 persisted prompt injection through the system prompt. Documented: B4 the drill's effect comes from the label, B5 TTL measures write age, not truth (ADR 0006 §3)
+- [x] Drill ported to `scripts/memory_eval.py`: temp DBs only, answer key behind `answers`, plus a capstone-allowlist column
+- [x] Live measurement `w15-mem-1` / `-2` (`docs/eval/runs/`), verdict KEEP; a hand-check found one false pass (a step-budget stop passed the prose check) → check fixed, rows re-graded, verdict unchanged
+- [x] `/agent` `user_id` + `/memory`; UI "My preferences" panel (demo only); ADR 0006; ADR 0001 §22; `docs/when_not_to_use_memory.md`; `docs/kpi/wk15-snapshot.md`
+- [x] Evidence: `docs/kpi/wk15-screenshots/`
+- [x] Memory-honesty drill: my blind classification of Q1–Q9 graded **9/9** (`docs/wk15-memory-drill.md`, Part 1)
+- [x] Review the Part 2 (verdict reading) and Part 3 (capstone decision) write-up in `docs/wk15-memory-drill.md`
+- [x] publisher_focus dropped from the allowlist (no measured effect)
+- [ ] W16 carry-overs: auth before real users; measure the real repeat rate; doc_1's repeated searches

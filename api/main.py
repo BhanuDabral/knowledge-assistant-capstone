@@ -25,14 +25,20 @@ offline StubRouter. The side-DB the SQL tool reads is built from data/document_m
 W14: the agent is hardened (ADR 0005): every tool call runs under a DefensePolicy. Each step now carries a
 status (ok · degraded · blocked), and the answer a stop_reason (final · max_steps) and any dropped_citations.
 Additive fields: contract v1 unchanged.
+W15: long-term memory, LIMITED (ADR 0006). /agent takes an optional user_id; with one, the agent loads that user's
+allowlisted preference (answer_format; publisher_focus was measured, had no effect, and was dropped) from
+data/user_memory.db (git-ignored, created on first use) and handles "remember …" / "forget …" turns.
+GET /memory/{user_id} shows what is stored, DELETE forgets it.
+DEMO ONLY: there is no authentication, so anyone who knows a user_id can read or wipe it. Without user_id /agent
+behaves exactly as in W14. Additive: contract v1 unchanged.
 """
 import asyncio
 import logging
-from typing import AsyncIterator
+from typing import Annotated, AsyncIterator
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # Public models — shared with the pipeline since W4 (src/pipeline/models.py)
 from src.pipeline.models import Answer, Question
@@ -173,6 +179,12 @@ class AgentStep(BaseModel):
     status: str = "ok"            # W14: ok · degraded (failed, answered without it) · blocked (refused by a defense)
 
 
+class AgentQuestion(Question):
+    """W15: /agent's request — the shared Question plus an optional user_id (additive; /ask is unchanged)."""
+    user_id: str | None = Field(None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$",
+                                description="Demo only (no auth): whose remembered preferences to use.")
+
+
 class AgentAnswer(BaseModel):
     answer: str
     tool_used: str | None
@@ -181,13 +193,15 @@ class AgentAnswer(BaseModel):
     stop_reason: str = "final"    # W14: final · max_steps
     dropped_citations: list[str] = []   # W14: chunk ids the answer cited that no search returned (removed)
     router: str                   # "llm" (gpt-4o-mini) or "stub" (offline)
+    memory_used: bool = False     # W15: the user's stored preferences were added to the prompt
+    memory_note: str | None = None  # W15: the reply to a "remember …" / "forget …" turn
     cost_usd: float
     latency_s: float
     schema_version: str = "v1"
 
 
 @app.post("/agent", response_model=AgentAnswer)
-async def agent(q: Question) -> AgentAnswer:
+async def agent(q: AgentQuestion) -> AgentAnswer:
     """The four-tool agent: decide → call a tool → observe → answer (W13)."""
     log.info("agent  question=%r", q.question[:80])
     try:
@@ -196,11 +210,62 @@ async def agent(q: Question) -> AgentAnswer:
         raise _too_long(exc, q.question)
     if _agent is None:
         raise HTTPException(status_code=503, detail="the agent is off: see the API log at start-up")
-    result = await asyncio.to_thread(_agent.run, q.question)     # the loop is sync; keep the event loop free
+    if q.user_id and _agent.memory is None:
+        _agent.memory = _memory()                                 # W15: the store exists only once someone uses it
+    result = await asyncio.to_thread(_agent.run, q.question, user_id=q.user_id)   # sync loop; keep the event loop free
     log.info("agent  tools=%s  status=%s  stop=%s  cost=$%.5f  %.2fs", [s["tool"] for s in result["steps"]],
              [s.get("status") for s in result["steps"]], result.get("stop_reason"), result["cost_usd"],
              result["latency_s"])
     return AgentAnswer(**{k: result[k] for k in AgentAnswer.model_fields if k in result})
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# /memory — W15: see and forget a user's remembered preferences (DEMO ONLY: no auth)
+# ─────────────────────────────────────────────────────────────────────────────
+
+_MEMORY_DB = None            # None → src.agents.memory.DEFAULT_DB (data/user_memory.db); tests point it elsewhere
+_memory_store = None
+
+
+def _memory():
+    """The memory store, opened on first use, so data/user_memory.db exists only if someone uses memory."""
+    global _memory_store
+    if _memory_store is None:
+        from src.agents.memory import DEFAULT_DB, MemoryStore
+        _memory_store = MemoryStore(_MEMORY_DB or DEFAULT_DB)
+    return _memory_store
+
+
+class MemoryView(BaseModel):
+    user_id: str
+    preferences: dict[str, str]           # key → value, after the TTL is applied
+    allowed: dict[str, list[str]]         # what can be remembered, and the values each key takes
+    ttl_days: int
+    schema_version: str = "v1"
+
+
+_USER_ID = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+
+
+def _view(user_id: str) -> MemoryView:
+    from src.agents.memory import ALLOWED, TTL_DAYS, load_for_prompt
+    state, _ = load_for_prompt(_memory(), user_id)
+    return MemoryView(user_id=user_id, preferences={k: f.value for k, f in state.facts.items()},
+                      allowed={k: list(v) for k, v in ALLOWED.items()}, ttl_days=TTL_DAYS)
+
+
+@app.get("/memory/{user_id}", response_model=MemoryView)
+async def memory_get(user_id: Annotated[str, _USER_ID]) -> MemoryView:
+    """What the agent remembers about this user (W15). Demo only: no authentication."""
+    return _view(user_id)
+
+
+@app.delete("/memory/{user_id}", response_model=MemoryView)
+async def memory_forget(user_id: Annotated[str, _USER_ID]) -> MemoryView:
+    """Forget everything stored about this user (W15; user-controlled forgetting, PDPA)."""
+    _memory().clear(user_id)
+    log.info("memory  cleared one user's preferences")
+    return _view(user_id)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

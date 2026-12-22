@@ -50,8 +50,9 @@ class ScriptedRouter:
         self.fn = fn
         self.calls = 0
 
-    def route(self, question: str, tools: list[Tool], history: list[dict]) -> Decision:
+    def route(self, question: str, tools: list[Tool], history: list[dict], context: str = "") -> Decision:
         self.calls += 1
+        self.last_context = context               # W15: what memory added to the system prompt (tests read it)
         if self.fn is not None:
             return self.fn(question, tools, history)
         return self.script.pop(0) if self.script else Decision(final="(no more scripted responses)")
@@ -63,7 +64,7 @@ class StubRouter:
 
     name = "stub"
 
-    def route(self, question: str, tools: list[Tool], history: list[dict]) -> Decision:
+    def route(self, question: str, tools: list[Tool], history: list[dict], context: str = "") -> Decision:
         if any(m.get("role") == "tool" for m in history):            # a tool already ran → answer
             obs = next(m["content"] for m in reversed(history) if m.get("role") == "tool")
             return Decision(final=f"Based on the tool result: {obs}")
@@ -158,8 +159,9 @@ class LLMRouter:
         self.model = model
         self.system = SYSTEM_PROMPT
 
-    def route(self, question: str, tools: list[Tool], history: list[dict]) -> Decision:
-        messages = [{"role": "system", "content": self.system}, {"role": "user", "content": question}, *history]
+    def route(self, question: str, tools: list[Tool], history: list[dict], context: str = "") -> Decision:
+        system = self.system + ("\n\n" + context if context else "")      # W15: remembered preferences, if any
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": question}, *history]
         resp = self.client.chat.completions.create(
             model=self.model, messages=messages, tools=[t.openai_schema() for t in tools],
             tool_choice="auto", parallel_tool_calls=False, temperature=0)

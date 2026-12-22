@@ -15,16 +15,23 @@ breaker, retry for idempotent tools, fast-fail), so a failing tool degrades the 
 run; each step carries a status (ok · degraded · blocked); the step budget (`max_steps`, the course's max_iter
 guard) stops a runaway loop; and a cited-id guard removes any chunk id the final answer cites that no
 search_documents step returned (the silent-failure defense /ask has had since W6).
+
+W15 (memory, ADR 0006): an optional MemoryStore of allowlisted user preferences (answer format only,
+after the measurement). For a run given a user_id, the stored preferences are added to the system prompt as fixed template text
+(never the user's own words), "remember …" / "forget …" turns update the store without a model call, and the
+result reports memory_used, memory_note and prompt_tokens. No store or no user_id → the W14 behaviour exactly.
 """
 from __future__ import annotations
 
 import json
 import re
 import time
+from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from src.agents.defenses import DefensePolicy, PermanentError, TransientError
+from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
 from src.agents.router import Decision, LLMRouter, StubRouter
 from src.agents.tools import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, Tool
 from src.agents.tools.query_sql import DB_PATH
@@ -64,11 +71,14 @@ def guard_citations(answer: str, steps: list[dict]) -> tuple[str, list[str]]:
 
 
 class Agent:
-    def __init__(self, tools: list[Tool], router: Any, policy: DefensePolicy | None = None):
+    def __init__(self, tools: list[Tool], router: Any, policy: DefensePolicy | None = None,
+                 memory: MemoryStore | None = None, today: Callable[[], date] | None = None):
         self.tools = tools
         self.by_name = {t.name: t for t in tools}
         self.router = router
         self.policy = policy                  # None = the bare loop (tests, and the W14 "before" demo)
+        self.memory = memory                  # W15: a MemoryStore, or None = memory OFF (the default)
+        self.today = today                    # injectable clock for TTL (tests, the eval)
 
     def _execute(self, name: str, args: dict) -> tuple[str, str]:
         """Run one tool call → (observation, status ∈ {ok, degraded, blocked}). Never raises."""
@@ -98,11 +108,13 @@ class Agent:
                 status = "degraded"
         return obs, status
 
-    def run(self, question: str, max_steps: int = MAX_STEPS) -> dict:
+    def run(self, question: str, max_steps: int = MAX_STEPS, user_id: str | None = None) -> dict:
         t0 = time.perf_counter()
         history: list[dict] = []          # OpenAI-style assistant/tool turns
         steps: list[dict] = []
         cost = 0.0
+        prompt_tokens = 0
+        context, memory_used, memory_note = "", False, None
 
         def result(answer: str, stop_reason: str) -> dict:
             answer, dropped = guard_citations(answer, steps)
@@ -110,11 +122,25 @@ class Agent:
                     "tool_used": steps[-1]["tool"] if steps else None,
                     "stopped": stop_reason == "max_steps", "stop_reason": stop_reason,
                     "dropped_citations": dropped,
+                    "memory_used": memory_used, "memory_note": memory_note,
                     "router": getattr(self.router, "name", type(self.router).__name__),
+                    "prompt_tokens": prompt_tokens,
                     "cost_usd": round(cost, 6), "latency_s": round(time.perf_counter() - t0, 3)}
 
+        # W15: long-term memory (only with a store AND a user): load → TTL → inject; 'remember'/'forget' is
+        # handled here, without a model call, so a memory command never reaches the router or a tool
+        if self.memory is not None and user_id:
+            clock = {"today": self.today} if self.today else {}
+            state, context = load_for_prompt(self.memory, user_id, **clock)
+            memory_used = bool(context)
+            if is_memory_command(question):
+                memory_note = update_from_turn(self.memory, state, question, **clock)
+                return result(memory_note or "", "final")
+
         for i in range(max_steps):
-            decision: Decision = self.router.route(question, self.tools, history)
+            extra = {"context": context} if context else {}     # W13-style routers keep working without memory
+            decision: Decision = self.router.route(question, self.tools, history, **extra)
+            prompt_tokens += (decision.usage or {}).get("prompt_tokens", 0)
             cost += decision.cost_usd
             if decision.final is not None:
                 return result(decision.final, "final")
@@ -138,9 +164,9 @@ class Agent:
 
 def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_web: bool | None = None,
                 db_path: Path | str = DB_PATH, client=None, hardened: bool = True,
-                policy: DefensePolicy | None = None) -> Agent:
+                policy: DefensePolicy | None = None, memory: MemoryStore | None = None) -> Agent:
     """The 4-tool agent, hardened by default. use_llm defaults to the real router unless the app runs on the fake
-    LLM (tests)."""
+    LLM (tests). memory (W15) is off unless a MemoryStore is passed; it is used only for runs given a user_id."""
     tools = default_tools(index, settings, offline_web=offline_web, db_path=db_path)
     if use_llm is None:
         use_llm = not settings.use_fake
@@ -151,4 +177,4 @@ def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_
         router: Any = LLMRouter(model=settings.model, api_key=key, client=client)
     else:
         router = StubRouter()
-    return Agent(tools, router, policy=policy if hardened else None)
+    return Agent(tools, router, policy=policy if hardened else None, memory=memory)

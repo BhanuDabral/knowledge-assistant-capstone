@@ -641,3 +641,21 @@ The course's defense code had five bugs, each fixed with a failing test first (A
 for us was P3: `search_documents` turned every Qdrant/OpenAI exception into an ordinary observation, so a revoked
 key looked like an empty search. Open: a degraded search lets the model answer from general knowledge without
 saying so (ADR 0005 §8.1).
+
+## 22. W15 — Memory, limited to stable preferences (decisions in ADR 0006)
+
+The agent can now remember one stable preference per user id: answer format (bullets or prose). Nothing else is
+stored. The prompt gets our own template text, never the user's words. The
+store has its own git-ignored DB, a 90-day TTL and user-controlled forget. It is used only when `/agent` gets a
+`user_id`; without one the agent is the W14 agent (additive, contract v1). The UI has a "My preferences" panel,
+**demo only** (no auth).
+
+**Measured live before exposing it** (gpt-4o-mini + Qdrant, ON vs OFF, two runs, rule written first): the format
+preference was honoured in 3/4 and 4/4 ON vs 1/4 OFF (gain +2 and +3 over six preference questions), with no
+stateless regression and no conflict harm → **KEEP (limited)**. A second preference, publisher focus (MAS, PDPC or
+IMDA), showed no effect (0/2 in both runs) and was dropped (ADR 0006 §8.1). A hand-check found one false pass (a step-budget stop passed the prose check); the check was
+fixed and the saved rows re-graded, and the verdict didn't change.
+
+The course's memory code had three bugs we fixed test-first (B1: the eval wiped real users' memory; B2: a
+capitalised key couldn't be forgotten; B3: persisted prompt injection through the system prompt) and two we
+documented (B4: the drill's effect comes from the question's label; B5: TTL measures write age, not truth).
