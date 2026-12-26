@@ -31,10 +31,18 @@ data/user_memory.db (git-ignored, created on first use) and handles "remember �
 GET /memory/{user_id} shows what is stored, DELETE forgets it.
 DEMO ONLY: there is no authentication, so anyone who knows a user_id can read or wipe it. Without user_id /agent
 behaves exactly as in W14. Additive: contract v1 unchanged.
+W17 (ADR 0008, graph runtime): planning, reflection and a human-approval gate. A call to the one side-effecting tool
+(send_answer_email, a demo outbox) PAUSES the run: /agent answers with stop_reason "awaiting_approval" and an
+`approval` {thread_id, tool, args}; POST /agent/approve {thread_id, decision: approve | reject, user_id} resumes it.
+Every decision is written to data/approval_log.db (GET /approvals shows the latest; DEMO ONLY, no auth). POST
+/agent/stream runs the same agent and streams typed events as NDJSON (planning, tool_call, approval_request,
+approval_decision, tool_result, reflection, guard, final). Paused runs live in memory: an API restart loses them.
+Additive: /ask and contract v1 unchanged.
 """
 import asyncio
+import json
 import logging
-from typing import Annotated, AsyncIterator
+from typing import Annotated, AsyncIterator, Iterator, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
@@ -194,13 +202,18 @@ class AgentAnswer(BaseModel):
     tool_used: str | None
     steps: list[AgentStep]
     stopped: bool                 # True when the step budget ran out before an answer
-    stop_reason: str = "final"    # W14: final · max_steps; W16 graph: cost_limit
+    stop_reason: str = "final"    # W14: final · max_steps; W16 graph: cost_limit; W17: awaiting_approval
     dropped_citations: list[str] = []   # W14: chunk ids the answer cited that no search returned (removed)
     router: str                   # "llm" (gpt-4o-mini) or "stub" (offline)
     memory_used: bool = False     # W15: the user's stored preferences were added to the prompt
     memory_note: str | None = None  # W15: the reply to a "remember …" / "forget …" turn
     graph_version: str | None = None  # W16: "langgraph" when the graph runtime answered, None for the loop
     pii_redacted: list[str] = []      # W16 graph: placeholder types removed from the question, e.g. ["EMAIL"]
+    planned: bool = False             # W17 graph: the meta-decision sent this question to the planner
+    plan: list[dict] = []             # W17 graph: the validated, advisory plan [{tool, purpose}]
+    reflections: int = 0              # W17 graph: retries the reflection check asked for (max 1)
+    approval: dict | None = None      # W17 graph: {thread_id, tool, args} while stop_reason == awaiting_approval
+    approvals: list[dict] = []        # W17 graph: decisions made in this run [{tool, decision, decided_by}]
     cost_usd: float
     latency_s: float
     schema_version: str = "v1"
@@ -218,12 +231,80 @@ async def agent(q: AgentQuestion) -> AgentAnswer:
     if q.user_id and _agent.memory is None:
         _agent.memory = _memory()                                 # W15: the store exists only once someone uses it
     result = await asyncio.to_thread(_agent.run, q.question, user_id=q.user_id)   # sync loop; keep the event loop free
+    _log_run(result)
+    return _answer(result)
+
+
+def _answer(result: dict) -> AgentAnswer:
+    return AgentAnswer(**{k: result[k] for k in AgentAnswer.model_fields if k in result})
+
+
+def _log_run(result: dict) -> None:
     # W16: the question is logged AFTER the run: on the graph runtime result["question"] is the redacted text
     log.info("agent  question=%r  pii=%s", result["question"][:80], result.get("pii_redacted") or "-")
-    log.info("agent  tools=%s  status=%s  stop=%s  cost=$%.5f  %.2fs", [s["tool"] for s in result["steps"]],
-             [s.get("status") for s in result["steps"]], result.get("stop_reason"), result["cost_usd"],
-             result["latency_s"])
-    return AgentAnswer(**{k: result[k] for k in AgentAnswer.model_fields if k in result})
+    log.info("agent  tools=%s  status=%s  stop=%s  planned=%s  cost=$%.5f  %.2fs", [s["tool"] for s in result["steps"]],
+             [s.get("status") for s in result["steps"]], result.get("stop_reason"), result.get("planned", False),
+             result["cost_usd"], result["latency_s"])
+
+
+def _ndjson(events: Iterator[dict]) -> Iterator[str]:
+    """Typed events → one JSON object per line; the final event carries the same body /agent returns."""
+    for e in events:
+        if e["type"] == "final":
+            _log_run(e["result"])
+            e = {"type": "final", "result": _answer(e["result"]).model_dump()}
+        yield json.dumps(e, ensure_ascii=False, default=str) + "\n"
+
+
+@app.post("/agent/stream")
+async def agent_stream(q: AgentQuestion) -> StreamingResponse:
+    """W17: the agent's work as typed NDJSON events (graph runtime); the loop runtime sends only the final event."""
+    try:
+        check_prompt_size(q.question, _settings)
+    except PromptTooLong as exc:
+        raise _too_long(exc, q.question)
+    if _agent is None:
+        raise HTTPException(status_code=503, detail="the agent is off: see the API log at start-up")
+    if q.user_id and _agent.memory is None:
+        _agent.memory = _memory()
+    if hasattr(_agent, "stream_events"):
+        events = _agent.stream_events(q.question, user_id=q.user_id)
+    else:                                                          # loop runtime: no node events to stream
+        events = iter([{"type": "final", "result": _agent.run(q.question, user_id=q.user_id)}])
+    return StreamingResponse(_ndjson(events), media_type="application/x-ndjson")   # sync iterator: run in a thread
+
+
+class ApprovalDecision(BaseModel):
+    """W17: a person's decision on a paused run. Only approve / reject are accepted (the course treated any other
+    word, even "Approve", as a silent rejection)."""
+    thread_id: str = Field(..., pattern=r"^[0-9a-f]{32}$")
+    decision: Literal["approve", "reject"]
+    user_id: str | None = Field(None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$",
+                                description="Demo only (no auth): who decided, for the audit log.")
+
+
+@app.post("/agent/approve", response_model=AgentAnswer)
+async def agent_approve(d: ApprovalDecision) -> AgentAnswer:
+    """W17: resume a run paused at the approval gate. 404 if no run is waiting under that id."""
+    if _agent is None or not hasattr(_agent, "resume"):
+        raise HTTPException(status_code=409, detail="approvals need the graph runtime (PIPELINE_AGENT_RUNTIME=graph)")
+    try:
+        result = await asyncio.to_thread(_agent.resume, d.thread_id, d.decision, d.user_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="no run is waiting for approval under this id (already decided, "
+                                                    "unknown, or lost when the API restarted)")
+    log.info("agent  approval thread=%s… decision=%s by=%s", d.thread_id[:8], d.decision, d.user_id or "-")
+    _log_run(result)
+    return _answer(result)
+
+
+@app.get("/approvals")
+async def approvals(limit: Annotated[int, Field(ge=1, le=200)] = 20) -> dict:
+    """W17: the latest approval decisions (DEMO ONLY: no authentication) and the runs still waiting."""
+    if _agent is None or not hasattr(_agent, "approvals"):
+        return {"decisions": [], "pending": 0}
+    return {"decisions": _agent.approvals.rows(limit), "counts": _agent.approvals.counts(),
+            "pending": len(_agent.pending())}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -346,6 +427,8 @@ async def metrics():
         # W13: the agent (None when off)
         "agent": ({"tools": [t.name for t in _agent.tools], "router": _agent.router.name,
                    "runtime": _settings.agent_runtime,                       # W16: loop | graph
+                   "planner": getattr(_agent, "planner", None),              # W17: auto | always | off (graph)
+                   "pending_approvals": len(_agent.pending()) if hasattr(_agent, "pending") else None,
                    # W14: circuit-breaker state per guarded tool (None when the agent runs unhardened)
                    "breakers": ({n: b.state for n, b in _agent.policy.breakers.items()}
                                 if _agent.policy is not None else None)}

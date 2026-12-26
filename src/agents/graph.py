@@ -1,19 +1,35 @@
-"""src/agents/graph.py — the /agent loop as a LangGraph StateGraph (W16, ADR 0007).
+"""src/agents/graph.py — the /agent loop as a LangGraph StateGraph (W16, ADR 0007; W17, ADR 0008).
 
 The same agent as src/agents/agent.py (W13 tools, W14 defenses, W15 memory), with its control flow written as a
-graph instead of a for-loop, plus two guardrail nodes the loop never had:
+graph instead of a for-loop, plus guardrail nodes the loop never had (W16) and W17's planning and human approval:
 
-    START → pii_check → memory ─┬─(memory command)──────────────────────────────→ finish → END
-                                └→ gate ─┬─(steps used up)→ step_limit → finish
-                                         ├─(spent ≥ cap)──→ cost_limit → finish
-                                         └→ think ─┬─(final answer)→ finish
-                                                   └→ tool → gate …
+    START → pii_check → memory ─┬─(memory command)──────────────────────────────────────────────→ finish → END
+                                └→ plan ─→ gate ─┬─(steps used up)→ step_limit → finish
+                                                 ├─(spent ≥ cap)──→ cost_limit → finish
+                                                 └→ think ─┬─(final answer)──────────────→ finish
+                                                           ├─(read-only tool)─→ tool → reflect → gate …
+                                                           └─(side-effecting)─→ approval ⏸ → tool → reflect → gate …
 
-Deterministic vs agentic: `think` is the only agentic node (the router picks a tool or writes the answer). Every
-other node is deterministic code: the PII scrub, memory load, the step and cost gates, tool execution under the
-W14 DefensePolicy, and the cited-id guard in `finish`.
+Deterministic vs agentic: `think` is the agentic node (the router picks a tool or writes the answer) and `plan`
+makes one model call when the meta-decision asks for a plan. `approval` is where a PERSON decides. Every other node
+is deterministic code: the PII scrub, memory load, the meta-decision, the step and cost gates, tool execution under
+the W14 DefensePolicy, the reflection check, and the cited-id guard in `finish`.
 
-What the course's version (W16 Notebook 2) got wrong, and what this file does instead (ADR 0007 §2):
+W17 (ADR 0008):
+  plan      the meta-decision (src/agents/planning.needs_planning) sends only multi-tool questions to a planner;
+            the plan is validated (unknown tools dropped, prose ignored) and given to think as ADVISORY context
+  reflect   after every tool call, a deterministic check: an empty result or rejected arguments → one more try
+            with a note (max 1 per run); blocked and transient failures are never retried
+  approval  a side-effecting tool (has_side_effects, e.g. send_answer_email) pauses the graph with interrupt();
+            the run resumes with Command(resume=...) carrying approve / reject. The gate writes the audit row
+            (src/agents/approvals.py) itself. Approve → the tool runs once, with approved=True so the policy allows
+            it. Reject → a blocked step, never run, and no second ask in the same run.
+  events    stream_events() yields typed events (planning, tool_call, approval_request, approval_decision,
+            tool_result, reflection, guard, final) for POST /agent/stream and the UI.
+  The checkpointer is in memory (MemorySaver): a paused run is lost if the API restarts (documented limit; a
+  SQLite checkpointer is the fix and needs a new package). Finished threads are deleted at once.
+
+What the course's W16 version got wrong, and what this file does instead (ADR 0007 §2):
   G1 the iteration guard ended with an EMPTY answer      → step_limit writes the loop's message + stop_reason
   G2 an unknown tool / bad arguments crashed the graph   → tool runs through Agent._execute + DefensePolicy (degraded)
   G3 the PII regex missed SG formats, hit plain numbers  → W8 scrub_pii (regex + Presidio; names only if proper nouns) — measured
@@ -21,26 +37,33 @@ What the course's version (W16 Notebook 2) got wrong, and what this file does in
   G6 its default retry_on skips timeouts, retries 401s     which retries only idempotent tools and uses W14 classify()
   G5 cost was a constant, gated only after a tool        → real cost (router tokens + tool costs), gated before
                                                            every think
-Behaviour is meant to be IDENTICAL to Agent.run when no PII is found and the cost cap is not hit: same result dict,
-plus graph fields (graph_version, pii_redacted, pii_detector, cost_cap_usd). scripts/graph_equivalence.py checks it.
+Behaviour matches Agent.run when no PII is found, the cost cap is not hit, no plan is made, reflection does not
+retry and no side-effecting tool is called: the same result dict, plus graph fields. tests/test_graph.py checks it.
 """
 from __future__ import annotations
 
 import json
 import operator
+import threading
 import time
+import uuid
 from datetime import date
-from typing import Annotated, Any, Callable, TypedDict
+from typing import Annotated, Any, Callable, Iterator, TypedDict
 
 from langgraph.errors import GraphRecursionError
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 
 from src.agents.agent import MAX_STEPS, Agent, guard_citations
+from src.agents.approvals import ApprovalLog
 from src.agents.defenses import DefensePolicy
 from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
+from src.agents.planning import intents, needs_planning, plan_context, reflect, validate_plan
 from src.agents.tools import Tool
 
 GRAPH_VERSION = "langgraph"
+MAX_REFLECTIONS = 1        # W17: reflection may ask for one more try per run, no more
 COST_CAP_USD = 0.002        # ≈ 5× the mean /agent run ($0.00042, W13-W15); over it: a partial answer, no model call
 # The question guard's Presidio entities: W8's list (names included). PERSON hits must be proper nouns throughout
 # (spaCy POS): measured 2026-12-23, that removes the one false positive in 131 set questions ("Convert" in
@@ -68,6 +91,17 @@ class AgentState(TypedDict, total=False):
     stop_reason: str | None
     dropped_citations: list[str]                      # set by finish (the cited-id guard)
     pending_call: tuple[str, dict] | None             # think → tool hand-off: (tool name, arguments)
+    # W17
+    thread_id: str                                    # the checkpointer thread (resume key)
+    planned: bool
+    plan: list[dict]                                  # validated [{tool, purpose}], advisory
+    plan_problems: list[str]
+    plan_note: str
+    reflections: int                                  # retries the reflection check asked for (≤ MAX_REFLECTIONS)
+    reflection_log: Annotated[list[dict], operator.add]
+    approved_call: bool                               # approval → tool hand-off: a person approved THIS call
+    approvals: Annotated[list[dict], operator.add]    # decisions made in this run
+    rejected_tools: list[str]
 
 
 # ─── the PII detector, loaded once ────────────────────────────────────────────
@@ -99,16 +133,25 @@ def scrub_question(question: str, mode: str = "auto") -> tuple[str, list[str], s
 
 
 class GraphAgent:
-    """Drop-in for Agent: same constructor, same run() signature, same result dict (plus graph fields)."""
+    """Drop-in for Agent: same constructor, same run() signature, same result dict (plus graph fields).
+    W17: plus stream_events() (typed events), and resume() / resume_events() for a run paused at the approval gate."""
 
     def __init__(self, tools: list[Tool], router: Any, policy: DefensePolicy | None = None,
                  memory: MemoryStore | None = None, today: Callable[[], date] | None = None,
-                 cost_cap_usd: float = COST_CAP_USD, pii_mode: str = "auto"):
+                 cost_cap_usd: float = COST_CAP_USD, pii_mode: str = "auto", planner: str = "auto",
+                 approvals: ApprovalLog | None = None):
         self._loop = Agent(tools, router, policy=policy, memory=memory, today=today)   # reuse _execute as-is
         self.tools, self.by_name, self.router = tools, self._loop.by_name, router
         self.policy, self.memory, self.today = policy, memory, today
         self.cost_cap_usd = cost_cap_usd
         self.pii_mode = pii_mode
+        if planner not in ("auto", "always", "off"):
+            raise ValueError(f"planner must be auto, always or off, not {planner!r}")
+        self.planner = planner                                                     # W17 meta-decision mode
+        self.approvals = approvals or ApprovalLog()                                # W17 audit trail
+        self._checkpointer = MemorySaver()                                         # W17: interrupt() needs one
+        self._pending: dict[str, dict] = {}                                        # thread_id → paused run
+        self._lock = threading.Lock()
         self.graph = self._build()
 
     # ─── nodes: each returns a PARTIAL update ─────────────────────────────────
@@ -127,15 +170,48 @@ class GraphAgent:
             out.update(memory_note=note, answer=note or "", stop_reason="final")
         return out
 
+    def _plan(self, s: AgentState) -> dict:                                       # meta-decision: deterministic
+        if self.planner == "off":
+            return {"planned": False, "plan_note": "planner off"}
+        if self.planner == "auto" and not needs_planning(s["question"]):
+            return {"planned": False, "plan_note": "single-step: " + (", ".join(intents(s["question"])) or "no signal")}
+        plan_fn = getattr(self.router, "plan", None)
+        d = plan_fn(s["question"], self.tools) if plan_fn else None               # the plan: ONE model call
+        if d is None:
+            return {"planned": False, "plan_note": "this router cannot plan"}
+        steps, problems = validate_plan(d.final, set(self.by_name), max_steps=s["max_steps"])   # untrusted text
+        return {"planned": bool(steps), "plan": steps, "plan_problems": problems,
+                "plan_note": "multi-step: " + ", ".join(intents(s["question"])) if steps else "plan unusable",
+                "cost": s.get("cost", 0.0) + d.cost_usd,
+                "prompt_tokens": s.get("prompt_tokens", 0) + (d.usage or {}).get("prompt_tokens", 0)}
+
     def _think(self, s: AgentState) -> dict:                                      # AGENTIC: the router decides
-        extra = {"context": s["context"]} if s.get("context") else {}
+        context = "\n\n".join(c for c in (s.get("context"), plan_context(s["plan"]) if s.get("plan") else "") if c)
+        extra = {"context": context} if context else {}
         d = self.router.route(s["question"], self.tools, s.get("history", []), **extra)
         out: dict = {"prompt_tokens": s.get("prompt_tokens", 0) + (d.usage or {}).get("prompt_tokens", 0),
                      "cost": s.get("cost", 0.0) + d.cost_usd}
         if d.final is not None:
             out.update(answer=d.final, stop_reason="final")
         else:
-            out["pending_call"] = d.tool_call                                     # handed to the tool node
+            out["pending_call"] = d.tool_call                                     # handed to approval / tool
+        return out
+
+    def _approval(self, s: AgentState) -> dict:                                   # HUMAN: the graph pauses here
+        name, args = s["pending_call"]
+        if name in s.get("rejected_tools", []):                                   # no second ask in one run
+            decision, by, raw = "rejected", "policy: rejected earlier in this run", "auto"
+        else:
+            # PAUSE. On resume, LangGraph re-runs this node from the top and interrupt() returns the decision,
+            # so nothing above this line may have side effects (it doesn't: a read of the state only)
+            answer = interrupt({"type": "approval_request", "tool": name, "args": args, "thread_id": s["thread_id"]})
+            decision, by, raw = parse_decision(answer)
+        self.approvals.record(thread_id=s["thread_id"], requested_by=s.get("user_id"), decided_by=by,
+                              tool_name=name, args=args, decision=decision, raw_decision=raw)   # P7: in the gate
+        out: dict = {"approved_call": decision == "approved",
+                     "approvals": [{"tool": name, "decision": decision, "decided_by": by}]}
+        if decision != "approved":
+            out["rejected_tools"] = [*s.get("rejected_tools", []), name]
         return out
 
     def _tool(self, s: AgentState) -> dict:                                       # deterministic: DefensePolicy
@@ -143,7 +219,12 @@ class GraphAgent:
         tool = self.by_name.get(name)
         if tool is not None:
             tool.last_cost_usd = 0.0
-        obs, status = self._loop._execute(name, args)                             # never raises (G2)
+        if getattr(tool, "has_side_effects", False) and not s.get("approved_call"):
+            who = (s.get("approvals") or [{}])[-1].get("decided_by") or "the approver"
+            obs, status = (f"[{name} REJECTED at the approval gate by {who} — it was not run. Tell the user it was "
+                           "not sent; do not try again.]"), "blocked"
+        else:
+            obs, status = self._loop._execute(name, args, approved=bool(s.get("approved_call")))   # never raises
         cost = s.get("cost", 0.0) + (tool.last_cost_usd if tool is not None else 0.0)
         i = s.get("iters", 0)
         call_id = f"call_{i}"
@@ -153,7 +234,17 @@ class GraphAgent:
                              "tool_calls": [{"id": call_id, "type": "function",
                                              "function": {"name": name, "arguments": json.dumps(args)}}]},
                             {"role": "tool", "tool_call_id": call_id, "content": obs}],
-                "iters": i + 1, "cost": cost, "pending_call": None}
+                "iters": i + 1, "cost": cost, "pending_call": None, "approved_call": False}
+
+    def _reflect(self, s: AgentState) -> dict:                                    # deterministic check, no LLM
+        retry, reason = reflect(s["steps"][-1])
+        if retry and s.get("reflections", 0) >= MAX_REFLECTIONS:
+            retry, reason = False, "retry budget used: " + reason
+        out: dict = {"reflection_log": [{"step": len(s["steps"]), "retry": retry, "reason": reason}]}
+        if retry:                                                                 # P2: the verdict is ACTED on
+            out["reflections"] = s.get("reflections", 0) + 1
+            out["history"] = [{"role": "user", "content": "(reflection) " + reason}]
+        return out
 
     def _step_limit(self, s: AgentState) -> dict:                                 # deterministic (G1)
         return {"answer": STEP_LIMIT_MSG, "stop_reason": "max_steps"}
@@ -181,7 +272,7 @@ class GraphAgent:
     # ─── edges: deterministic routing ────────────────────────────────────────
     @staticmethod
     def _after_memory(s: AgentState) -> str:
-        return "finish" if s.get("stop_reason") else "gate"
+        return "finish" if s.get("stop_reason") else "plan"
 
     def _gate(self, s: AgentState) -> str:
         if s.get("iters", 0) >= s["max_steps"]:
@@ -190,49 +281,90 @@ class GraphAgent:
             return "cost_limit"
         return "think"
 
-    @staticmethod
-    def _after_think(s: AgentState) -> str:
-        return "finish" if s.get("stop_reason") else "tool"
+    def _after_think(self, s: AgentState) -> str:
+        if s.get("stop_reason"):
+            return "finish"
+        tool = self.by_name.get(s["pending_call"][0])
+        return "approval" if getattr(tool, "has_side_effects", False) else "tool"   # the contract decides (W14)
 
     def _build(self):
         g = StateGraph(AgentState)
-        g.add_node("pii_check", self._pii_check)
-        g.add_node("memory", self._memory)
-        g.add_node("think", self._think)
-        g.add_node("tool", self._tool)
-        g.add_node("step_limit", self._step_limit)
-        g.add_node("cost_limit", self._cost_limit)
-        g.add_node("finish", self._finish)
+        for name, fn in (("pii_check", self._pii_check), ("memory", self._memory), ("plan", self._plan),
+                         ("think", self._think), ("approval", self._approval), ("tool", self._tool),
+                         ("reflect", self._reflect), ("step_limit", self._step_limit),
+                         ("cost_limit", self._cost_limit), ("finish", self._finish)):
+            g.add_node(name, fn)
         g.add_edge(START, "pii_check")
         g.add_edge("pii_check", "memory")
         gate_map = {"think": "think", "step_limit": "step_limit", "cost_limit": "cost_limit"}
-        g.add_conditional_edges("memory", lambda s: self._gate(s) if self._after_memory(s) == "gate" else "finish",
-                                {**gate_map, "finish": "finish"})
-        g.add_conditional_edges("think", self._after_think, {"finish": "finish", "tool": "tool"})
-        g.add_conditional_edges("tool", self._gate, gate_map)
+        g.add_conditional_edges("memory", self._after_memory, {"plan": "plan", "finish": "finish"})
+        g.add_conditional_edges("plan", self._gate, gate_map)
+        g.add_conditional_edges("think", self._after_think, {"finish": "finish", "tool": "tool", "approval": "approval"})
+        g.add_edge("approval", "tool")
+        g.add_edge("tool", "reflect")
+        g.add_conditional_edges("reflect", self._gate, gate_map)
         g.add_edge("step_limit", "finish")
         g.add_edge("cost_limit", "finish")
         g.add_edge("finish", END)
-        return g.compile()
+        return g.compile(checkpointer=self._checkpointer)
 
     def mermaid(self) -> str:
         return self.graph.get_graph().draw_mermaid()
 
-    # ─── run: same signature and result as Agent.run ─────────────────────────
-    def run(self, question: str, max_steps: int = MAX_STEPS, user_id: str | None = None) -> dict:
-        t0 = time.perf_counter()
-        init: AgentState = {"question": question, "user_id": user_id, "max_steps": max_steps, "steps": [],
-                            "history": [], "iters": 0, "cost": 0.0, "prompt_tokens": 0, "context": "",
-                            "memory_used": False, "memory_note": None, "answer": None, "stop_reason": None}
+    # ─── typed events (W17): what each node did, for /agent/stream and the UI ──
+    @staticmethod
+    def _events(node: str, u: dict) -> list[dict]:
+        if node == "pii_check" and u.get("pii_redacted"):
+            return [{"type": "guard", "guard": "pii", "detail": u["pii_redacted"]}]
+        if node == "plan":
+            return [{"type": "planning", "planned": u.get("planned", False), "steps": u.get("plan", []),
+                     "note": u.get("plan_note", ""), "problems": u.get("plan_problems", [])}]
+        if node == "think" and u.get("pending_call"):
+            name, args = u["pending_call"]
+            return [{"type": "tool_call", "tool": name, "args": args}]
+        if node == "approval":
+            return [{"type": "approval_decision", **a} for a in u.get("approvals", [])]
+        if node == "tool":
+            return [{"type": "tool_result", "tool": st["tool"], "status": st["status"], "observation": st["observation"]}
+                    for st in u.get("steps", [])]
+        if node == "reflect":
+            return [{"type": "reflection", **r} for r in u.get("reflection_log", [])]
+        if node in ("step_limit", "cost_limit"):
+            return [{"type": "guard", "guard": node, "detail": u.get("answer", "")}]
+        return []
+
+    def _drive(self, inp: Any, thread_id: str, max_steps: int, t0: float) -> Iterator[dict]:
+        """Run (or resume) one thread, yielding typed events; the last event is always {"type": "final"}."""
+        cfg = {"configurable": {"thread_id": thread_id},
+               # nodes per run ≤ 5 (pii, memory, plan, limit, finish) + 4 per step (think, approval, tool, reflect)
+               "recursion_limit": 4 * max_steps + 10}
+        paused = None
         try:
-            # nodes per run ≤ 2 (pii, memory) + 2 per step + 2 (limit, finish); the limit is a backstop only
-            s = self.graph.invoke(init, {"recursion_limit": 2 * max_steps + 8})
+            for chunk in self.graph.stream(inp, cfg, stream_mode="updates"):
+                for node, u in chunk.items():
+                    if node == "__interrupt__":
+                        paused = u[0].value
+                        yield dict(paused)                                          # type: approval_request
+                    else:
+                        yield from self._events(node, u or {})
+            s = dict(self.graph.get_state(cfg).values)
         except GraphRecursionError:                                               # never an empty answer (G1)
-            s = {**init, "answer": STEP_LIMIT_MSG, "stop_reason": "max_steps", "dropped_citations": []}
+            s = {**dict(self.graph.get_state(cfg).values), "answer": STEP_LIMIT_MSG, "stop_reason": "max_steps",
+                 "dropped_citations": []}
+        if paused is not None:
+            with self._lock:
+                self._pending[thread_id] = {"tool": paused["tool"], "args": paused["args"], "max_steps": max_steps}
+            s.update(answer=(f"(waiting for approval: {paused['tool']} — a person must approve or reject this exact "
+                             "call before it runs.)"), stop_reason="awaiting_approval", dropped_citations=[])
+        else:
+            self._checkpointer.delete_thread(thread_id)                           # finished: free its checkpoints
+        yield {"type": "final", "result": self._result(s, t0, thread_id, paused)}
+
+    def _result(self, s: dict, t0: float, thread_id: str, paused: dict | None) -> dict:
         steps = s.get("steps", [])
         # "question" is the REDACTED text (identical to what was typed when no PII was found), so the API
         # response and its logs never echo the personal data back
-        return {"question": s.get("question", question), "answer": s.get("answer") or "", "steps": steps,
+        return {"question": s.get("question", ""), "answer": s.get("answer") or "", "steps": steps,
                 "tool_used": steps[-1]["tool"] if steps else None,
                 "stopped": s.get("stop_reason") == "max_steps", "stop_reason": s.get("stop_reason"),
                 "dropped_citations": s.get("dropped_citations", []),
@@ -241,14 +373,69 @@ class GraphAgent:
                 "prompt_tokens": s.get("prompt_tokens", 0),
                 "cost_usd": round(s.get("cost", 0.0), 6), "latency_s": round(time.perf_counter() - t0, 3),
                 "graph_version": GRAPH_VERSION, "pii_redacted": s.get("pii_redacted", []),
-                "pii_detector": s.get("pii_detector"), "cost_cap_usd": self.cost_cap_usd}
+                "pii_detector": s.get("pii_detector"), "cost_cap_usd": self.cost_cap_usd,
+                # W17
+                "planned": s.get("planned", False), "plan": s.get("plan", []),
+                "plan_problems": s.get("plan_problems", []), "reflections": s.get("reflections", 0),
+                "approvals": s.get("approvals", []), "thread_id": thread_id,
+                "approval": ({"thread_id": thread_id, "tool": paused["tool"], "args": paused["args"]}
+                             if paused else None)}
+
+    # ─── public API: run / stream / resume ───────────────────────────────────
+    def stream_events(self, question: str, max_steps: int = MAX_STEPS, user_id: str | None = None) -> Iterator[dict]:
+        thread_id = uuid.uuid4().hex
+        init: AgentState = {"question": question, "user_id": user_id, "max_steps": max_steps, "steps": [],
+                            "history": [], "iters": 0, "cost": 0.0, "prompt_tokens": 0, "context": "",
+                            "memory_used": False, "memory_note": None, "answer": None, "stop_reason": None,
+                            "thread_id": thread_id, "plan": [], "reflections": 0, "approvals": [],
+                            "rejected_tools": [], "reflection_log": [], "approved_call": False}
+        yield from self._drive(init, thread_id, max_steps, time.perf_counter())
+
+    def resume_events(self, thread_id: str, decision: str, decided_by: str | None = None) -> Iterator[dict]:
+        """Continue a run paused at the approval gate. KeyError if the thread is not waiting (unknown, already
+        decided, or lost in a restart: the checkpointer is in memory). The pop is atomic, so two clicks on
+        Approve cannot run the tool twice."""
+        with self._lock:
+            info = self._pending.pop(thread_id)
+        yield from self._drive(Command(resume={"decision": decision, "decided_by": decided_by}), thread_id,
+                               info["max_steps"], time.perf_counter())
+
+    def pending(self) -> dict[str, dict]:
+        with self._lock:
+            return dict(self._pending)
+
+    def run(self, question: str, max_steps: int = MAX_STEPS, user_id: str | None = None) -> dict:
+        return _last(self.stream_events(question, max_steps=max_steps, user_id=user_id))
+
+    def resume(self, thread_id: str, decision: str, decided_by: str | None = None) -> dict:
+        return _last(self.resume_events(thread_id, decision, decided_by))
+
+
+def _last(events: Iterator[dict]) -> dict:
+    result: dict = {}
+    for e in events:
+        if e["type"] == "final":
+            result = e["result"]
+    return result
+
+
+def parse_decision(answer: Any) -> tuple[str, str | None, str]:
+    """The resume value → (approved | rejected, decided_by, raw). Fail closed: only "approve" (any case) approves.
+    The course compared with == 'approve', so "Approve" was silently a rejection (P6); the API now accepts only
+    approve / reject (422 otherwise), and anything else that reaches here is a rejection, logged verbatim."""
+    by = None
+    if isinstance(answer, dict):
+        by, answer = answer.get("decided_by"), answer.get("decision")
+    raw = answer if isinstance(answer, str) else json.dumps(answer, default=str)
+    return ("approved" if raw.strip().lower() in ("approve", "approved") else "rejected"), by, raw
 
 
 def build_graph_agent(index, settings, cost_cap_usd: float = COST_CAP_USD, pii_mode: str = "auto",
-                      **kw) -> GraphAgent:
+                      planner: str | None = None, approvals: ApprovalLog | None = None, **kw) -> GraphAgent:
     """build_agent(...)'s arguments, returned as a GraphAgent over the same tools, router, policy and memory
     (build_agent(..., runtime="graph") does the same with the defaults; this one exposes the cap and PII mode)."""
     from src.agents.agent import build_agent
     a = build_agent(index, settings, runtime="loop", **kw)
     return GraphAgent(a.tools, a.router, policy=a.policy, memory=a.memory, today=a.today,
-                      cost_cap_usd=cost_cap_usd, pii_mode=pii_mode)
+                      cost_cap_usd=cost_cap_usd, pii_mode=pii_mode,
+                      planner=planner or getattr(settings, "agent_planner", "auto"), approvals=approvals)

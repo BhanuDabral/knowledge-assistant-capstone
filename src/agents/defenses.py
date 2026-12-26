@@ -21,6 +21,9 @@ the course code (tests/test_defenses.py, ADR 0005 §4):
   P5  HALF_OPEN lets exactly one trial call through (course: every caller went through)
   +   permissioning reads the tool contract (`has_side_effects`), not a hard-coded name list, so a new write
       tool is gated by default
+
+W17 (ADR 0008): a side-effecting call runs only with `approved=True`, which only the graph's approval node passes,
+after a person approved that exact call. Approved or not, it is never retried (idempotent = False).
 """
 from __future__ import annotations
 
@@ -148,11 +151,12 @@ class DefensePolicy:
         for t in self.breaker_tools:
             self.breakers.setdefault(t, CircuitBreaker(self.fail_max, self.reset_timeout, self.now))
 
-    def guard(self, tool, call: Callable[[], str]) -> tuple[str, str]:
-        """Run one tool call under the defenses → (observation, status ∈ {ok, degraded, blocked}). Never raises."""
+    def guard(self, tool, call: Callable[[], str], approved: bool = False) -> tuple[str, str]:
+        """Run one tool call under the defenses → (observation, status ∈ {ok, degraded, blocked}). Never raises.
+        approved (W17): a person approved this exact call at the graph's approval gate."""
         name = getattr(tool, "name", str(tool))
         # 1 · Adversarial → permissioning: a side-effecting tool needs human confirmation (W17), never the model's say-so.
-        if getattr(tool, "has_side_effects", False):
+        if getattr(tool, "has_side_effects", False) and not approved:
             return (f"[{name} BLOCKED — a side-effecting action needs human confirmation; it was not run]", "blocked")
 
         attempts = self.retries if getattr(tool, "idempotent", False) else 1        # P4

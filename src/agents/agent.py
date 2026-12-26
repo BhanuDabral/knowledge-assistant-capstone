@@ -33,8 +33,9 @@ from typing import Any, Callable
 from src.agents.defenses import DefensePolicy, PermanentError, TransientError
 from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
 from src.agents.router import Decision, LLMRouter, StubRouter
-from src.agents.tools import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, Tool
+from src.agents.tools import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, SendAnswerEmailTool, Tool
 from src.agents.tools.query_sql import DB_PATH
+from src.agents.tools.send_answer_email import OUTBOX_DB
 from src.pipeline.settings import Settings
 
 MAX_STEPS = 4
@@ -47,10 +48,11 @@ _RETRIEVED = re.compile(r"^\[([^\]]+)\] ", re.M)                          # sear
 
 
 def default_tools(index, settings: Settings, offline_web: bool | None = None,
-                  db_path: Path | str = DB_PATH) -> list[Tool]:
-    """The four tools: our corpus, its metadata (structured data), compute, and the web (external API)."""
+                  db_path: Path | str = DB_PATH, outbox_db: Path | str = OUTBOX_DB) -> list[Tool]:
+    """The four read-only tools: our corpus, its metadata (structured data), compute, and the web (external API);
+    plus W17's send_answer_email (side-effecting: approval-gated on the graph runtime, always blocked on the loop)."""
     return [SearchDocumentsTool(index, settings), QuerySqlTool(db_path), CalculateTool(),
-            SearchWebTool(offline=offline_web)]
+            SearchWebTool(offline=offline_web), SendAnswerEmailTool(outbox_db)]
 
 
 def guard_citations(answer: str, steps: list[dict]) -> tuple[str, list[str]]:
@@ -80,8 +82,10 @@ class Agent:
         self.memory = memory                  # W15: a MemoryStore, or None = memory OFF (the default)
         self.today = today                    # injectable clock for TTL (tests, the eval)
 
-    def _execute(self, name: str, args: dict) -> tuple[str, str]:
-        """Run one tool call → (observation, status ∈ {ok, degraded, blocked}). Never raises."""
+    def _execute(self, name: str, args: dict, approved: bool = False) -> tuple[str, str]:
+        """Run one tool call → (observation, status ∈ {ok, degraded, blocked}). Never raises.
+        approved (W17): only the graph's approval node passes True; this loop never does, so here a side-effecting
+        tool is always blocked."""
         tool = self.by_name.get(name)
         if tool is None:
             return f"[unknown tool '{name}' — use one of: {', '.join(self.by_name)}]", "degraded"
@@ -95,7 +99,9 @@ class Agent:
                 raise PermanentError(" ".join(str(e).split())) from e
 
         if self.policy is not None:
-            obs, status = self.policy.guard(tool, call)
+            obs, status = self.policy.guard(tool, call, approved=approved)
+        elif getattr(tool, "has_side_effects", False) and not approved:   # W17: unhardened still never acts unasked
+            return f"[{name} BLOCKED — a side-effecting action needs human confirmation; it was not run]", "blocked"
         else:                                             # bare loop: a failure is reported, not survived
             try:
                 obs, status = call(), "ok"
@@ -165,12 +171,15 @@ class Agent:
 def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_web: bool | None = None,
                 db_path: Path | str = DB_PATH, client=None, hardened: bool = True,
                 policy: DefensePolicy | None = None, memory: MemoryStore | None = None,
-                runtime: str | None = None) -> Agent:
+                runtime: str | None = None, outbox_db: Path | str = OUTBOX_DB, approvals=None,
+                planner: str | None = None) -> Agent:
     """The 4-tool agent, hardened by default. use_llm defaults to the real router unless the app runs on the fake
     LLM (tests). memory (W15) is off unless a MemoryStore is passed; it is used only for runs given a user_id.
     runtime (W16): "loop" (this file) or "graph" (src/agents/graph.py, same parts + PII and cost guardrails);
-    None = settings.agent_runtime (PIPELINE_AGENT_RUNTIME), so the API and the eval scripts switch together."""
-    tools = default_tools(index, settings, offline_web=offline_web, db_path=db_path)
+    None = settings.agent_runtime (PIPELINE_AGENT_RUNTIME), so the API and the eval scripts switch together.
+    W17 (graph only): planner auto | always | off (None = settings.agent_planner), approvals = the audit log
+    (None = data/approval_log.db); outbox_db = where send_answer_email queues its demo messages."""
+    tools = default_tools(index, settings, offline_web=offline_web, db_path=db_path, outbox_db=outbox_db)
     if use_llm is None:
         use_llm = not settings.use_fake
     if hardened and policy is None:
@@ -182,5 +191,6 @@ def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_
         router = StubRouter()
     if (runtime or getattr(settings, "agent_runtime", "loop")) == "graph":
         from src.agents.graph import GraphAgent                  # lazy: graph.py imports this module
-        return GraphAgent(tools, router, policy=policy if hardened else None, memory=memory)  # type: ignore[return-value]
+        return GraphAgent(tools, router, policy=policy if hardened else None, memory=memory,  # type: ignore[return-value]
+                          planner=planner or getattr(settings, "agent_planner", "auto"), approvals=approvals)
     return Agent(tools, router, policy=policy if hardened else None, memory=memory)

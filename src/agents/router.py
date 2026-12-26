@@ -9,6 +9,11 @@ FINAL ANSWER.
                its keywords are written by hand, so its selection accuracy says nothing about tool design.
   ScriptedRouter (W14) — the course's MockLLM "script" mode: fixed decisions in order, or a function. It mocks the
                LLM for tests and the failure gauntlet: deterministic, free, milliseconds.
+
+W17: plan(question, tools) → a Decision whose `final` holds the RAW plan text (JSON, untrusted: the graph validates
+it with src/agents/planning.validate_plan), or None when the router cannot plan. LLMRouter asks gpt-4o-mini for a
+JSON plan (one extra call, only for questions the meta-decision sends to planning); StubRouter derives one from the
+question's intents; ScriptedRouter returns what the test gave it.
 """
 from __future__ import annotations
 
@@ -45,10 +50,19 @@ class ScriptedRouter:
     name = "scripted"
 
     def __init__(self, script: list[Decision] | None = None,
-                 fn: Callable[[str, list[Tool], list[dict]], Decision] | None = None):
+                 fn: Callable[[str, list[Tool], list[dict]], Decision] | None = None,
+                 plan: str | Callable[[str, list[Tool]], str] | None = None):
         self.script = list(script or [])
         self.fn = fn
         self.calls = 0
+        self._plan = plan                         # W17: raw plan text (or a function returning it); None = no planner
+        self.plan_calls = 0
+
+    def plan(self, question: str, tools: list[Tool]) -> Decision | None:
+        if self._plan is None:
+            return None
+        self.plan_calls += 1
+        return Decision(final=self._plan(question, tools) if callable(self._plan) else self._plan)
 
     def route(self, question: str, tools: list[Tool], history: list[dict], context: str = "") -> Decision:
         self.calls += 1
@@ -64,9 +78,25 @@ class StubRouter:
 
     name = "stub"
 
+    _INTENT_TOOL = {"metadata": "query_sql", "compute": "calculate", "web": "search_web",
+                    "content": "search_documents", "email": "send_answer_email"}
+
+    def plan(self, question: str, tools: list[Tool]) -> Decision:
+        """W17: one step per signalled intent, in the order a person would do them (look up, compute, send)."""
+        from src.agents.planning import intents
+        names = {t.name for t in tools}
+        steps = [{"tool": self._INTENT_TOOL[k], "purpose": f"the {k} part of the question"}
+                 for k in intents(question) if self._INTENT_TOOL[k] in names]
+        return Decision(final=json.dumps({"steps": steps}))
+
     def route(self, question: str, tools: list[Tool], history: list[dict], context: str = "") -> Decision:
         if any(m.get("role") == "tool" for m in history):            # a tool already ran → answer
             obs = next(m["content"] for m in reversed(history) if m.get("role") == "tool")
+            team = self._team(question)                                # W17: "… and email it to the X team"
+            sent = any(c["function"]["name"] == "send_answer_email" for m in history for c in m.get("tool_calls") or [])
+            if team and not sent and "send_answer_email" in {t.name for t in tools}:
+                return Decision(tool_call=("send_answer_email", {"to": team, "subject": "Answer: " + question[:60],
+                                                                 "body": obs[:1500]}))
             return Decision(final=f"Based on the tool result: {obs}")
 
         q = question.lower()
@@ -99,6 +129,17 @@ class StubRouter:
         if "search_web" in names:
             return Decision(tool_call=("search_web", {"query": question, "max_results": 3}))
         return Decision(tool_call=(tools[0].name, {}))
+
+    _TEAMS = (("compliance", "compliance-team"), ("risk team", "risk-team"),
+              ("data protection officer", "data-protection-officer"), ("dpo", "data-protection-officer"))
+
+    @classmethod
+    def _team(cls, question: str) -> str | None:
+        """W17: the allowlisted team an email request names, if it is an email request at all."""
+        q = question.lower()
+        if not re.search(r"\bemail\b|\bsend\b", q):
+            return None
+        return next((alias for word, alias in cls._TEAMS if re.search(rf"\b{word}\b", q)), None)
 
     @staticmethod
     def _extract_expr(question: str) -> str:
@@ -158,6 +199,23 @@ class LLMRouter:
         self.client = client
         self.model = model
         self.system = SYSTEM_PROMPT
+
+    PLAN_PROMPT = (
+        "You plan tool use; you do not answer. Given the user's question and the tools below, return JSON "
+        '{"steps": [{"tool": "<tool name>", "purpose": "<what this step finds out, max 15 words>"}]} listing, '
+        "in order, the 2 to 4 tool calls needed. Use only the listed tool names. Tools:\n")
+
+    def plan(self, question: str, tools: list[Tool]) -> Decision:
+        """W17: one extra call that returns a JSON plan (validated by the graph, never trusted)."""
+        listing = "\n".join(f"- {t.name}: {t.description.split('. ')[0]}." for t in tools)
+        resp = self.client.chat.completions.create(
+            model=self.model, temperature=0, response_format={"type": "json_object"},
+            messages=[{"role": "system", "content": self.PLAN_PROMPT + listing},
+                      {"role": "user", "content": question}])
+        usage = {"prompt_tokens": resp.usage.prompt_tokens, "completion_tokens": resp.usage.completion_tokens} \
+            if getattr(resp, "usage", None) else {}
+        cost = compute_cost_usd(self.model, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
+        return Decision(final=resp.choices[0].message.content or "", cost_usd=cost, usage=usage)
 
     def route(self, question: str, tools: list[Tool], history: list[dict], context: str = "") -> Decision:
         system = self.system + ("\n\n" + context if context else "")      # W15: remembered preferences, if any

@@ -57,7 +57,9 @@ def evaluate_selection(agent, questions: list[dict]) -> dict:
                      "answer": r["answer"], "trace": r["steps"],
                      # W16: which runtime answered, and whether a graph guardrail touched the run
                      "stop_reason": r.get("stop_reason"), "graph_version": r.get("graph_version"),
-                     "pii_redacted": r.get("pii_redacted", [])})
+                     "pii_redacted": r.get("pii_redacted", []),
+                     # W17: did the meta-decision plan it, and did it stop for a human (KPI 8)?
+                     "planned": r.get("planned", False), "approval": r.get("approval") is not None})
     return summarise(rows)
 
 
@@ -78,6 +80,7 @@ def summarise(rows: list[dict]) -> dict:
             "direct_answers": sum(r["chosen"] == "(none)" for r in rows),
             "steps": n_steps, "steps_ok": sum(r["steps_ok"] for r in rows),
             "stopped": sum(r["stopped"] for r in rows),
+            "planned": sum(r.get("planned", False) for r in rows), "approvals": sum(r.get("approval", False) for r in rows),
             "cost_total": round(sum(r["cost_usd"] for r in rows), 6),
             "p50": nearest_rank(lat, 50), "p95": nearest_rank(lat, 95)}
 
@@ -96,6 +99,7 @@ def format_table(res: dict) -> str:
         lines.append(f"    {tool:<17} {ok}/{tot}")
     lines += [f"  tool-execution success: {res['steps_ok']}/{res['steps']} steps · direct answers: "
               f"{res['direct_answers']} · stopped at budget: {res['stopped']}",
+              f"  W17: planned {res['planned']}/{n} · approval requests (KPI 8) {res['approvals']}/{n}",
               f"  cost: ${res['cost_total']:.4f} total (${res['cost_total'] / n:.5f}/question) · "
               f"latency p50 {res['p50']:.2f} s / p95 {res['p95']:.2f} s (n = {n})", ""]
     return "\n".join(lines)
@@ -113,6 +117,7 @@ def report_md(res: dict, label: str, router: str, model: str, set_path: Path) ->
            *[f"| · {t} | {ok}/{tot} |" for t, (ok, tot) in res["per_tool"].items()],
            f"| Tool-execution success | {res['steps_ok']}/{res['steps']} steps |",
            f"| Direct answers (no tool) | {res['direct_answers']} |",
+           f"| W17: runs planned · approval requests (KPI 8) | {res['planned']}/{n} · {res['approvals']}/{n} |",
            f"| Cost | ${res['cost_total']:.4f} total · ${res['cost_total'] / n:.5f} per question |",
            f"| Latency p50 / p95 (nearest rank) | {res['p50']:.2f} s / {res['p95']:.2f} s |", "",
            "## Per question", "", "| id | expected | chosen | ok | answer (first 140 chars) |", "|---|---|---|---|---|"]

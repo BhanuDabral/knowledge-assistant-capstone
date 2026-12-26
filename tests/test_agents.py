@@ -227,7 +227,8 @@ def test_llm_router_sends_every_tool_and_reads_the_call(tiny_index, side_db):
     r = agent.run("How many documents are there?")
     first = client.requests[0]
     assert [t["function"]["name"] for t in first["tools"]] == ["search_documents", "query_sql", "calculate",
-                                                               "search_web"]
+                                                               "search_web",
+                                                               "send_answer_email"]
     assert first["parallel_tool_calls"] is False and first["model"] == "gpt-4o-mini"
     assert client.requests[1]["messages"][-1]["role"] == "tool"            # the observation goes back
     assert r["tool_used"] == "query_sql" and r["answer"].startswith("The knowledge base") and r["router"] == "llm"
@@ -274,7 +275,8 @@ def test_agent_endpoint_validates_and_reports_when_off(agent_client, monkeypatch
 def test_ask_contract_is_untouched_and_metrics_list_the_tools(agent_client):
     assert agent_client.get("/health").json() == {"status": "ok"}
     assert agent_client.get("/metrics").json()["agent"]["tools"] == ["search_documents", "query_sql", "calculate",
-                                                                    "search_web"]
+                                                                    "search_web",
+                                                               "send_answer_email"]
 
 
 # ─── the selection harness (KPI 5) ───────────────────────────────────────────

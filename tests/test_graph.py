@@ -195,7 +195,7 @@ class _Counting(Tool):
     (TimeoutError("read timed out"), True, False, 3, "degraded"),     # G6: LangGraph's default would NOT retry
     (PermanentError("401 invalid key"), True, False, 1, "degraded"),  # G6: LangGraph's default WOULD retry (3×)
     (TimeoutError("timed out after send"), False, False, 1, "degraded"),  # G4: never re-run a non-idempotent call
-    (TimeoutError("x"), True, True, 0, "blocked"),                    # side effects need a human (W17): not run
+    # (side effects need a human: the graph now PAUSES at the approval node, tests/test_hitl.py; the loop blocks)
 ])
 def test_g4_g6_retries_follow_w14_classify_and_idempotency(exc, idempotent, side_effects, calls, status):
     tool = _Counting(exc, idempotent, side_effects)
@@ -254,7 +254,7 @@ def test_the_graph_matches_the_loop_on_the_memory_hooks(tmp_path):
 
 
 def test_the_committed_mermaid_diagram_matches_the_graph():
-    md = (ROOT / "docs" / "wk16-agent-graph.md").read_text(encoding="utf-8")
+    md = (ROOT / "docs" / "wk17-agent-graph.md").read_text(encoding="utf-8")
     g = graph([CalculateTool()], ScriptedRouter())
     assert g.mermaid().strip() in md
 

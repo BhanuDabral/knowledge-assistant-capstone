@@ -69,6 +69,12 @@ def _agent_runtime_from_env() -> str:
     return os.getenv("PIPELINE_AGENT_RUNTIME", "graph").strip().lower()
 
 
+def _agent_planner_from_env() -> str:
+    """PIPELINE_AGENT_PLANNER (W17, graph runtime only): auto (default: plan only when the meta-decision sees ≥ 2
+    tool intents) | always | off."""
+    return os.getenv("PIPELINE_AGENT_PLANNER", "auto").strip().lower()
+
+
 def _cache_db_from_env() -> Path:
     return Path(os.getenv("PIPELINE_CACHE_DB", "").strip() or "data/cache.db")
 
@@ -115,6 +121,9 @@ class Settings(BaseModel):
     # W16 — which runtime /agent uses (ADR 0007). Same tools, router, defenses and memory either way; the graph adds
     # the pii_check and cost_limit guardrails. Literal + validate_default: a typo fails at start-up.
     agent_runtime: Literal["loop", "graph"] = Field(default_factory=_agent_runtime_from_env, validate_default=True)
+    # W17 — the planner's meta-decision (ADR 0008), graph runtime only. A typo fails at start-up.
+    agent_planner: Literal["auto", "always", "off"] = Field(default_factory=_agent_planner_from_env,
+                                                            validate_default=True)
 
 
     @property

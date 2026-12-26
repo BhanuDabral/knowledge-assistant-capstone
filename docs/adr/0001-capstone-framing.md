@@ -677,3 +677,26 @@ written before the runs. That meant identical results offline on the gauntlet an
 failures 5/5, a memory gain of +2, and no guardrail firing on the measured sets. All six checks passed, so the
 graph is the default and `PIPELINE_AGENT_RUNTIME=loop` is the fallback. Live cost: about $0.022.
 
+
+## 24. W17 — Planning and human-in-the-loop (decisions in ADR 0008)
+
+The graph gains three nodes:
+- **`plan`:** a deterministic meta-decision. Only questions that signal ≥ 2 tool intents get one planning call, and
+  the validated plan is advice to `think`, never an executor.
+- **`reflect`:** a deterministic check after every tool call. An empty result or rejected arguments earns one retry
+  note; transient failures and blocked calls are not retried.
+- **`approval`:** LangGraph `interrupt()` for any `has_side_effects` tool.
+
+The capstone's first such tool is `send_answer_email`, a demo outbox with allowlisted team recipients. Approve runs
+it once (`DefensePolicy` now has an `approved` path); reject records a blocked step. The gate writes every decision
+to its own audit DB (`data/approval_log.db`), which the agent cannot query. `POST /agent/stream` streams typed
+events (NDJSON) to the UI; `POST /agent/approve` resumes a paused run.
+
+The course code had nine weaknesses (P1–P9), eight fixed and pinned by tests. P9, pending approvals lost on
+restart, is kept and documented. Rules written before the live runs all passed:
+- KPI 5 20/20, with 0 plans and 0 escalations;
+- planning 4/6 = no-planning 4/6 on the multi-step set (a tie, weak evidence);
+- live approve/reject behaved exactly as specified.
+
+**KPI 8 is now measured:** 0/20 on the KPI-5 set; every email request in the demo reached the gate. Live cost: about
+$0.021.

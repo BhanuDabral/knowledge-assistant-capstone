@@ -35,6 +35,9 @@ data/cache*.db
 data/capstone_side.db
 # W15 long-term memory (user preferences): personal data, local only (ADR 0006)
 data/user_memory.db
+# W17 human-approval audit trail and the demo email outbox: local only (ADR 0008)
+data/approval_log.db
+data/outbox.db
 
 # W11 eval rows (answers + retrieved corpus text): local only; scores go to data/answers.db
 data/eval_rows/
