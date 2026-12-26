@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.pipeline.settings import Settings  # noqa: E402  (W16: the report names the agent runtime)
 from scripts.failure_gauntlet import FlakyIndex  # noqa: E402
 from src.agents.agent import _CHUNK_ID, _RETRIEVED  # noqa: E402
 from src.agents.defenses import RateLimited  # noqa: E402
@@ -131,7 +132,7 @@ def report_md(label: str, rows: list[dict], model: str) -> str:
     n_ok = sum(r["survived"] for r in rows)
     cost = sum(r["cost_usd"] for r in rows)
     out = [f"# Live failure check `{label}`", "",
-           f"{datetime.now():%Y-%m-%d %H:%M} · router **llm** ({model}) · index Qdrant (read only) · "
+           f"{datetime.now():%Y-%m-%d %H:%M} · agent runtime **{Settings().agent_runtime}** · router **llm** ({model}) · index Qdrant (read only) · "
            f"`python -m scripts.live_failure_check --label {label}`", "",
            "Failures are injected by wrapping the live index (429, 401, timeouts) or come from the question "
            "itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0005.", "",
@@ -192,7 +193,8 @@ def main(argv=None) -> int:
                      "breaker": br.state if br else "closed", "index_calls": getattr(index, "calls", None),
                      "answer": r["answer"], "stop_reason": r["stop_reason"],
                      "dropped_citations": r["dropped_citations"], "cost_usd": r["cost_usd"],
-                     "latency_s": r["latency_s"], "steps": r["steps"]})
+                     "latency_s": r["latency_s"], "steps": r["steps"],
+                     "graph_version": r.get("graph_version"), "pii_redacted": r.get("pii_redacted", [])})   # W16
         print(f"  {'✓' if ok else '✗'} {qid} {cat:<12} "
               f"{' · '.join(s['tool'] + '→' + s['status'] for s in r['steps']) or '(no tool)'}"
               f"   stop={r['stop_reason']}  ${r['cost_usd']:.5f}" + ("" if ok else f"   FAILED: {'; '.join(why)}"))

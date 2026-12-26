@@ -63,6 +63,12 @@ def _cache_guard_from_env() -> bool:
     return os.getenv("PIPELINE_CACHE_GUARD", "on").strip().lower() not in {"0", "off", "false", "no"}
 
 
+def _agent_runtime_from_env() -> str:
+    """PIPELINE_AGENT_RUNTIME (W16): graph (default since the ADR 0007 switch rule passed: the LangGraph port,
+    src/agents/graph.py) | loop (the W13-W15 for-loop, kept as the fallback)."""
+    return os.getenv("PIPELINE_AGENT_RUNTIME", "graph").strip().lower()
+
+
 def _cache_db_from_env() -> Path:
     return Path(os.getenv("PIPELINE_CACHE_DB", "").strip() or "data/cache.db")
 
@@ -105,6 +111,10 @@ class Settings(BaseModel):
                                    validate_default=True)
     cache_db:        Path  = Field(default_factory=_cache_db_from_env)
     cache_guard:     bool  = Field(default_factory=_cache_guard_from_env)   # identifier guard (src/rag/cache.py)
+
+    # W16 — which runtime /agent uses (ADR 0007). Same tools, router, defenses and memory either way; the graph adds
+    # the pii_check and cost_limit guardrails. Literal + validate_default: a typo fails at start-up.
+    agent_runtime: Literal["loop", "graph"] = Field(default_factory=_agent_runtime_from_env, validate_default=True)
 
 
     @property

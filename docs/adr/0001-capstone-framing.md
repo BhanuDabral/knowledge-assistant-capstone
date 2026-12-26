@@ -659,3 +659,21 @@ fixed and the saved rows re-graded, and the verdict didn't change.
 The course's memory code had three bugs we fixed test-first (B1: the eval wiped real users' memory; B2: a
 capitalised key couldn't be forgotten; B3: persisted prompt injection through the system prompt) and two we
 documented (B4: the drill's effect comes from the question's label; B5: TTL measures write age, not truth).
+
+## 23. W16 — The agent as a LangGraph graph (decisions in ADR 0007)
+
+`/agent` now runs on a LangGraph StateGraph (`src/agents/graph.py`). It is the W13–W15 agent with its control
+flow written as nodes and edges. `think` is the only agentic node; the PII check, memory, tool execution under the
+W14 DefensePolicy, the step and cost gates, and the cited-id guard are deterministic. Two guardrails are new:
+`pii_check` redacts names, contact details and ID numbers (W8 `scrub_pii`; a name counts only if every word is a
+proper noun, which removed the one measured false positive) before any model call, and `cost_limit` stops at $0.002 per question with a partial answer.
+
+The course's graph code had six problems we did not copy (G1 empty answer at the iteration guard, G2 crash on an
+unknown tool, G3 a PII regex that misses Singapore formats, G4/G6 node retries that re-run non-idempotent calls and
+skip timeouts, G5 a constant cost gated only after tools). Each one is pinned by a test.
+
+**Switched on evidence, not by default:** the graph was built alongside the loop and had to match it on a rule
+written before the runs. That meant identical results offline on the gauntlet and memory hooks, KPI 5 20/20, live
+failures 5/5, a memory gain of +2, and no guardrail firing on the measured sets. All six checks passed, so the
+graph is the default and `PIPELINE_AGENT_RUNTIME=loop` is the fallback. Live cost: about $0.022.
+

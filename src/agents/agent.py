@@ -164,9 +164,12 @@ class Agent:
 
 def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_web: bool | None = None,
                 db_path: Path | str = DB_PATH, client=None, hardened: bool = True,
-                policy: DefensePolicy | None = None, memory: MemoryStore | None = None) -> Agent:
+                policy: DefensePolicy | None = None, memory: MemoryStore | None = None,
+                runtime: str | None = None) -> Agent:
     """The 4-tool agent, hardened by default. use_llm defaults to the real router unless the app runs on the fake
-    LLM (tests). memory (W15) is off unless a MemoryStore is passed; it is used only for runs given a user_id."""
+    LLM (tests). memory (W15) is off unless a MemoryStore is passed; it is used only for runs given a user_id.
+    runtime (W16): "loop" (this file) or "graph" (src/agents/graph.py, same parts + PII and cost guardrails);
+    None = settings.agent_runtime (PIPELINE_AGENT_RUNTIME), so the API and the eval scripts switch together."""
     tools = default_tools(index, settings, offline_web=offline_web, db_path=db_path)
     if use_llm is None:
         use_llm = not settings.use_fake
@@ -177,4 +180,7 @@ def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_
         router: Any = LLMRouter(model=settings.model, api_key=key, client=client)
     else:
         router = StubRouter()
+    if (runtime or getattr(settings, "agent_runtime", "loop")) == "graph":
+        from src.agents.graph import GraphAgent                  # lazy: graph.py imports this module
+        return GraphAgent(tools, router, policy=policy if hardened else None, memory=memory)  # type: ignore[return-value]
     return Agent(tools, router, policy=policy if hardened else None, memory=memory)

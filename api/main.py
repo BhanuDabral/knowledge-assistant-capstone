@@ -106,8 +106,12 @@ def _build_agent():
     from src.agents.agent import build_agent
     try:
         ensure_db()
-        agent = build_agent(_index, _settings)
-        log.info("agent on: %d tools, router=%s", len(agent.tools), agent.router.name)
+        agent = build_agent(_index, _settings)                # W16: graph (default) or loop, per PIPELINE_AGENT_RUNTIME
+        if _settings.agent_runtime == "graph":                # load the PII detector now, not on the first question
+            from src.agents.graph import pii_detector
+            log.info("agent PII guard: %s", pii_detector()[1])
+        log.info("agent on: %d tools, router=%s, runtime=%s", len(agent.tools), agent.router.name,
+                 _settings.agent_runtime)
         return agent
     except Exception as exc:  # noqa: BLE001 - e.g. no OpenAI key: /ask still works
         log.warning("agent off: %s", exc)
@@ -190,11 +194,13 @@ class AgentAnswer(BaseModel):
     tool_used: str | None
     steps: list[AgentStep]
     stopped: bool                 # True when the step budget ran out before an answer
-    stop_reason: str = "final"    # W14: final · max_steps
+    stop_reason: str = "final"    # W14: final · max_steps; W16 graph: cost_limit
     dropped_citations: list[str] = []   # W14: chunk ids the answer cited that no search returned (removed)
     router: str                   # "llm" (gpt-4o-mini) or "stub" (offline)
     memory_used: bool = False     # W15: the user's stored preferences were added to the prompt
     memory_note: str | None = None  # W15: the reply to a "remember …" / "forget …" turn
+    graph_version: str | None = None  # W16: "langgraph" when the graph runtime answered, None for the loop
+    pii_redacted: list[str] = []      # W16 graph: placeholder types removed from the question, e.g. ["EMAIL"]
     cost_usd: float
     latency_s: float
     schema_version: str = "v1"
@@ -203,7 +209,6 @@ class AgentAnswer(BaseModel):
 @app.post("/agent", response_model=AgentAnswer)
 async def agent(q: AgentQuestion) -> AgentAnswer:
     """The four-tool agent: decide → call a tool → observe → answer (W13)."""
-    log.info("agent  question=%r", q.question[:80])
     try:
         check_prompt_size(q.question, _settings)
     except PromptTooLong as exc:
@@ -213,6 +218,8 @@ async def agent(q: AgentQuestion) -> AgentAnswer:
     if q.user_id and _agent.memory is None:
         _agent.memory = _memory()                                 # W15: the store exists only once someone uses it
     result = await asyncio.to_thread(_agent.run, q.question, user_id=q.user_id)   # sync loop; keep the event loop free
+    # W16: the question is logged AFTER the run: on the graph runtime result["question"] is the redacted text
+    log.info("agent  question=%r  pii=%s", result["question"][:80], result.get("pii_redacted") or "-")
     log.info("agent  tools=%s  status=%s  stop=%s  cost=$%.5f  %.2fs", [s["tool"] for s in result["steps"]],
              [s.get("status") for s in result["steps"]], result.get("stop_reason"), result["cost_usd"],
              result["latency_s"])
@@ -338,6 +345,7 @@ async def metrics():
         "cache": (_cache_stats() if _index is not None and _settings.cache_enabled else None),
         # W13: the agent (None when off)
         "agent": ({"tools": [t.name for t in _agent.tools], "router": _agent.router.name,
+                   "runtime": _settings.agent_runtime,                       # W16: loop | graph
                    # W14: circuit-breaker state per guarded tool (None when the agent runs unhardened)
                    "breakers": ({n: b.state for n, b in _agent.policy.breakers.items()}
                                 if _agent.policy is not None else None)}

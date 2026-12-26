@@ -57,6 +57,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.pipeline.settings import Settings  # noqa: E402  (W16: the report names the agent runtime)
 from src.agents.agent import _RETRIEVED  # noqa: E402
 from src.agents.memory import ALLOWED, MemoryStore  # noqa: E402
 
@@ -172,7 +173,7 @@ def report_md(label: str, rows: list[dict], model: str) -> str:
     p = per[0]
     pct = lambda a, b: f"{(a - b) / b * 100:+.0f}%" if b else "n/a"     # noqa: E731
     out = [f"# Memory measurement `{label}`", "",
-           f"{datetime.now():%Y-%m-%d %H:%M} · router **llm** ({model}) · index Qdrant (read only) · "
+           f"{datetime.now():%Y-%m-%d %H:%M} · agent runtime **{Settings().agent_runtime}** · router **llm** ({model}) · index Qdrant (read only) · "
            f"`python -m scripts.memory_measure --label {label}`", "",
            "ON = a temporary MemoryStore with the question's preferences; OFF = no store (the W14 agent). "
            "Checks and the verdict rule were fixed before the first run (script docstring / ADR 0006).", "",
@@ -261,10 +262,11 @@ def main(argv=None) -> int:
             on_why += f" (not allowed any more: {', '.join(on['prefs_skipped'])})"
         if not on["memory_used"] and not on["prefs_skipped"]:
             on_why += " (WARNING: memory not used)"
-        keep = ("answer", "steps", "cost_usd", "latency_s", "prompt_tokens", "memory_used", "stop_reason")
+        keep = ("answer", "steps", "cost_usd", "latency_s", "prompt_tokens", "memory_used", "stop_reason",
+                "graph_version", "pii_redacted")                                       # W16: graph fields
         rows.append({"id": item["id"], "kind": item["kind"], "prefs": item["prefs"], "question": item["question"],
                      "off_ok": off_ok, "off_why": off_why, "on_ok": on_ok, "on_why": on_why,
-                     "off": {k: off[k] for k in keep}, "on": {k: on[k] for k in keep}})
+                     "off": {k: off.get(k) for k in keep}, "on": {k: on.get(k) for k in keep}})
         print(f"  {item['id']:<3} {item['kind']:<10} OFF {'✓' if off_ok else '✗'} {off_why:<38} "
               f"ON {'✓' if on_ok else '✗'} {on_why}")
 

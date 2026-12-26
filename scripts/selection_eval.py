@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.pipeline.settings import Settings  # noqa: E402  (W16: the report names the agent runtime)
 from src.eval.kpi import nearest_rank  # noqa: E402
 
 DATA = Path("data/tool_selection_set.jsonl")
@@ -53,7 +54,10 @@ def evaluate_selection(agent, questions: list[dict]) -> dict:
                      "ok_lenient": chosen == q["expected_tool"] or chosen in q.get("also_ok", []),
                      "steps": len(r["steps"]), "steps_ok": sum(s["ok"] for s in r["steps"]),
                      "stopped": r["stopped"], "cost_usd": r["cost_usd"], "latency_s": r["latency_s"],
-                     "answer": r["answer"], "trace": r["steps"]})
+                     "answer": r["answer"], "trace": r["steps"],
+                     # W16: which runtime answered, and whether a graph guardrail touched the run
+                     "stop_reason": r.get("stop_reason"), "graph_version": r.get("graph_version"),
+                     "pii_redacted": r.get("pii_redacted", [])})
     return summarise(rows)
 
 
@@ -100,7 +104,7 @@ def format_table(res: dict) -> str:
 def report_md(res: dict, label: str, router: str, model: str, set_path: Path) -> str:
     n = res["n"]
     out = [f"# Tool-selection run `{label}`", "",
-           f"{datetime.now():%Y-%m-%d %H:%M} · router **{router}**" + (f" ({model})" if router == "llm" else "")
+           f"{datetime.now():%Y-%m-%d %H:%M} · agent runtime **{Settings().agent_runtime}** · router **{router}**" + (f" ({model})" if router == "llm" else "")
            + f" · set `{set_path}` (n = {n}) · `python -m scripts.selection_eval"
            + (" --llm" if router == "llm" else "") + f" --label {label}`", "",
            "| Measure | Value |", "|---|---|",

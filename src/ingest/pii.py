@@ -131,14 +131,27 @@ def scrub_regex(text: str, extended: bool = True) -> ScrubResult:
     return ScrubResult(_replace_spans(text, spans), flags)
 
 
-def scrub_presidio(text: str, analyzer=None) -> ScrubResult:
+def _not_all_propn(analyzer, text: str, start: int, end: int) -> bool:
+    """W16: True when a PERSON span contains a word spaCy does not tag as a proper noun ('Convert' → VERB)."""
+    doc = analyzer.nlp_engine.nlp["en"](text)
+    span = doc.char_span(start, end, alignment_mode="expand")
+    return span is None or any(t.pos_ != "PROPN" for t in span if not t.is_punct)
+
+
+def scrub_presidio(text: str, analyzer=None, entities: list[str] | None = None,
+                   require_propn: bool = False) -> ScrubResult:
+    """entities (W16): a narrower list for a caller that needs one. require_propn (W16, the agent's question
+    guard): keep a PERSON span only if every word in it is a proper noun — measured to remove the one false
+    positive in 131 set questions ('Convert' in "Convert 90 minutes to hours.") and keep real names."""
     analyzer = analyzer or get_analyzer()
-    results = analyzer.analyze(text=text, language="en", entities=PRESIDIO_ENTITIES,
+    results = analyzer.analyze(text=text, language="en", entities=entities or PRESIDIO_ENTITIES,
                                score_threshold=SCORE_THRESHOLD)
     spans, flags = [], []
     for r in sorted(results, key=lambda r: (r.start, -r.end)):
         matched = text[r.start:r.end]                       # offsets belong to THIS text
         if "[" in matched or (r.entity_type == "PERSON" and not_a_person(matched)):   # placeholder / audit rule
+            continue
+        if require_propn and r.entity_type == "PERSON" and _not_all_propn(analyzer, text, r.start, r.end):
             continue
         if any(s < r.end and r.start < e for s, e, _ in spans):
             continue
@@ -148,10 +161,11 @@ def scrub_presidio(text: str, analyzer=None) -> ScrubResult:
     return ScrubResult(_replace_spans(text, spans), flags)
 
 
-def scrub_pii(text: str, use_presidio: bool = True, analyzer=None, extended: bool = True) -> ScrubResult:
+def scrub_pii(text: str, use_presidio: bool = True, analyzer=None, extended: bool = True,
+              entities: list[str] | None = None, require_propn: bool = False) -> ScrubResult:
     """Leg 1 (regex) then leg 2 (Presidio) on the regex-scrubbed text. Leg 3 is the human audit."""
     first = scrub_regex(text, extended)
     if not use_presidio:
         return first
-    second = scrub_presidio(first.text, analyzer)
+    second = scrub_presidio(first.text, analyzer, entities, require_propn)
     return ScrubResult(second.text, first.flags + second.flags)

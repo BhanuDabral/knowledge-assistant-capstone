@@ -25,3 +25,6 @@ qdrant-client>=1.12
 # Week 9 additions (hybrid retrieval: BM25 keyword search; the cross-encoder reranker
 # needs sentence-transformers from requirements-local.txt)
 rank-bm25>=0.2.2
+
+# Week 16 additions (agent workflows: the /agent loop as a LangGraph StateGraph, src/agents/graph.py)
+langgraph>=1.0,<2

@@ -34,7 +34,9 @@ else:
     st.caption("W13 agent: it decides which tool to call (search_documents, query_sql, calculate, search_web), "
                "calls it, reads the result and answers. Web search runs on offline placeholders unless "
                "TAVILY_API_KEY is set. W14: every tool call runs under retry, a circuit breaker and "
-               "permissioning, so a failing tool shows as ⚠ degraded or ⛔ blocked instead of crashing the answer.")
+               "permissioning, so a failing tool shows as ⚠ degraded or ⛔ blocked instead of crashing the answer. "
+               "W16: the agent runs as a LangGraph graph; personal data in the question (name, email, phone, NRIC, card) "
+               "is removed before any model call, and a question stops at $0.002.")
 
 
 NOT_SET = "(not set)"
@@ -106,7 +108,8 @@ def ask_stream(question: str) -> None:
 
 
 STATUS_ICON = {"ok": "✓", "degraded": "⚠ degraded", "blocked": "⛔ blocked"}   # W14
-STOP_TEXT = {"final": "answered", "max_steps": "stopped at the step budget"}
+STOP_TEXT = {"final": "answered", "max_steps": "stopped at the step budget",
+             "cost_limit": "stopped at the cost limit"}                                  # W16
 
 
 def ask_agent(question: str, user_id: str = "") -> None:
@@ -118,8 +121,13 @@ def ask_agent(question: str, user_id: str = "") -> None:
     st.markdown(r["answer"])
     stop = r.get("stop_reason", "max_steps" if r["stopped"] else "final")
     memory = " · 🧠 used your preferences" if r.get("memory_used") else ""                # W15
-    st.markdown(f"**Agent steps** · router `{r['router']}` · {len(r['steps'])} tool call(s) · "
+    runtime = " · graph" if r.get("graph_version") else " · loop"                         # W16
+    st.markdown(f"**Agent steps** · router `{r['router']}`{runtime} · {len(r['steps'])} tool call(s) · "
                 f"${r['cost_usd']:.5f} · {r['latency_s']:.2f} s · stop: {STOP_TEXT.get(stop, stop)}{memory}")
+    if r.get("pii_redacted"):                                                             # W16 pii_check
+        st.info("🔒 Personal data removed from your question before any model call: " + ", ".join(r["pii_redacted"]))
+    if stop == "cost_limit":                                                              # W16 cost_limit
+        st.warning("💲 This question reached the $0.002 cost limit, so the answer is partial.")
     if r.get("dropped_citations"):
         st.warning("Citation guard removed: " + ", ".join(r["dropped_citations"]) + " (not among the retrieved passages)")
     for i, s in enumerate(r["steps"], 1):
