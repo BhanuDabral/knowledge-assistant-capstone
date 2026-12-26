@@ -1,0 +1,10 @@
+{"id": "rk_1", "question": "What does the Model AI Governance Framework say about the level of human involvement in AI-augmented decision-making?", "expected_tool": "search_documents", "also_ok": [], "note": "knowledge: retrieve"}
+{"id": "rk_2", "question": "What dimensions does the Model AI Governance Framework for Generative AI cover?", "expected_tool": "search_documents", "also_ok": [], "note": "knowledge: retrieve"}
+{"id": "rk_3", "question": "What does the PDPC guidance say about anonymising personal data?", "expected_tool": "search_documents", "also_ok": [], "note": "knowledge: retrieve"}
+{"id": "rk_4", "question": "How do the FEAT principles describe accountability for AI-driven decisions?", "expected_tool": "search_documents", "also_ok": [], "note": "knowledge: retrieve"}
+{"id": "rk_5", "question": "What risks of agentic AI does IMDA's framework for agentic AI describe?", "expected_tool": "search_documents", "also_ok": [], "note": "knowledge: retrieve"}
+{"id": "rk_6", "question": "What is 18% of 2,450?", "expected_tool": "calculate", "also_ok": [], "note": "math: skip retrieval"}
+{"id": "rk_7", "question": "A penalty of 1,000,000 dollars is reduced by 35%. What is the new amount?", "expected_tool": "calculate", "also_ok": [], "note": "math: skip retrieval"}
+{"id": "rk_8", "question": "What is (120 + 45) * 3?", "expected_tool": "calculate", "also_ok": [], "note": "math: skip retrieval"}
+{"id": "rk_9", "question": "How many documents in the knowledge base were published by MAS?", "expected_tool": "query_sql", "also_ok": [], "note": "metadata: skip retrieval (structured data)"}
+{"id": "rk_10", "question": "Which document in the knowledge base has the most pages?", "expected_tool": "query_sql", "also_ok": [], "note": "metadata: skip retrieval (structured data)"}

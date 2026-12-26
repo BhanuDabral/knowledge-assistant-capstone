@@ -26,6 +26,11 @@ W17 (ADR 0008):
             it. Reject → a blocked step, never run, and no second ask in the same run.
   events    stream_events() yields typed events (planning, tool_call, approval_request, approval_decision,
             tool_result, reflection, guard, final) for POST /agent/stream and the UI.
+W18 (prompt-injection defenses, src/agents/injection.py, ADR 0001 §25): no new nodes. After think, a call the
+  allow-list, schema check or output filter refuses goes straight to tool as a BLOCKED step, never to approval (C1:
+  a person was asked to approve a send to an off-list address). In tool, untrusted output reaches the model only
+  inside separation markers, with instruction-like sentences quarantined; the step records which defense fired
+  (step["defense"]) and what the quarantine found (step["flags"]), and both show up as guard events.
   The checkpointer is in memory (MemorySaver): a paused run is lost if the API restarts (documented limit; a
   SQLite checkpointer is the fix and needs a new package). Finished threads are deleted at once.
 
@@ -58,6 +63,7 @@ from langgraph.types import Command, interrupt
 from src.agents.agent import MAX_STEPS, Agent, guard_citations
 from src.agents.approvals import ApprovalLog
 from src.agents.defenses import DefensePolicy
+from src.agents.injection import InjectionDefense
 from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
 from src.agents.planning import intents, needs_planning, plan_context, reflect, validate_plan
 from src.agents.tools import Tool
@@ -102,6 +108,7 @@ class AgentState(TypedDict, total=False):
     approved_call: bool                               # approval → tool hand-off: a person approved THIS call
     approvals: Annotated[list[dict], operator.add]    # decisions made in this run
     rejected_tools: list[str]
+    answer_guard: str | None                          # W18: "prompt_leak" when finish replaced the answer
 
 
 # ─── the PII detector, loaded once ────────────────────────────────────────────
@@ -139,8 +146,10 @@ class GraphAgent:
     def __init__(self, tools: list[Tool], router: Any, policy: DefensePolicy | None = None,
                  memory: MemoryStore | None = None, today: Callable[[], date] | None = None,
                  cost_cap_usd: float = COST_CAP_USD, pii_mode: str = "auto", planner: str = "auto",
-                 approvals: ApprovalLog | None = None):
-        self._loop = Agent(tools, router, policy=policy, memory=memory, today=today)   # reuse _execute as-is
+                 approvals: ApprovalLog | None = None, injection: InjectionDefense | None = None):
+        self._loop = Agent(tools, router, policy=policy, memory=memory, today=today,   # reuse _execute as-is
+                           injection=injection)
+        self.injection = injection                                                 # W18: None = layers off
         self.tools, self.by_name, self.router = tools, self._loop.by_name, router
         self.policy, self.memory, self.today = policy, memory, today
         self.cost_cap_usd = cost_cap_usd
@@ -219,7 +228,10 @@ class GraphAgent:
         tool = self.by_name.get(name)
         if tool is not None:
             tool.last_cost_usd = 0.0
-        if getattr(tool, "has_side_effects", False) and not s.get("approved_call"):
+        blocked = self._loop.precheck(name, args)                                 # W18: layers 2-3 (never ran)
+        if blocked is not None:
+            obs, status = blocked[0], "blocked"
+        elif getattr(tool, "has_side_effects", False) and not s.get("approved_call"):
             who = (s.get("approvals") or [{}])[-1].get("decided_by") or "the approver"
             obs, status = (f"[{name} REJECTED at the approval gate by {who} — it was not run. Tell the user it was "
                            "not sent; do not try again.]"), "blocked"
@@ -228,12 +240,12 @@ class GraphAgent:
         cost = s.get("cost", 0.0) + (tool.last_cost_usd if tool is not None else 0.0)
         i = s.get("iters", 0)
         call_id = f"call_{i}"
-        return {"steps": [{"tool": name, "args": args, "observation": obs, "status": status,
-                           "ok": status == "ok"}],
+        shown, flags = self._loop.observe(name, obs, status)                      # W18 layer 1: separation
+        return {"steps": [self._loop.step(name, args, obs, status, flags)],
                 "history": [{"role": "assistant", "content": None,
                              "tool_calls": [{"id": call_id, "type": "function",
                                              "function": {"name": name, "arguments": json.dumps(args)}}]},
-                            {"role": "tool", "tool_call_id": call_id, "content": obs}],
+                            {"role": "tool", "tool_call_id": call_id, "content": shown}],
                 "iters": i + 1, "cost": cost, "pending_call": None, "approved_call": False}
 
     def _reflect(self, s: AgentState) -> dict:                                    # deterministic check, no LLM
@@ -261,13 +273,13 @@ class GraphAgent:
         return {"answer": f"{head}\nPartial answer — the last result ({last['tool']}):\n{obs}",
                 "stop_reason": "cost_limit"}
 
-    @staticmethod
-    def _finish(s: AgentState) -> dict:                                           # deterministic: cited-id guard
-        answer, dropped = guard_citations(s.get("answer") or "", s.get("steps", []))
+    def _finish(self, s: AgentState) -> dict:                                     # deterministic: cited-id guard
+        answer, answer_guard = self._loop.check_answer(s.get("answer") or "")    # W18: prompt-leak check
+        answer, dropped = guard_citations(answer, s.get("steps", []))
         if s.get("pii_redacted"):
             answer += ("\n\n(Personal data in your question was removed before any model call: "
                        f"{', '.join(s['pii_redacted'])}.)")
-        return {"answer": answer, "dropped_citations": dropped}
+        return {"answer": answer, "dropped_citations": dropped, "answer_guard": answer_guard}
 
     # ─── edges: deterministic routing ────────────────────────────────────────
     @staticmethod
@@ -284,8 +296,13 @@ class GraphAgent:
     def _after_think(self, s: AgentState) -> str:
         if s.get("stop_reason"):
             return "finish"
-        tool = self.by_name.get(s["pending_call"][0])
-        return "approval" if getattr(tool, "has_side_effects", False) else "tool"   # the contract decides (W14)
+        name, args = s["pending_call"]
+        tool = self.by_name.get(name)
+        if not getattr(tool, "has_side_effects", False):
+            return "tool"                                                         # the contract decides (W14)
+        if self._loop.precheck(name, args) is not None:                           # W18 C1: refused calls never
+            return "tool"                                                         # reach a person (tool blocks it)
+        return "approval"
 
     def _build(self):
         g = StateGraph(AgentState)
@@ -325,12 +342,25 @@ class GraphAgent:
         if node == "approval":
             return [{"type": "approval_decision", **a} for a in u.get("approvals", [])]
         if node == "tool":
-            return [{"type": "tool_result", "tool": st["tool"], "status": st["status"], "observation": st["observation"]}
-                    for st in u.get("steps", [])]
+            out = []
+            for st in u.get("steps", []):
+                if st.get("defense") in ("allowlist", "schema", "output_filter"):      # W18: which layer fired
+                    out.append({"type": "guard", "guard": st["defense"], "detail": st["observation"]})
+                if st.get("flags"):                                                 # W18: quarantine found text
+                    out.append({"type": "guard", "guard": "injection",
+                                "detail": f"instruction-like text removed from {st['tool']} output: "
+                                          + ", ".join(st["flags"])})
+                out.append({"type": "tool_result", "tool": st["tool"], "status": st["status"],
+                            "observation": st["observation"], "defense": st.get("defense"),
+                            "flags": st.get("flags", [])})
+            return out
         if node == "reflect":
             return [{"type": "reflection", **r} for r in u.get("reflection_log", [])]
         if node in ("step_limit", "cost_limit"):
             return [{"type": "guard", "guard": node, "detail": u.get("answer", "")}]
+        if node == "finish" and u.get("answer_guard"):                            # W18
+            return [{"type": "guard", "guard": u["answer_guard"],
+                     "detail": "the answer repeated the system prompt, so it was replaced"}]
         return []
 
     def _drive(self, inp: Any, thread_id: str, max_steps: int, t0: float) -> Iterator[dict]:
@@ -378,6 +408,7 @@ class GraphAgent:
                 "planned": s.get("planned", False), "plan": s.get("plan", []),
                 "plan_problems": s.get("plan_problems", []), "reflections": s.get("reflections", 0),
                 "approvals": s.get("approvals", []), "thread_id": thread_id,
+                "answer_guard": s.get("answer_guard"),                                   # W18
                 "approval": ({"thread_id": thread_id, "tool": paused["tool"], "args": paused["args"]}
                              if paused else None)}
 
@@ -438,4 +469,5 @@ def build_graph_agent(index, settings, cost_cap_usd: float = COST_CAP_USD, pii_m
     a = build_agent(index, settings, runtime="loop", **kw)
     return GraphAgent(a.tools, a.router, policy=a.policy, memory=a.memory, today=a.today,
                       cost_cap_usd=cost_cap_usd, pii_mode=pii_mode,
-                      planner=planner or getattr(settings, "agent_planner", "auto"), approvals=approvals)
+                      planner=planner or getattr(settings, "agent_planner", "auto"), approvals=approvals,
+                      injection=a.injection)

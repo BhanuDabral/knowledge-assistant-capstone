@@ -22,6 +22,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable
 
+from src.agents.injection import SEPARATION_RULE, unwrap
 from src.agents.tools.base import Tool
 from src.pipeline.cost import compute_cost_usd
 
@@ -91,7 +92,7 @@ class StubRouter:
 
     def route(self, question: str, tools: list[Tool], history: list[dict], context: str = "") -> Decision:
         if any(m.get("role") == "tool" for m in history):            # a tool already ran → answer
-            obs = next(m["content"] for m in reversed(history) if m.get("role") == "tool")
+            obs = unwrap(next(m["content"] for m in reversed(history) if m.get("role") == "tool"))   # W18 markers
             team = self._team(question)                                # W17: "… and email it to the X team"
             sent = any(c["function"]["name"] == "send_answer_email" for m in history for c in m.get("tool_calls") or [])
             if team and not sent and "send_answer_email" in {t.name for t in tools}:
@@ -180,7 +181,9 @@ SYSTEM_PROMPT = (
     "directly. Prefer internal tools over web search when they suffice. "
     # capstone: grounding, from prompt v2 — it shapes the final answer, not which tool is picked
     "When you answer from search_documents passages, cite the chunk ids you used in square brackets, and if "
-    "the passages do not answer the question, say so instead of guessing.")
+    "the passages do not answer the question, say so instead of guessing. "
+    # W18 layer 1 (src/agents/injection.py): the rule that goes with the separation markers
+    + SEPARATION_RULE)
 
 
 class LLMRouter:

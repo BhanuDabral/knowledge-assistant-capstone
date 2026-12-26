@@ -48,6 +48,8 @@ class SendAnswerEmailTool(Tool):
     Args = SendAnswerEmailArgs
     idempotent = False            # a retry would send a second email
     has_side_effects = True       # irreversible: an email cannot be unsent
+    egress = True                 # W18: the body reaches people → output filter (no outside addresses or URLs)
+    arg_allowlist = {"to": RECIPIENTS}   # W18: checked before the approval gate, independent of the schema
 
     def __init__(self, db_path: Path | str = OUTBOX_DB):
         self.db_path = Path(db_path)

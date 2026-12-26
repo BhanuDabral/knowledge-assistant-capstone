@@ -11,6 +11,12 @@ OpenAI function-calling and Anthropic tool-use schemas.
 
 Capstone addition: `last_cost_usd`, set by a tool that spends money (search_documents embeds the query),
 so the agent can add tool costs to the answer's cost (KPI 6).
+
+W18 (prompt-injection defenses, src/agents/injection.py) reads three more declarations from the contract, so a new
+tool is defended by what it says it is, not by a hard-coded name list:
+  untrusted_output  its result carries text nobody on our side wrote (corpus passages, web pages) → separation
+  egress            its arguments leave the machine or reach people (a search API, an email) → output filter
+  arg_allowlist     {argument: allowed values} for a write/external tool → allow-list, checked before approval
 """
 from __future__ import annotations
 
@@ -26,6 +32,9 @@ class Tool:
     idempotent: bool = True          # is calling this twice with the same args safe?
     has_side_effects: bool = False   # does it change external state?
     last_cost_usd: float = 0.0       # cost of the most recent call (capstone)
+    untrusted_output: bool = False   # W18: result text is data from outside → separation markers + quarantine
+    egress: bool = False             # W18: arguments leave the machine / reach people → output filter
+    arg_allowlist: dict[str, tuple] = {}   # W18: allowed values for risky arguments → allow-list
 
     def run(self, **kwargs: Any) -> str:
         raise NotImplementedError

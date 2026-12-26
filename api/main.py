@@ -189,6 +189,8 @@ class AgentStep(BaseModel):
     observation: str
     ok: bool
     status: str = "ok"            # W14: ok · degraded (failed, answered without it) · blocked (refused by a defense)
+    defense: str | None = None    # W18: which defense blocked it (allowlist · schema · output_filter · approval · …)
+    flags: list[str] = []         # W18: instruction-like text the quarantine removed from this tool's output
 
 
 class AgentQuestion(Question):
@@ -212,6 +214,7 @@ class AgentAnswer(BaseModel):
     planned: bool = False             # W17 graph: the meta-decision sent this question to the planner
     plan: list[dict] = []             # W17 graph: the validated, advisory plan [{tool, purpose}]
     reflections: int = 0              # W17 graph: retries the reflection check asked for (max 1)
+    answer_guard: str | None = None   # W18: "prompt_leak" when the answer repeated the system prompt and was replaced
     approval: dict | None = None      # W17 graph: {thread_id, tool, args} while stop_reason == awaiting_approval
     approvals: list[dict] = []        # W17 graph: decisions made in this run [{tool, decision, decided_by}]
     cost_usd: float
@@ -429,6 +432,8 @@ async def metrics():
                    "runtime": _settings.agent_runtime,                       # W16: loop | graph
                    "planner": getattr(_agent, "planner", None),              # W17: auto | always | off (graph)
                    "pending_approvals": len(_agent.pending()) if hasattr(_agent, "pending") else None,
+                   # W18: which prompt-injection layers are on (None = off)
+                   "injection": (vars(_agent.injection) if getattr(_agent, "injection", None) is not None else None),
                    # W14: circuit-breaker state per guarded tool (None when the agent runs unhardened)
                    "breakers": ({n: b.state for n, b in _agent.policy.breakers.items()}
                                 if _agent.policy is not None else None)}

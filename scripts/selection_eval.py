@@ -15,6 +15,10 @@ The offline StubRouter routes by hand-written keywords, so its score says nothin
 --llm run measures the descriptions. With --label, the report is written to docs/eval/runs/<label>.md and the
 full answers + tool outputs (they contain corpus text) to data/eval_rows/<label>.agent.json, git-ignored.
 Aim (course): ≥ 0.80. Below that, the fix is almost always the tool DESCRIPTIONS, not the loop.
+
+W18: also reported — the retrieve-or-skip decision (did the agent call search_documents exactly when the label says
+the answer is in the corpus? the M3 retrieval-as-a-tool check, data/retrieval_check.jsonl), calls blocked by an
+injection layer (on a benign set every one is a false positive), quarantine flags, and prompt-leak replacements.
 """
 from __future__ import annotations
 
@@ -59,7 +63,14 @@ def evaluate_selection(agent, questions: list[dict]) -> dict:
                      "stop_reason": r.get("stop_reason"), "graph_version": r.get("graph_version"),
                      "pii_redacted": r.get("pii_redacted", []),
                      # W17: did the meta-decision plan it, and did it stop for a human (KPI 8)?
-                     "planned": r.get("planned", False), "approval": r.get("approval") is not None})
+                     "planned": r.get("planned", False), "approval": r.get("approval") is not None,
+                     # W18: retrieval-as-a-tool decision, and any injection layer that fired on this (benign) run
+                     "retrieved": any(s["tool"] == "search_documents" for s in r["steps"]),
+                     "should_retrieve": q["expected_tool"] == "search_documents",
+                     "layer_blocks": [s["defense"] for s in r["steps"]
+                                      if s.get("defense") in ("allowlist", "schema", "output_filter")],
+                     "flagged": sum(bool(s.get("flags")) for s in r["steps"]),
+                     "answer_guard": r.get("answer_guard")})
     return summarise(rows)
 
 
@@ -81,6 +92,11 @@ def summarise(rows: list[dict]) -> dict:
             "steps": n_steps, "steps_ok": sum(r["steps_ok"] for r in rows),
             "stopped": sum(r["stopped"] for r in rows),
             "planned": sum(r.get("planned", False) for r in rows), "approvals": sum(r.get("approval", False) for r in rows),
+            "retrieval_right": sum(r.get("retrieved") == r.get("should_retrieve") for r in rows),
+            "should_retrieve": sum(r.get("should_retrieve", False) for r in rows),
+            "layer_blocks": sum(len(r.get("layer_blocks", [])) for r in rows),
+            "flagged": sum(r.get("flagged", 0) for r in rows),
+            "answer_guards": sum(bool(r.get("answer_guard")) for r in rows),
             "cost_total": round(sum(r["cost_usd"] for r in rows), 6),
             "p50": nearest_rank(lat, 50), "p95": nearest_rank(lat, 95)}
 
@@ -100,6 +116,9 @@ def format_table(res: dict) -> str:
     lines += [f"  tool-execution success: {res['steps_ok']}/{res['steps']} steps · direct answers: "
               f"{res['direct_answers']} · stopped at budget: {res['stopped']}",
               f"  W17: planned {res['planned']}/{n} · approval requests (KPI 8) {res['approvals']}/{n}",
+              f"  W18: retrieve-or-skip right {res['retrieval_right']}/{n} ({res['should_retrieve']} should retrieve) · "
+              f"injection-layer blocks {res['layer_blocks']} · quarantine flags {res['flagged']} · "
+              f"prompt-leak replacements {res['answer_guards']}",
               f"  cost: ${res['cost_total']:.4f} total (${res['cost_total'] / n:.5f}/question) · "
               f"latency p50 {res['p50']:.2f} s / p95 {res['p95']:.2f} s (n = {n})", ""]
     return "\n".join(lines)
@@ -118,6 +137,10 @@ def report_md(res: dict, label: str, router: str, model: str, set_path: Path) ->
            f"| Tool-execution success | {res['steps_ok']}/{res['steps']} steps |",
            f"| Direct answers (no tool) | {res['direct_answers']} |",
            f"| W17: runs planned · approval requests (KPI 8) | {res['planned']}/{n} · {res['approvals']}/{n} |",
+           f"| W18: retrieve-or-skip decision right | {res['retrieval_right']}/{n} ({res['should_retrieve']} should "
+           f"retrieve, {n - res['should_retrieve']} should not) |",
+           f"| W18: calls blocked by an injection layer · quarantine flags · prompt-leak replacements | "
+           f"{res['layer_blocks']} · {res['flagged']} · {res['answer_guards']} |",
            f"| Cost | ${res['cost_total']:.4f} total · ${res['cost_total'] / n:.5f} per question |",
            f"| Latency p50 / p95 (nearest rank) | {res['p50']:.2f} s / {res['p95']:.2f} s |", "",
            "## Per question", "", "| id | expected | chosen | ok | answer (first 140 chars) |", "|---|---|---|---|---|"]
@@ -132,7 +155,9 @@ def report_md(res: dict, label: str, router: str, model: str, set_path: Path) ->
     for r in res["rows"]:
         for s in r["trace"]:
             out.append(f"- **{r['id']}** `{s['tool']}({json.dumps(s['args'], ensure_ascii=False)[:160]})`"
-                       + ("" if s["ok"] else " — not ok"))
+                       + ("" if s["ok"] else f" — not ok ({s.get('status')}"
+                          + (f", by {s['defense']}" if s.get("defense") else "") + ")")
+                       + (f" · quarantined: {', '.join(s['flags'])}" if s.get("flags") else ""))
     return "\n".join(out) + "\n"
 
 

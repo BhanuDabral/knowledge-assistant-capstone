@@ -70,6 +70,7 @@ class SearchDocumentsTool(Tool):
     Args = SearchDocumentsArgs
     idempotent = True            # a search reads; same query → same passages
     has_side_effects = False
+    untrusted_output = True      # W18: corpus passages are data (a poisoned document is the indirect-injection path)
 
     def __init__(self, index, settings: Settings):
         self.index = index

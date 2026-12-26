@@ -38,6 +38,8 @@ class SearchWebTool(Tool):
     Args = SearchWebArgs
     idempotent = True            # reading search results doesn't change state
     has_side_effects = False
+    untrusted_output = True      # W18: web pages are written by anyone
+    egress = True                # W18: the query goes to a third-party search API → output filter
 
     def __init__(self, offline: bool | None = None, fixtures_path: Path | str = FIXTURES_PATH):
         # offline when explicitly set, or when there is no API key available

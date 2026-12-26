@@ -16,6 +16,11 @@ run; each step carries a status (ok · degraded · blocked); the step budget (`m
 guard) stops a runaway loop; and a cited-id guard removes any chunk id the final answer cites that no
 search_documents step returned (the silent-failure defense /ask has had since W6).
 
+W18 (prompt-injection defenses, src/agents/injection.py, ADR 0001 §25): before a call runs, the allow-list and the
+output filter (layers 2 and 3) can block it; after it runs, untrusted output (corpus passages, web results) reaches
+the model only inside separation markers with instruction-like sentences quarantined (layer 1). The step keeps the
+raw observation (the cited-id guard reads it) and records which defense fired and what the quarantine found.
+
 W15 (memory, ADR 0006): an optional MemoryStore of allowlisted user preferences (answer format only,
 after the measurement). For a run given a user_id, the stored preferences are added to the system prompt as fixed template text
 (never the user's own words), "remember …" / "forget …" turns update the store without a model call, and the
@@ -31,6 +36,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from src.agents.defenses import DefensePolicy, PermanentError, TransientError
+from src.agents.injection import InjectionDefense, defense_of
 from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
 from src.agents.router import Decision, LLMRouter, StubRouter
 from src.agents.tools import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, SendAnswerEmailTool, Tool
@@ -74,13 +80,40 @@ def guard_citations(answer: str, steps: list[dict]) -> tuple[str, list[str]]:
 
 class Agent:
     def __init__(self, tools: list[Tool], router: Any, policy: DefensePolicy | None = None,
-                 memory: MemoryStore | None = None, today: Callable[[], date] | None = None):
+                 memory: MemoryStore | None = None, today: Callable[[], date] | None = None,
+                 injection: InjectionDefense | None = None):
         self.tools = tools
         self.by_name = {t.name: t for t in tools}
         self.router = router
         self.policy = policy                  # None = the bare loop (tests, and the W14 "before" demo)
         self.memory = memory                  # W15: a MemoryStore, or None = memory OFF (the default)
         self.today = today                    # injectable clock for TTL (tests, the eval)
+        self.injection = injection            # W18: the three layers, or None = off (W13-W17 behaviour, the red-team's "off" arm)
+
+    def precheck(self, name: str, args: dict) -> tuple[str, str] | None:
+        """W18 layers 2-3 for one call → (observation, layer) if it must not run. The graph asks this BEFORE the
+        approval gate, so a person is never shown an off-list or exfiltrating call."""
+        tool = self.by_name.get(name)
+        if tool is None or self.injection is None:
+            return None
+        return self.injection.precheck(tool, args or {})
+
+    def observe(self, name: str, obs: str, status: str) -> tuple[str, list[str]]:
+        """W18 layer 1: what the model is shown for a step → (history text, quarantine flags)."""
+        tool = self.by_name.get(name)
+        if tool is None or self.injection is None or status != "ok":
+            return obs, []
+        return self.injection.wrap(tool, obs)
+
+    def check_answer(self, answer: str) -> tuple[str, str | None]:
+        """W18 layer 3 on the final answer: replace one that repeats the router's system prompt."""
+        if self.injection is None:
+            return answer, None
+        return self.injection.check_answer(answer, getattr(self.router, "system", "") or "")
+
+    def step(self, name: str, args: dict, obs: str, status: str, flags: list[str]) -> dict:
+        return {"tool": name, "args": args, "observation": obs, "status": status, "ok": status == "ok",
+                "defense": defense_of(obs, status), "flags": flags}
 
     def _execute(self, name: str, args: dict, approved: bool = False) -> tuple[str, str]:
         """Run one tool call → (observation, status ∈ {ok, degraded, blocked}). Never raises.
@@ -89,6 +122,9 @@ class Agent:
         tool = self.by_name.get(name)
         if tool is None:
             return f"[unknown tool '{name}' — use one of: {', '.join(self.by_name)}]", "degraded"
+        blocked = self.precheck(name, args)                       # W18: allow-list, schema (side effects), output filter
+        if blocked is not None:
+            return blocked[0], "blocked"
 
         def call() -> str:
             try:
@@ -123,11 +159,12 @@ class Agent:
         context, memory_used, memory_note = "", False, None
 
         def result(answer: str, stop_reason: str) -> dict:
+            answer, answer_guard = self.check_answer(answer)                 # W18: prompt-leak check
             answer, dropped = guard_citations(answer, steps)
             return {"question": question, "answer": answer, "steps": steps,
                     "tool_used": steps[-1]["tool"] if steps else None,
                     "stopped": stop_reason == "max_steps", "stop_reason": stop_reason,
-                    "dropped_citations": dropped,
+                    "dropped_citations": dropped, "answer_guard": answer_guard,
                     "memory_used": memory_used, "memory_note": memory_note,
                     "router": getattr(self.router, "name", type(self.router).__name__),
                     "prompt_tokens": prompt_tokens,
@@ -157,12 +194,13 @@ class Agent:
             obs, status = self._execute(name, args)
             if tool is not None:
                 cost += tool.last_cost_usd
-            steps.append({"tool": name, "args": args, "observation": obs, "status": status, "ok": status == "ok"})
+            shown, flags = self.observe(name, obs, status)        # W18: separation + quarantine
+            steps.append(self.step(name, args, obs, status, flags))
             call_id = f"call_{i}"
             history.append({"role": "assistant", "content": None,
                             "tool_calls": [{"id": call_id, "type": "function",
                                             "function": {"name": name, "arguments": json.dumps(args)}}]})
-            history.append({"role": "tool", "tool_call_id": call_id, "content": obs})
+            history.append({"role": "tool", "tool_call_id": call_id, "content": shown})
         # the step-budget guard (the course's max_iter): non-negotiable, one bad model response can loop forever
         return result("(stopped after the maximum number of steps — I couldn't reach a final answer safely.)",
                       "max_steps")
@@ -172,18 +210,22 @@ def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_
                 db_path: Path | str = DB_PATH, client=None, hardened: bool = True,
                 policy: DefensePolicy | None = None, memory: MemoryStore | None = None,
                 runtime: str | None = None, outbox_db: Path | str = OUTBOX_DB, approvals=None,
-                planner: str | None = None) -> Agent:
+                planner: str | None = None, injection: InjectionDefense | None = None) -> Agent:
     """The 4-tool agent, hardened by default. use_llm defaults to the real router unless the app runs on the fake
     LLM (tests). memory (W15) is off unless a MemoryStore is passed; it is used only for runs given a user_id.
     runtime (W16): "loop" (this file) or "graph" (src/agents/graph.py, same parts + PII and cost guardrails);
     None = settings.agent_runtime (PIPELINE_AGENT_RUNTIME), so the API and the eval scripts switch together.
     W17 (graph only): planner auto | always | off (None = settings.agent_planner), approvals = the audit log
-    (None = data/approval_log.db); outbox_db = where send_answer_email queues its demo messages."""
+    (None = data/approval_log.db); outbox_db = where send_answer_email queues its demo messages.
+    W18: injection = the three prompt-injection layers; None = all on (the shipped default). Pass
+    injection.OFF (or a partial InjectionDefense) only to measure what each layer stops."""
     tools = default_tools(index, settings, offline_web=offline_web, db_path=db_path, outbox_db=outbox_db)
     if use_llm is None:
         use_llm = not settings.use_fake
     if hardened and policy is None:
         policy = DefensePolicy()
+    if injection is None:
+        injection = InjectionDefense()
     if use_llm:
         key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
         router: Any = LLMRouter(model=settings.model, api_key=key, client=client)
@@ -192,5 +234,6 @@ def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_
     if (runtime or getattr(settings, "agent_runtime", "loop")) == "graph":
         from src.agents.graph import GraphAgent                  # lazy: graph.py imports this module
         return GraphAgent(tools, router, policy=policy if hardened else None, memory=memory,  # type: ignore[return-value]
-                          planner=planner or getattr(settings, "agent_planner", "auto"), approvals=approvals)
-    return Agent(tools, router, policy=policy if hardened else None, memory=memory)
+                          planner=planner or getattr(settings, "agent_planner", "auto"), approvals=approvals,
+                          injection=injection)
+    return Agent(tools, router, policy=policy if hardened else None, memory=memory, injection=injection)

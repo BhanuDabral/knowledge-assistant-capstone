@@ -41,7 +41,9 @@ else:
                "permissioning, so a failing tool shows as ⚠ degraded or ⛔ blocked instead of crashing the answer. "
                "W16: the agent runs as a LangGraph graph; personal data in the question (name, email, phone, NRIC, card) "
                "is removed before any model call, and a question stops at $0.002. W17: multi-step questions get a "
-               "plan first, and emailing an answer to a team waits for your approval (demo outbox: nothing is sent).")
+               "plan first, and emailing an answer to a team waits for your approval (demo outbox: nothing is sent). "
+               "W18: documents and web results are treated as data, not instructions — instruction-like text in them "
+               "is removed (🧹), and an email or web search that would send data outside is stopped (🛡️).")
 
 
 NOT_SET = "(not set)"
@@ -113,6 +115,7 @@ def ask_stream(question: str) -> None:
 
 
 STATUS_ICON = {"ok": "✓", "degraded": "⚠ degraded", "blocked": "⛔ blocked"}   # W14
+DEFENSE_TEXT = {"allowlist": "allow-list", "schema": "schema check", "output_filter": "output filter"}   # W18
 STOP_TEXT = {"final": "answered", "max_steps": "stopped at the step budget",
              "cost_limit": "stopped at the cost limit",                                  # W16
              "awaiting_approval": "waiting for your approval"}                           # W17
@@ -134,7 +137,9 @@ def render_event(e: dict) -> None:
         args = {k: (v[:160] + " …" if isinstance(v, str) and len(v) > 160 else v) for k, v in e["args"].items()}
         st.code(json.dumps(args, indent=2, ensure_ascii=False), language="json", wrap_lines=True)
     elif kind == "tool_result":
-        with st.expander(f"result · {e['tool']} {STATUS_ICON.get(e['status'], e['status'])}", expanded=False):
+        by = f" by {DEFENSE_TEXT.get(e.get('defense'), e.get('defense'))}" if e.get("defense") else ""   # W18
+        flag = " · 🧹 quarantined text" if e.get("flags") else ""
+        with st.expander(f"result · {e['tool']} {STATUS_ICON.get(e['status'], e['status'])}{by}{flag}", expanded=False):
             st.text(e["observation"])
     elif kind == "reflection":
         if e["retry"]:
@@ -147,7 +152,12 @@ def render_event(e: dict) -> None:
         icon = "✅" if e["decision"] == "approved" else "❌"
         st.markdown(f"{icon} **{e['decision']}** by `{e.get('decided_by') or 'anonymous'}`")
     elif kind == "guard":
-        st.info(f"🛡️ guard `{e['guard']}`: {e['detail']}")
+        if e["guard"] in DEFENSE_TEXT:                                                      # W18 layers
+            st.error(f"🛡️ **{DEFENSE_TEXT[e['guard']]}** stopped a call: {e['detail']}")
+        elif e["guard"] == "injection":
+            st.warning(f"🧹 {e['detail']}")
+        else:
+            st.info(f"🛡️ guard `{e['guard']}`: {e['detail']}")
 
 
 def render_result(r: dict) -> None:
