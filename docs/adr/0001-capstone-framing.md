@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3)
+- **Status:** v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -170,6 +170,7 @@ evidence gaps to close").
 | 2026-12-20 | v2 (+W13) | Agent tools (section 20, ADR 0004): four tools (search_documents, query_sql over the real corpus metadata, calculate, search_web on offline placeholders), gpt-4o-mini function-calling router, `POST /agent` + Streamlit mode. **KPI 5 (tool success) live**: tool-selection accuracy 20/20 in two runs (n = 20, at the ceiling); answer checks reported separately (sql_5 wrong). SQL rails hardened; five course bugs fixed |
 | 2026-12-26 | **v3 (M3)** | Phase 3 consolidated (section 25): the W13–W17 decisions are in sections 20–24 and ADRs 0004–0008; W18 adds the retrieval-as-a-tool check (10/10 retrieve-or-skip), the three prompt-injection layers (separation + quarantine, allow-list before approval, output filter incl. a prompt-leak check), a 5-scenario red-team (offline worst case 0/5 → 5/5; live 5/5), the defenses-to-failures map and residual risks. KPIs 1–4 carried (the `/ask` path is unchanged since W12); KPIs 5–8 re-measured. KPIs in docs/kpi/wk18-snapshot.md |
 | 2026-12-29 | v3 (+cloud lifecycle run) | The §19 promise kept before DR #3: `tests/test_tombstones.py` run against the Qdrant Cloud cluster on throwaway collections (`scripts/cloud_lifecycle_check.py`): 18/18, 7/7 failed-update tests; live collection unchanged (5,254 / 5,230 live). Faults still injected in code |
+| 2026-12-29 | v3 (+W19 path) | Phase 4 path decision (section 26): **single-agent path** for W20–22, one agent with better tools. Measured on the agent's own traces (`scripts/multiagent_compare.py`, $0): a supervisor + 3 workers would cost 1.9–2.4× the LLM calls (4.38–5.46 vs 2.31 per question), roughly double the latency, and add 3 agents and 6 message paths; 24 of 26 questions need one worker. Capstone is Tier 1 |
 
 ## 12. W6 — Naive RAG live
 
@@ -815,4 +816,63 @@ Open trade-offs for DR #3:
 - Task success (KPI 1) is still 0.40 (8/20). Retrieval targeting, not the agent, is the constraint (§19).
 - The quarantine trades a few quoted sentences for a deterministic stop.
 - Paused approvals live in memory (MemorySaver).
+
+## 26. W19 — Phase 4 path decision: single agent (one agent with better tools)
+
+**Decision (29/12/2026):** W20–22 take the **single-agent path**: deepen the tools and the reliability of the one
+agent that exists, and do not build a multi-agent system. In the W19 framework the capstone is **Tier 1**:
+sequential and bounded. A question needs one or two tool calls in a known order, and nothing runs for long, in
+parallel, or on its own schedule. The course's own rule is "one agent with better tools", and the numbers below
+back it.
+
+**Measured justification** (`docs/wk19-comparison.md`; `python -m scripts.multiagent_compare`, $0, on the stored
+traces of 26 distinct questions: the 20 KPI-5 questions from M3 and the 6 multi-step questions from W17):
+
+| | Single agent (built) | Supervisor + 3 workers (paper, `docs/wk19-multi-agent-design.md`) |
+|---|---|---|
+| LLM calls per question | **2.31** | 4.38–5.46 (**1.9–2.4×**) |
+| Cost per question (measured $0.000212 per call) | **$0.00049** | $0.00093–0.00116 |
+| Latency proxy (1.90 s per call) | **4.4 s** (measured) | 8.4 s in sequence, 8.1 s with parallel workers |
+| Agents · prompts · message paths | 1 · 1 · 0 | 4 · 4 · 6 |
+| Questions that need more than one worker | — | 2 of 26 |
+
+- **Multi-agent wins on nothing measured here.** The multiplier is worst on single-tool questions (2.0–2.5×). It
+  narrows to 1.3–1.6× when the single agent plans, but there is no break-even at any step count. A 2-worker split
+  is no cheaper (4.35–5.38 calls).
+- **Routing is already solved.** The supervisor's main job, choosing the specialist, is what function calling does
+  today: KPI 5 is 20/20, with 21/21 steps run cleanly (M3).
+- **The one structural gain is covered.** A split design would keep untrusted passages away from the agent that can
+  send email (dual-LLM isolation). The single agent gets this from deterministic layers: separation and quarantine,
+  an allow-list checked before approval, an output filter, and the approval gate. Live red-team: 5/5 (§25.2).
+- **The real constraint is elsewhere.** KPI 1 task success is 0.40, held back by retrieval targeting (§19). A
+  supervisor does not retrieve better.
+- **The stretch case study agrees** (`docs/wk19-stretch.md`). Anthropic's multi-agent research system paid off on
+  breadth-first, parallel work that outgrows one context window, at about 15× the tokens of chat. This capstone has
+  none of those properties, and its cost cap is $0.002 per question.
+
+**What W20–22 work on** (single-agent path; which items, and in what order, is chosen in W20 with success rules
+written before any run):
+1. **A better retrieval tool**, for KPI 1. One candidate is `get_passage_context(chunk_id, window)`, which returns
+   the chunks either side of a cited passage so that lists keep their lead-in. This is DR #2's staged plan:
+   chunk-level labels first, then one retrieval cause at a time, then a holdout set.
+2. **Reliability open items** (ADR 0004 §M3.9):
+   - an answer-confidence route to a person;
+   - input-side injection patterns for role-override paraphrases;
+   - a markdown link and image check on the final answer.
+3. **Carry-overs:** a durable checkpointer for paused approvals, and authentication on `/memory` and `/approvals`.
+
+**What I give up by not going multi-agent:**
+- per-role models (not useful while every role runs gpt-4o-mini);
+- isolation by construction rather than by checks;
+- hands-on experience building a multi-agent system. W20 is still read as course material, and the paper design in
+  `docs/wk19-multi-agent-design.md` is kept.
+
+**When to revisit:**
+- questions that routinely need two or more independent sources at once (workers per question well above 1.08 on a
+  new measured set);
+- a role that needs a different model;
+- a measured injection that gets past all three deterministic layers, where structural isolation would have stopped
+  it.
+
+Any of these reopens this section with numbers, not by preference.
 
