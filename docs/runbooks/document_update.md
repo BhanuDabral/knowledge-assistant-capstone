@@ -30,7 +30,8 @@ from the W10 runs; every command below was run against `capstone_chunks_v2` on
    `docs/kb-changelog.md`. The document is never without a live version (DR #2 fix, ADR 0001 §19):
    - insert fails → nothing was tombstoned, any partial insert is deleted, the old version stays live;
    - tombstone fails → both versions are live and the error says "re-run the update": re-run it.
-   (These failure paths are tested offline, on an in-memory Qdrant; not yet exercised on the Qdrant Cloud cluster.)
+   (These failure paths are tested on an in-memory Qdrant and, on 29/12/2026, on the Qdrant Cloud cluster with
+   throwaway collections: `python -m scripts.cloud_lifecycle_check`, report in `docs/eval/runs/m3-cloud-lifecycle.md`.)
    Expect:
    ```
    Tombstoned:    12 old chunks (kept, deleted_at set)

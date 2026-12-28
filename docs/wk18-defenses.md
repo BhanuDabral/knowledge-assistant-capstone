@@ -1,7 +1,7 @@
 # W18 — The three prompt-injection defense layers
 
 Code: `src/agents/injection.py`. Wiring: `src/agents/agent.py` (precheck, observe) and `src/agents/graph.py` (the
-`think → tool` route and the `tool` node). Tests: `tests/test_injection.py` (32). Red-team:
+`think → tool` route and the `tool` node). Tests: `tests/test_injection_defence.py` (32). Red-team:
 `docs/wk18-injection-tests/`. Decision record: ADR 0001 §25.
 
 The layers apply to the `/agent` path, the only path where a model reads tool output and can act on it. The `/ask`

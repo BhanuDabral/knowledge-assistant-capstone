@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from src.agents.injection import SEPARATION_RULE, unwrap
-from src.agents.tools.base import Tool
+from src.agents.toolkit.base import Tool
 from src.pipeline.cost import compute_cost_usd
 
 

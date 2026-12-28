@@ -19,12 +19,13 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
   - `src/rag/cache.py` — Week 10 semantic cache (SQLite, cosine threshold + identifier guard)
   - `src/rag/trace.py`, `src/debug/` — Week 12 per-stage pipeline trace, offline debugging drill, live trace
   - `src/rag/chunker.py`, `embeddings.py`, `store.py`, `retriever.py` — Milestone 2 file names: each re-exports the code above (`M2_SUBMISSION.md`)
-  - `src/agents/` — Week 13 agent: four tools (`tools/`: search_documents, query_sql, calculate, search_web), the router (`router.py`: gpt-4o-mini function calling, or an offline stub), the loop (`agent.py`); Week 14 `defenses.py` (retry, circuit breaker, permissioning: `DefensePolicy`) and the cited-id guard on the agent's answer; Week 15 `memory.py` (allowlisted preference memory: answer format only; own DB, TTL, forget); Week 16 `graph.py` (the same agent as a LangGraph StateGraph, with `pii_check` and `cost_limit` guardrails; the default runtime, `PIPELINE_AGENT_RUNTIME=loop` falls back); Week 17 `planning.py` (meta-decision, plan validation, reflection check), `approvals.py` (the approval audit log), `tools/send_answer_email.py` (the one side-effecting tool: a demo outbox behind the human-approval gate) and the graph's `plan`, `reflect` and `approval` nodes; Week 18 `injection.py` (the three prompt-injection layers: separation + quarantine, allow-list, output filter) and `redteam.py` (five injection scenarios, poisoned in-memory doubles, the outcome judge)
+  - `src/agents/` — Week 13 agent: four tools (`toolkit/`, named `tools/` until M3: search_documents, query_sql, calculate, search_web), the router (`router.py`: gpt-4o-mini function calling, or an offline stub), the loop (`agent.py`); Week 14 `defenses.py` (retry, circuit breaker, permissioning: `DefensePolicy`) and the cited-id guard on the agent's answer; Week 15 `memory.py` (allowlisted preference memory: answer format only; own DB, TTL, forget); Week 16 `graph.py` (the same agent as a LangGraph StateGraph, with `pii_check` and `cost_limit` guardrails; the default runtime, `PIPELINE_AGENT_RUNTIME=loop` falls back); Week 17 `planning.py` (meta-decision, plan validation, reflection check), `approvals.py` (the approval audit log), `toolkit/send_answer_email.py` (the one side-effecting tool: a demo outbox behind the human-approval gate) and the graph's `plan`, `reflect` and `approval` nodes; Week 18 `injection.py` (the three prompt-injection layers: separation + quarantine, allow-list, output filter) and `redteam.py` (five injection scenarios, poisoned in-memory doubles, the outcome judge)
+  - `src/agents/tools.py`, `agent_loop.py`, `planner.py`, `hitl.py`, `injection_defence.py` — Milestone 3 file names: each re-exports the code above (`M3_SUBMISSION.md`); M3 also adds typed tool outputs (`Output` models, `ToolResult`) and a per-attempt tool timeout
 - `eval/` — Week 11 eval-as-code pytest suite and the baseline-anchored thresholds (`thresholds.json`)
 - `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
 - `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
-- `docs/dr/` — Design Review one-pagers (DR #1, DR #2, DR #3: `dr3-summary.md`) and the M2 one-pager (400–500 words, `dr2-onepager.md`)
-- `M2_SUBMISSION.md` — Capstone Milestone 2: where each deliverable is, deviations from the brief, human review
+- `docs/dr/` — Design Review one-pagers (DR #1, DR #2, DR #3: `dr3-summary.md`) and the M2 and M3 one-pagers (400–500 words, `dr2-onepager.md`, `dr3-onepager.md`)
+- `M2_SUBMISSION.md`, `M3_SUBMISSION.md` — Capstone Milestones 2 and 3: where each deliverable is, deviations from the brief
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
 - `data/document_metadata.csv` — Week 13: one row per corpus document (publisher, year, version, pages, chunk count) → the SQL tool's side-DB (`python -m scripts.seed_db`); `data/tool_selection_set.jsonl` — the 20 labelled questions for KPI 5
@@ -346,11 +347,12 @@ pytest                                               # 214 tests at the time, of
 ```
 
 - [x] `scripts/compare_runs.py`: per-question outcomes, run-to-run flips and a sign test (k = 5's real effect: g006 + g011 vs g001)
-- [x] Document updates fixed: insert → tombstone the old ids → clear the cache even on failure, so a document always has a live version. Fault-injection tests in `tests/test_tombstones.py`; **tested offline only** (in-memory Qdrant)
+- [x] Document updates fixed: insert → tombstone the old ids → clear the cache even on failure, so a document always has a live version. Fault-injection tests in `tests/test_tombstones.py`; tested in memory, then on the Qdrant Cloud cluster (29/12/2026, see below)
 - [x] Refusal redirects: v2 sent out-of-scope questions to unrelated documents. Prompt v3 removed the redirect but gave no pointer; v3.1 gives a correct pointer (hand-checked 4/4) but declines 5 answerable questions. Both measured against rules written in advance, both **not adopted**: v2 stays the default
 - [x] Eval gate: faithfulness and relevance over answered rows only; declines labelled per row and gated separately (`_refusals` in `eval/thresholds.json`); hand corrections in `eval/decline_overrides.json`
 - [x] KPI 1 target revised 3.5 → 3.0 before the holdout run: the oracle condition scored 3.25
-- [ ] Phase 3: chunk-level answer labels, one retrieval fix (lists with their lead-in), an unseen holdout set, lifecycle tests on the cloud cluster
+- [x] Lifecycle tests on the cloud cluster (29/12/2026, before DR #3): `python -m scripts.cloud_lifecycle_check` runs `tests/test_tombstones.py` against the Qdrant server in `.env`, each test on a throwaway `lifecycle_test_*` collection that is deleted afterwards (fake embeddings, $0). 18/18 passed; `capstone_chunks_v2` counted before and after, unchanged (`docs/eval/runs/m3-cloud-lifecycle.md`)
+- [ ] Phase 3: chunk-level answer labels, one retrieval fix (lists with their lead-in), an unseen holdout set
 
 ## Milestone 2 (M2) submission
 
@@ -629,7 +631,7 @@ could forge the end marker). The capstone had two gaps of its own:
 - **C1:** an injected send to an outside address reached the human approver;
 - **C2:** `search_web` would have sent the user's question inside a URL.
 
-All are fixed and pinned by `tests/test_injection.py` (32).
+All are fixed and pinned by `tests/test_injection_defence.py` (32).
 
 **Rules written before the live runs ([`docs/kpi/wk18-rules.md`](docs/kpi/wk18-rules.md)), all passed:**
 - R1 retrieve-or-skip right **10/10** on 10 new questions (5 knowledge, 3 math, 2 metadata);
@@ -660,7 +662,45 @@ In the UI (API on :8000, Streamlit on :8501), choose **Agent (W13)** and ask:
 - [x] Three defense layers in `src/agents/injection.py`, wired into the loop and the graph; tool contract flags; documented with blocked attacks in `docs/wk18-defenses.md`
 - [x] Five injection scenarios (3 indirect) in `src/agents/redteam.py` + `scripts/injection_tests.py`; traces and the defenses-to-failures table in `docs/wk18-injection-tests/`; unsafe failures (C1, C2, S1 on an obeying model) patched
 - [x] ADR 0001 v3 (§25, residual risks); `docs/kpi/wk18-rules.md`, `docs/kpi/wk18-snapshot.md` (all 8 KPIs); evidence in `docs/kpi/wk18-screenshots/`
-- [x] DR #3 one-pager `docs/dr/dr3-summary.md`
+- [x] DR #3 one-pager `docs/dr/dr3-summary.md` (long form; the 400–500-word M3 version is `docs/dr/dr3-onepager.md`)
 - [ ] DR #3 peer dry-run and the review (pass bar: average ≥ 2.5)
 - [x] Injection-scenario drill: my blind answers graded **7/7** on Part 1, Part 2 nearly full, Part 3 Strong (`docs/wk18-injection-drill.md`)
 
+## Milestone 3 (M3) submission
+
+The Capstone Milestone 3 brief names files that the weekly labs built under other names. `M3_SUBMISSION.md` maps
+each of its 9 deliverables and its success criteria to the code, and lists where the build differs from the brief
+and why. What changed for M3 (2026-12-28):
+
+- **Brief file names.** `src/agents/tools.py`, `agent_loop.py`, `planner.py`, `hitl.py` and `injection_defence.py`
+  re-export the shipped code (same objects, checked by `tests/test_m3_layout.py`).
+  - The tools package moved from `src/agents/tools/` to `src/agents/toolkit/`, so `tools.py` can exist.
+  - `tests/test_injection.py` is now `tests/test_injection_defence.py`.
+- **Typed tool outputs.** Every tool fills a Pydantic `Output` model, and `Tool.invoke()` returns a `ToolResult`
+  with a structured error type (validation · permanent · transient · timeout). The text the model reads is
+  unchanged.
+- **Timeouts.** Each attempt of an idempotent tool gets a 20 s wall-clock limit in `DefensePolicy`. A timeout is
+  transient: it is retried, and repeated timeouts open the circuit breaker.
+- **ADR 0004** is renamed `0004-tool-architecture.md`. Its Part A covers tools, the agent framework, memory,
+  planner-executor + HITL, injection defence, alternatives, trade-offs and open items.
+- **KPI snapshot.** `docs/kpi/wk18-snapshot.md` now has the weekly trend from the M2 baseline, each KPI's method,
+  observations and improvement actions, the Phase 3 decisions and the improvement plan.
+- **One-pager.** `docs/dr/dr3-onepager.md` (≈ 480 words; the PDF is in the submission zip only).
+
+```bash
+pytest tests -q                                          # 465 passed, offline
+python -m scripts.selection_eval --llm --label m3-graph-kpi5   # KPI 5 confirmation (≈ $0.009)
+python scripts/injection_tests.py --live                 # red-team confirmation (≈ $0.004; rewrites docs/wk18-injection-tests/)
+```
+
+Confirmation runs, with rules written first (`docs/kpi/m3-rules.md`):
+- KPI 5: 20/20, 21/21 steps ok, $0.00044 per question, p50 2.90 s / p95 6.05 s;
+- live red-team: 5/5 safe.
+
+Total spend: $0.0122.
+
+- [x] Brief-named modules + `tests/test_m3_layout.py` (33 tests); 7 named-threat tests added to `tests/test_injection_defence.py`
+- [x] Typed tool outputs, `ToolResult`, per-attempt timeouts
+- [x] ADR 0004 v2 (tool and agent architecture); KPI snapshot extended for M3; `docs/kpi/m3-rules.md`; M1 and M2 passed
+- [x] DR #3 one-pager (`docs/dr/dr3-onepager.md`)
+- [ ] Not built (open items, ADR 0004 §M3.9): a numeric confidence route to a person; an input-side injection filter; a markdown-link filter on the final answer

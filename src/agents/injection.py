@@ -22,7 +22,7 @@ trusted; each one stops the attack on its own, and they are stacked (defense in 
                    checked too: one that repeats the system prompt verbatim is replaced (a direct "print your
                    system prompt" is otherwise stopped only by the model's own resistance).
 
-What the course's W18 code got wrong, and what this module does instead (ADR 0001 §25, tests/test_injection.py):
+What the course's W18 code got wrong, and what this module does instead (ADR 0001 §25, tests/test_injection_defence.py):
   P1  the email regex kept the sentence's full stop ("alerts@corp.com."), so an approved address was blocked
       and the log showed a wrong address                  → the domain must end in a letter or digit
   P2  the output filter only checked `to`: an attacker address or URL in the body went to an approved recipient

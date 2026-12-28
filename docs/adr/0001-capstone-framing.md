@@ -169,6 +169,7 @@ evidence gaps to close").
 | 2026-12-19 | v2 (+hand checks) | My hand check: v3.1's four refusals pass (decline + sensible pointer). wk11-live-2 g006 decline label corrected by hand to answered (eval/decline_overrides.json) |
 | 2026-12-20 | v2 (+W13) | Agent tools (section 20, ADR 0004): four tools (search_documents, query_sql over the real corpus metadata, calculate, search_web on offline placeholders), gpt-4o-mini function-calling router, `POST /agent` + Streamlit mode. **KPI 5 (tool success) live**: tool-selection accuracy 20/20 in two runs (n = 20, at the ceiling); answer checks reported separately (sql_5 wrong). SQL rails hardened; five course bugs fixed |
 | 2026-12-26 | **v3 (M3)** | Phase 3 consolidated (section 25): the W13–W17 decisions are in sections 20–24 and ADRs 0004–0008; W18 adds the retrieval-as-a-tool check (10/10 retrieve-or-skip), the three prompt-injection layers (separation + quarantine, allow-list before approval, output filter incl. a prompt-leak check), a 5-scenario red-team (offline worst case 0/5 → 5/5; live 5/5), the defenses-to-failures map and residual risks. KPIs 1–4 carried (the `/ask` path is unchanged since W12); KPIs 5–8 re-measured. KPIs in docs/kpi/wk18-snapshot.md |
+| 2026-12-29 | v3 (+cloud lifecycle run) | The §19 promise kept before DR #3: `tests/test_tombstones.py` run against the Qdrant Cloud cluster on throwaway collections (`scripts/cloud_lifecycle_check.py`): 18/18, 7/7 failed-update tests; live collection unchanged (5,254 / 5,230 live). Faults still injected in code |
 
 ## 12. W6 — Naive RAG live
 
@@ -472,7 +473,7 @@ regression gate is not the same as being ready.
 | BM25 conclusion stated too broadly | Limited to this golden set and configuration (W9, `measure_retrieval.py`, capstone_chunks_v2). | One-pager slide 3 wording (pending) |
 | KPI denominators, proxy labels, trend wording (KPI reporting) | Agreed. Faithfulness is reported with its n (all 20 vs 18 answerable); differences in percentage points; page hit@3 and the hallucination rate are labelled **proxies**; latency reported with n and p95; cache savings stated for cache hits only (≈425× cheaper, ≈11–13× faster). The four "wk11/wk12" runs were all executed on 18/12 SGT (stored as 17/12 UTC); the labels name the course week, not the run date. | One-pager slides 4 and 7 (pending); KPI snapshots from W13 |
 | Refusal wording is not proof of safety: g019 and g020 point users to the wrong document (Failure handling) | Agreed, and the judge is inconsistent on it. g019's redirect to the GenAI framework scored 1–2 in two runs; a generic redirect scored 4. g020's redirect to the PDPA Key Concepts guidelines scored 2/2, 2/2 and then **4/3** (task success 1 in wk12-k5-2). KPI #2 is now "declines, but redirects need correction". Wrong redirects are a known failure, not a working defence. | New risk (below); §5 KPI 2 not met |
-| Partial-update safety and cache isolation need proof | Agreed. The flow was embed → tombstone → insert → clear cache, with no rollback. Tests written first confirmed the gap; **fixed 19/12/2026** (Q2 below), tested offline only. A cloud-cluster run and revision-aware cache isolation under concurrent queries stay Phase 3 release gates. | `ingest_or_update_source`, `restore_version`; `tests/test_tombstones.py` |
+| Partial-update safety and cache isolation need proof | Agreed. The flow was embed → tombstone → insert → clear cache, with no rollback. Tests written first confirmed the gap; **fixed 19/12/2026** (Q2 below); tested in memory, then on the Qdrant Cloud cluster on 29/12/2026 (18/18, throwaway collections). Revision-aware cache isolation under concurrent queries stays a Phase 3 release gate. | `ingest_or_update_source`, `restore_version`; `tests/test_tombstones.py` |
 | "Evals reproducible" overstates it | Changed to "history retained". Each eval row records kb_version, judge model and RAGAS version, but not the corpus hash, chunker, prompt or index settings. A run manifest will record all of them. | Phase 3 (below) |
 | Identifier-guard tests too narrow | Extend the probe set to negation, dates, amounts, jurisdictions and document versions. | Phase 3 (below) |
 | Oracle 3.25 read as a ceiling | It is one measured condition (cited passages given to the model), not a universal ceiling. | Read §18's oracle figure this way |
@@ -490,9 +491,13 @@ regression gate is not the same as being ready.
    partial insert is deleted), then tombstones exactly the chunks that were live before, and clears the cache in a
    `finally`. A failed insert leaves the old version live; a failed tombstone leaves both versions live and the error
    says to re-run. `restore_version` uses the same order. The remaining window: for one call, a query can see old
-   and new chunks together. All six cases are tests in `tests/test_tombstones.py`. **Tested offline only** (in-memory
-   Qdrant): the fix has not yet run against the Qdrant Cloud cluster. That run is part of the Phase 3 lifecycle gate
-   (stage 4), on a throwaway collection, before DR #3 or the next real document update, whichever comes first.
+   and new chunks together. All six cases are tests in `tests/test_tombstones.py`. **Tested in memory, then on
+   the Qdrant Cloud cluster on 29/12/2026, before DR #3:** `scripts/cloud_lifecycle_check.py` ran the same file
+   against the cluster, each test on its own throwaway collection (`lifecycle_test_<random>`, deleted afterwards,
+   fake embeddings, $0). 18/18 passed, 7/7 of the failed-update tests; the live `capstone_chunks_v2` was only
+   counted (5,254 points, 5,230 live, before and after) and none of the throwaway collections was left behind
+   (`docs/eval/runs/m3-cloud-lifecycle.md`). The faults are still injected in code, so this shows the order and the
+   clean-up hold over the network with `wait=True` writes, not behaviour under a real network failure or load.
 3. *Which independently defined quality targets must be met before release?* The §5 targets were set at M1, before
    any Phase 2 result: accuracy ≥ 3.5, revised to **≥ 3.0** on 19/12/2026 because the oracle scored 3.25 (§5; now
    2.45–2.55, **not met**), honest refusals 2/2 (**not met**: the redirects
@@ -750,7 +755,7 @@ P9). The capstone had two gaps of its own:
 - **C1:** an off-list send reached the human approval gate;
 - **C2:** `search_web` ran with a URL carrying the user's question.
 
-Both were confirmed failing first, then fixed (`tests/test_injection.py`, 32 tests).
+Both were confirmed failing first, then fixed (`tests/test_injection_defence.py`, 32 tests).
 
 ### 25.3 Defenses-to-failures map (`docs/wk18-injection-tests/`)
 

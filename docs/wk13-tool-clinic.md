@@ -33,7 +33,7 @@ Grader output: `docs/kpi/wk13-screenshots/08_clinic_grades.png`.
 
 ## Part 3 — one capstone tool to the four-principle standard
 
-**`search_documents`** (`src/agents/tools/search_documents.py`):
+**`search_documents`** (`src/agents/toolkit/search_documents.py`):
 
 | Principle | Definition |
 |---|---|

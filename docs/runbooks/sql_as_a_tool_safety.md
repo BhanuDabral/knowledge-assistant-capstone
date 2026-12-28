@@ -1,6 +1,6 @@
 # Runbook — SQL as a tool, safely (W13)
 
-The agent's `query_sql` tool (`src/agents/tools/query_sql.py`) lets the model write SQL against the side-DB
+The agent's `query_sql` tool (`src/agents/toolkit/query_sql.py`) lets the model write SQL against the side-DB
 `data/capstone_side.db` (rebuilt from `data/document_metadata.csv` by `python -m scripts.seed_db`).
 
 ## The rails, in the order a query meets them

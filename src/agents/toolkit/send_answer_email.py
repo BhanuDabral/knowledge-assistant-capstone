@@ -1,4 +1,4 @@
-"""src/agents/tools/send_answer_email.py — the capstone's one side-effecting tool (W17, ADR 0008).
+"""src/agents/toolkit/send_answer_email.py — the capstone's one side-effecting tool (W17, ADR 0008).
 
 The W17 lab needs a risky action to put behind a human-approval gate, and the four W13 tools are all read-only.
 This tool "emails" an answer to a team, which is irreversible: an email cannot be unsent. It is a DEMO STUB: nothing
@@ -25,7 +25,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from src.agents.tools.base import Tool
+from src.agents.toolkit.base import Tool
 
 OUTBOX_DB = Path("data/outbox.db")
 RECIPIENTS = ("compliance-team", "risk-team", "data-protection-officer")
@@ -39,6 +39,14 @@ class SendAnswerEmailArgs(BaseModel):
                       description="The message: the answer to send, with its citations.")
 
 
+class SendAnswerEmailOutput(BaseModel):
+    """M3: the typed result."""
+    message_id: int
+    to: str
+    subject: str
+    status: str
+
+
 class SendAnswerEmailTool(Tool):
     name = "send_answer_email"
     description = ("Send a written answer by email to an internal team (compliance-team, risk-team or "
@@ -46,6 +54,7 @@ class SendAnswerEmailTool(Tool):
                    "to one of these teams. Do not use it to answer a question. A person must approve every "
                    "email before it is sent, and a rejected email is not sent. Returns the outbox message id.")
     Args = SendAnswerEmailArgs
+    Output = SendAnswerEmailOutput
     idempotent = False            # a retry would send a second email
     has_side_effects = True       # irreversible: an email cannot be unsent
     egress = True                 # W18: the body reaches people → output filter (no outside addresses or URLs)
@@ -68,6 +77,8 @@ class SendAnswerEmailTool(Tool):
                                "queued (demo outbox: not sent)"))
             msg_id = cur.lastrowid
         con.close()
+        self.last_output = SendAnswerEmailOutput(message_id=msg_id, to=to, subject=subject,
+                                                 status="queued (demo outbox: not sent)")
         return f"send_answer_email: queued message #{msg_id} to {to} (subject: {subject!r}). Demo outbox: nothing left this machine."
 
     def outbox(self) -> list[tuple]:

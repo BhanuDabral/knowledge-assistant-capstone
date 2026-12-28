@@ -1,4 +1,4 @@
-"""src/agents/tools/search_documents.py — the capstone's own tool: search the 15 publications (W13).
+"""src/agents/toolkit/search_documents.py — the capstone's own tool: search the 15 publications (W13).
 
 The course's three tools never read the corpus itself; this one does. It is the W6–W12 retrieval exposed to
 the agent: embed the query with the index's model, dense top-k over the app's index (Qdrant
@@ -22,7 +22,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from src.agents.defenses import PermanentError, RateLimited, TransientError
-from src.agents.tools.base import Tool
+from src.agents.toolkit.base import Tool
 from src.pipeline.cost import compute_embed_cost_usd
 from src.pipeline.settings import Settings
 from src.rag.naive_rag import LOCAL_MODELS, _check_embedder, embed_local, fake_embed
@@ -58,6 +58,21 @@ class SearchDocumentsArgs(BaseModel):
                                  description="Only documents from this year or later, e.g. 2024.")
 
 
+class Passage(BaseModel):
+    chunk_id: str
+    source: str
+    page_start: int | None = None
+    page_end: int | None = None
+    text: str
+
+
+class SearchDocumentsOutput(BaseModel):
+    """M3: the typed result. text is the passage as the model sees it (cut to PASSAGE_CHARS)."""
+    query: str
+    filters: dict = {}
+    passages: list[Passage] = []
+
+
 class SearchDocumentsTool(Tool):
     name = "search_documents"
     description = (
@@ -68,6 +83,7 @@ class SearchDocumentsTool(Tool):
         "documents themselves (use query_sql), for arithmetic (use calculate), or for news and other "
         "countries' laws (use search_web).")
     Args = SearchDocumentsArgs
+    Output = SearchDocumentsOutput
     idempotent = True            # a search reads; same query → same passages
     has_side_effects = False
     untrusted_output = True      # W18: corpus passages are data (a poisoned document is the indirect-injection path)
@@ -102,6 +118,9 @@ class SearchDocumentsTool(Tool):
             hits = self.index.search(vec, k, filters or None)
         except Exception as e:  # noqa: BLE001 - typed for the DefensePolicy (W14), which reports it to the agent
             raise as_failure(e) from e
+        self.last_output = SearchDocumentsOutput(query=query, filters=filters, passages=[
+            Passage(chunk_id=str(h["chunk_id"]), source=str(h["source"]), page_start=h.get("page_start"),
+                    page_end=h.get("page_end"), text=" ".join(h["text"].split())[:PASSAGE_CHARS]) for h in hits])
         if not hits:
             return "search_documents: no passages matched" + (f" (filters: {filters})" if filters else "") + "."
         lines = [f"search_documents: {len(hits)} passages for {query!r}"]

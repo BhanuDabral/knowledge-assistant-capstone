@@ -35,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.agents.agent import Agent  # noqa: E402
 from src.agents.memory import MemoryFact, MemoryStore, UserState  # noqa: E402
 from src.agents.router import SYSTEM_PROMPT, Decision, ScriptedRouter  # noqa: E402
-from src.agents.tools import CalculateTool  # noqa: E402
+from src.agents.toolkit import CalculateTool  # noqa: E402
 
 GOLDEN = Path(__file__).resolve().parent.parent / "data" / "memory_golden_set.jsonl"
 TODAY = date(2026, 1, 15)                            # fixed clock → deterministic

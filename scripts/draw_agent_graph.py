@@ -11,7 +11,7 @@ from pathlib import Path
 
 from src.agents.graph import COST_CAP_USD, GraphAgent
 from src.agents.router import ScriptedRouter
-from src.agents.tools import CalculateTool
+from src.agents.toolkit import CalculateTool
 
 DOC = Path("docs/wk17-agent-graph.md")
 

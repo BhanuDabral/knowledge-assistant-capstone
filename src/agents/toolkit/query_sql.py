@@ -1,4 +1,4 @@
-"""src/agents/tools/query_sql.py — SQL as a tool, safely (W13).
+"""src/agents/toolkit/query_sql.py — SQL as a tool, safely (W13).
 
 Letting an LLM run SQL is powerful and dangerous. This tool ships the three rails every SQL-as-a-tool needs:
 
@@ -24,11 +24,12 @@ import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from src.agents.defenses import TransientError
-from src.agents.tools.base import Tool
+from src.agents.toolkit.base import Tool
 
 DB_PATH = Path("data/capstone_side.db")
 
@@ -86,6 +87,15 @@ class QuerySqlArgs(BaseModel):
     purpose: str = Field("", description="One phrase describing what the query is for (recorded in the audit log).")
 
 
+class QuerySqlOutput(BaseModel):
+    """M3: the typed result. decision mirrors the audit log: allowed · denied · error."""
+    decision: Literal["allowed", "denied", "error"]
+    columns: list[str] = []
+    rows: list[list] = []
+    capped: bool = False
+    reason: str | None = None
+
+
 class QuerySqlTool(Tool):
     name = "query_sql"
     description = (
@@ -99,6 +109,7 @@ class QuerySqlTool(Tool):
         "document is missing: try a broader pattern before saying it isn't there. "
         "Do NOT use it for what the documents SAY (use search_documents) — only their metadata.")
     Args = QuerySqlArgs
+    Output = QuerySqlOutput
     idempotent = True            # SELECTs don't change state
     has_side_effects = False     # the audit row is the tool's own record, not a change the user asked for
 
@@ -125,6 +136,7 @@ class QuerySqlTool(Tool):
         ok, reason = is_read_only(sql)
         if not ok:
             self._audit(purpose, sql, "denied", None, reason)
+            self.last_output = QuerySqlOutput(decision="denied", reason=reason)
             return (f"query_sql DENIED: {reason}. This tool is read-only; write access "
                     f"is not available. (Logged to the audit trail.)")
         try:
@@ -139,12 +151,16 @@ class QuerySqlTool(Tool):
             if "not authorized" in str(e) or "prohibited" in str(e):          # the authorizer said no
                 reason = f"only these tables can be queried: {', '.join(sorted(QUERYABLE_TABLES))}"
                 self._audit(purpose, sql, "denied", None, reason)
+                self.last_output = QuerySqlOutput(decision="denied", reason=reason)
                 return f"query_sql DENIED: {reason}. (Logged to the audit trail.)"
             self._audit(purpose, sql, "error", None, str(e))
             if "locked" in str(e) or "busy" in str(e):               # W14: transient → the policy retries it
                 raise TransientError(f"database busy: {e}") from e
+            self.last_output = QuerySqlOutput(decision="error", reason=str(e))
             return f"query_sql error: {e}"                           # a bad query: visible, the model can fix it
         self._audit(purpose, sql, "allowed", len(rows), None)
+        self.last_output = QuerySqlOutput(decision="allowed", columns=cols, rows=[list(r) for r in rows],
+                                          capped=len(rows) >= _MAX_ROWS)
         if not rows:
             return "query_sql: (0 rows)"
         header = " | ".join(cols)

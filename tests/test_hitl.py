@@ -17,7 +17,7 @@ from src.agents.approvals import ApprovalLog
 from src.agents.defenses import DefensePolicy
 from src.agents.graph import GraphAgent, parse_decision
 from src.agents.router import Decision, ScriptedRouter
-from src.agents.tools import CalculateTool, QuerySqlTool, SendAnswerEmailTool
+from src.agents.toolkit import CalculateTool, QuerySqlTool, SendAnswerEmailTool
 from src.pipeline.settings import Settings
 
 FAKE = Settings(use_fake=True)

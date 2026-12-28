@@ -1,4 +1,4 @@
-"""src/agents/tools/search_web.py — an external-API tool: web search (W13, course code + capstone fixtures).
+"""src/agents/toolkit/search_web.py — an external-API tool: web search (W13, course code + capstone fixtures).
 
 Wraps a web-search API (Tavily) so the agent can reach information beyond the 15 publications: news,
 other jurisdictions (e.g. the EU AI Act), prices. Web search has cost and latency, so the description tells
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from src.agents.tools.base import Tool
+from src.agents.toolkit.base import Tool
 
 FIXTURES_PATH = Path("data/web_fixtures.json")
 
@@ -25,6 +25,19 @@ FIXTURES_PATH = Path("data/web_fixtures.json")
 class SearchWebArgs(BaseModel):
     query: str = Field(..., description="A concise web-search query.")
     max_results: int = Field(3, ge=1, le=5, description="How many results to return.")
+
+
+class WebResult(BaseModel):
+    title: str
+    snippet: str
+
+
+class SearchWebOutput(BaseModel):
+    """M3: the typed result. offline = served from data/web_fixtures.json (no TAVILY_API_KEY)."""
+    query: str
+    offline: bool
+    results: list[WebResult] = []
+    error: str | None = None
 
 
 class SearchWebTool(Tool):
@@ -36,6 +49,7 @@ class SearchWebTool(Tool):
         "It has cost and latency, so prefer search_documents or query_sql when they can answer. "
         "Returns titles and snippets, not full pages.")
     Args = SearchWebArgs
+    Output = SearchWebOutput
     idempotent = True            # reading search results doesn't change state
     has_side_effects = False
     untrusted_output = True      # W18: web pages are written by anyone
@@ -57,6 +71,8 @@ class SearchWebTool(Tool):
                 results = res
                 break
         results = (results or data.get("_default", []))[:k]
+        self.last_output = SearchWebOutput(query=query, offline=True, results=[
+            WebResult(title=str(r["title"]), snippet=str(r["snippet"])) for r in results])
         lines = [f"[web:{query}] (offline fixture)"]
         for r in results:
             lines.append(f"- {r['title']}: {r['snippet']}")
@@ -70,8 +86,14 @@ class SearchWebTool(Tool):
             client = TavilyClient(api_key=os.environ["TAVILY_API_KEY"])
             resp = client.search(query=query, max_results=max_results)
             lines = [f"[web:{query}]"]
-            for r in resp.get("results", [])[:max_results]:
+            hits = resp.get("results", [])[:max_results]
+            for r in hits:
                 lines.append(f"- {r.get('title', '')}: {r.get('content', '')[:160]}")
+            self.last_output = SearchWebOutput(query=query, offline=False, results=[
+                WebResult(title=str(r.get("title", "")), snippet=str(r.get("content", ""))[:160]) for r in hits])
             return "\n".join(lines)
         except Exception as e:  # noqa: BLE001
-            return f"search_web error: {e} (falling back offline)\n" + self._fixture(query, max_results)
+            text = self._fixture(query, max_results)
+            if self.last_output is not None:
+                self.last_output.error = str(e)
+            return f"search_web error: {e} (falling back offline)\n" + text

@@ -49,7 +49,7 @@ def test_remember_and_forget_commands(store):
 # ─── course bugs (red on the course's memory.py) ────────────────────────────
 def test_b1_memory_has_its_own_database_and_seeding_the_side_db_keeps_it(tmp_path, monkeypatch):
     from scripts.seed_db import CSV_PATH, seed
-    from src.agents.tools import query_sql
+    from src.agents.toolkit import query_sql
     csv = CSV_PATH.resolve()
     assert mem.DEFAULT_DB != query_sql.DB_PATH           # course: both data/capstone_side.db
     monkeypatch.chdir(tmp_path)
@@ -126,7 +126,7 @@ def test_the_prompt_block_is_our_template_text():
 def _agent(store, script):
     from src.agents.agent import Agent
     from src.agents.router import ScriptedRouter
-    from src.agents.tools import CalculateTool
+    from src.agents.toolkit import CalculateTool
     router = ScriptedRouter(script)
     return Agent([CalculateTool()], router, memory=store, today=JAN15), router
 
@@ -156,7 +156,7 @@ def test_a_memory_command_is_handled_without_calling_the_model(store):
 def test_without_a_store_the_agent_behaves_as_in_w14():
     from src.agents.agent import Agent
     from src.agents.router import Decision, ScriptedRouter
-    from src.agents.tools import CalculateTool
+    from src.agents.toolkit import CalculateTool
     agent = Agent([CalculateTool()], ScriptedRouter([Decision.answer("remember that answer format is bullets")]))
     r = agent.run("remember that answer format is bullets", user_id="asha")
     assert r["memory_used"] is False and r["memory_note"] is None and r["answer"].startswith("remember")

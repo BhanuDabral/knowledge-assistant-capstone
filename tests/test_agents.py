@@ -9,7 +9,7 @@ import pytest
 from scripts.seed_db import read_rows, seed
 from src.agents.agent import Agent, build_agent, default_tools
 from src.agents.router import LLMRouter, StubRouter
-from src.agents.tools import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, is_read_only
+from src.agents.toolkit import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, is_read_only
 from src.pipeline.settings import Settings
 from src.rag import naive_rag as rag
 
@@ -93,7 +93,7 @@ def test_guard_allows_words_that_only_look_like_writes():
 def test_database_is_read_only_even_if_the_guard_misses(side_db, monkeypatch):
     """Defence in depth: with the keyword check bypassed, the authorizer still refuses the write; with the
     authorizer bypassed too, the read-only connection still refuses it. Every attempt is audited."""
-    import src.agents.tools.query_sql as q
+    import src.agents.toolkit.query_sql as q
     monkeypatch.setattr(q, "is_read_only", lambda sql: (True, "ok"))
     out = QuerySqlTool(side_db).call({"sql": "DELETE FROM document_metadata"})
     assert "DENIED" in out and audit(side_db)[-1][0] == "denied"                 # layer 2: authorizer

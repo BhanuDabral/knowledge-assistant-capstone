@@ -23,8 +23,8 @@ from src.agents.defenses import DefensePolicy, PermanentError
 from src.agents.graph import COST_CAP_USD, STEP_LIMIT_MSG, GraphAgent, scrub_question
 from src.agents.memory import MemoryStore, UserState
 from src.agents.router import Decision, ScriptedRouter
-from src.agents.tools import CalculateTool
-from src.agents.tools.base import Tool
+from src.agents.toolkit import CalculateTool
+from src.agents.toolkit.base import Tool
 from src.pipeline.settings import Settings
 
 FAKE = Settings(use_fake=True)

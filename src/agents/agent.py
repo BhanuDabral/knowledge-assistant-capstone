@@ -39,9 +39,9 @@ from src.agents.defenses import DefensePolicy, PermanentError, TransientError
 from src.agents.injection import InjectionDefense, defense_of
 from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
 from src.agents.router import Decision, LLMRouter, StubRouter
-from src.agents.tools import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, SendAnswerEmailTool, Tool
-from src.agents.tools.query_sql import DB_PATH
-from src.agents.tools.send_answer_email import OUTBOX_DB
+from src.agents.toolkit import CalculateTool, QuerySqlTool, SearchDocumentsTool, SearchWebTool, SendAnswerEmailTool, Tool
+from src.agents.toolkit.query_sql import DB_PATH
+from src.agents.toolkit.send_answer_email import OUTBOX_DB
 from src.pipeline.settings import Settings
 
 MAX_STEPS = 4

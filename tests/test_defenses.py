@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from src.agents.defenses import (CircuitBreaker, CircuitOpen, DefensePolicy, PermanentError, RateLimited,
                                  classify, retry_with_backoff)
-from src.agents.tools.base import Tool
+from src.agents.toolkit.base import Tool
 
 NO_SLEEP = lambda _: None  # noqa: E731
 

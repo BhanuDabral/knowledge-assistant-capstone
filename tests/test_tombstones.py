@@ -1,6 +1,8 @@
 """tests/test_tombstones.py — W10 KB lifecycle on an in-memory Qdrant: tombstones, the live filter,
 the update flow and its cache invalidation. Offline (fake embedder, no PII scrub)."""
 import asyncio
+import os
+import uuid
 import warnings
 
 import numpy as np
@@ -29,11 +31,39 @@ def settings(tmp_path):
     return Settings(use_fake=True, cache_enabled=True, cache_db=tmp_path / "cache.db")
 
 
+# M3 (ADR 0001 §19): PIPELINE_LIFECYCLE_CLOUD=1 runs every test here against the Qdrant server in .env instead of
+# an in-memory client, each on its own throwaway collection (lifecycle_test_<random>) that is deleted afterwards.
+# Never the live collection. Run it through scripts/cloud_lifecycle_check.py, which also checks the live collection
+# is untouched. Offline by default.
+CLOUD = os.environ.get("PIPELINE_LIFECYCLE_CLOUD") == "1"
+THROWAWAY_PREFIX = "lifecycle_test_"
+
+
+def throwaway_name() -> str:
+    from src.rag.store import SHIPPED_INDEX
+    name = f"{THROWAWAY_PREFIX}{uuid.uuid4().hex[:10]}"
+    assert name.startswith(THROWAWAY_PREFIX) and name != SHIPPED_INDEX.split(":", 1)[1]
+    return name
+
+
 @pytest.fixture
 def index(corpus, settings):
     from qdrant_client import QdrantClient
     built = asyncio.run(rag.build_index(corpus, settings, size=120, overlap=20))
-    return qs.upsert_index(built, "kb", client=QdrantClient(location=":memory:"))
+    if not CLOUD:
+        yield qs.upsert_index(built, "kb", client=QdrantClient(location=":memory:"))
+        return
+    from dotenv import load_dotenv
+    load_dotenv()
+    if not os.environ.get("QDRANT_URL", "").strip():
+        pytest.fail("PIPELINE_LIFECYCLE_CLOUD=1 needs QDRANT_URL in .env")
+    client = qs.get_client()
+    name = throwaway_name()
+    assert not client.collection_exists(name)
+    try:
+        yield qs.upsert_index(built, name, client=client)
+    finally:
+        client.delete_collection(name)
 
 
 def ask_vec(text):
@@ -44,8 +74,8 @@ def ask_vec(text):
 
 def test_isempty_matches_absent_field_and_isnull_does_not(index):
     from qdrant_client.models import Filter, IsNullCondition, PayloadField
-    live = index.client.count("kb", count_filter=Filter(must=[qs.live_condition()]), exact=True).count
-    is_null = index.client.count("kb", count_filter=Filter(must=[IsNullCondition(is_null=PayloadField(
+    live = index.client.count(index.collection, count_filter=Filter(must=[qs.live_condition()]), exact=True).count
+    is_null = index.client.count(index.collection, count_filter=Filter(must=[IsNullCondition(is_null=PayloadField(
         key="deleted_at"))]), exact=True).count
     assert live == len(index) and is_null == 0          # fresh chunks have NO deleted_at field at all
 
@@ -56,19 +86,19 @@ def test_tombstone_marks_only_that_source_and_only_once(index):
     n_leave = index.count("leave.txt")
     assert n_leave > 0
     total = len(index)
-    assert qs.tombstone_source(index.client, "kb", "leave.txt", at=1000.0) == n_leave
+    assert qs.tombstone_source(index.client, index.collection, "leave.txt", at=1000.0) == n_leave
     assert index.count("leave.txt") == 0 and index.count("leave.txt", live_only=False) == n_leave
     assert len(index) == total - n_leave and index.count(live_only=False) == total    # len = live chunks
     assert index.count("feat.txt") > 0                  # other documents untouched
-    assert qs.tombstone_source(index.client, "kb", "leave.txt", at=2000.0) == 0   # already dead: not re-stamped
-    stamps = {p.payload["deleted_at"] for p in index.client.scroll("kb", limit=100)[0] if "deleted_at" in p.payload}
+    assert qs.tombstone_source(index.client, index.collection, "leave.txt", at=2000.0) == 0   # already dead: not re-stamped
+    stamps = {p.payload["deleted_at"] for p in index.client.scroll(index.collection, limit=100)[0] if "deleted_at" in p.payload}
     assert stamps == {1000.0}
 
 
 def test_search_and_all_chunks_skip_tombstoned_unless_asked(index):
     q = ask_vec("parental leave weeks")
     assert index.search(q, 1)[0]["source"] == "leave.txt"
-    qs.tombstone_source(index.client, "kb", "leave.txt")
+    qs.tombstone_source(index.client, index.collection, "leave.txt")
     assert all(h["source"] != "leave.txt" for h in index.search(q, 10))
     assert any(h["source"] == "leave.txt" for h in index.search(q, 10, include_deleted=True))   # audit hatch
     assert {c["source"] for c in index.all_chunks()} == {"feat.txt"}
@@ -128,8 +158,8 @@ def test_bulk_upsert_refuses_a_collection_with_updates(index, corpus, settings):
     built = asyncio.run(rag.build_index(corpus, settings, size=120, overlap=20))
     asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
     with pytest.raises(ValueError, match="recreate=True"):
-        qs.upsert_index(built, "kb", client=index.client)
-    qs.upsert_index(built, "kb", client=index.client, recreate=True)
+        qs.upsert_index(built, index.collection, client=index.client)
+    qs.upsert_index(built, index.collection, client=index.client, recreate=True)
     assert index.count(live_only=False) == len(built)
 
 
@@ -144,13 +174,13 @@ def test_history_and_restore_roll_an_update_back(index, corpus, settings):
     original = sorted(c["text"] for c in index.all_chunks() if c["source"] == "leave.txt")
     (corpus / "leave.txt").write_text("Parental leave is twelve weeks paid and four weeks unpaid. " * 6)
     asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
-    history = qs.source_history(index.client, "kb", "leave.txt")
+    history = qs.source_history(index.client, index.collection, "leave.txt")
     assert [v["deleted_at"] is None for v in history] == [False, True]          # one old version, one live
-    retired, restored = qs.restore_version(index.client, "kb", "leave.txt", history[0]["deleted_at"])
+    retired, restored = qs.restore_version(index.client, index.collection, "leave.txt", history[0]["deleted_at"])
     assert restored == len(original) and retired == history[1]["chunks"]
     assert sorted(c["text"] for c in index.all_chunks() if c["source"] == "leave.txt") == original
     with pytest.raises(ValueError, match="no chunks"):
-        qs.restore_version(index.client, "kb", "leave.txt", 12345.0)
+        qs.restore_version(index.client, index.collection, "leave.txt", 12345.0)
 
 
 def test_changelog_row(tmp_path):
@@ -267,7 +297,7 @@ def test_failed_tombstone_leaves_both_versions_live_says_so_and_clears_the_cache
 def test_restore_never_leaves_the_document_without_live_chunks(index, corpus, settings, monkeypatch):
     (corpus / "leave.txt").write_text(NEW_TEXT * 6)
     asyncio.run(ingest_or_update_source(corpus / "leave.txt", index, settings, scrub=False, doc_meta={}))
-    old = qs.source_history(index.client, "kb", "leave.txt")[0]["deleted_at"]
+    old = qs.source_history(index.client, index.collection, "leave.txt")[0]["deleted_at"]
     seen = {}
     real_set = index.client.set_payload
 
@@ -276,6 +306,6 @@ def test_restore_never_leaves_the_document_without_live_chunks(index, corpus, se
         return real_set(*args, **kwargs)
 
     monkeypatch.setattr(index.client, "set_payload", set_payload_after_a_concurrent_query)
-    qs.restore_version(index.client, "kb", "leave.txt", old)
+    qs.restore_version(index.client, index.collection, "leave.txt", old)
     assert seen["live"] > 0
     assert all("six weeks" in c["text"] for c in index.all_chunks() if c["source"] == "leave.txt")

@@ -66,7 +66,7 @@ from src.agents.defenses import DefensePolicy
 from src.agents.injection import InjectionDefense
 from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
 from src.agents.planning import intents, needs_planning, plan_context, reflect, validate_plan
-from src.agents.tools import Tool
+from src.agents.toolkit import Tool
 
 GRAPH_VERSION = "langgraph"
 MAX_REFLECTIONS = 1        # W17: reflection may ask for one more try per run, no more

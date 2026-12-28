@@ -16,7 +16,7 @@ from src.agents.defenses import DefensePolicy
 from src.agents.graph import GraphAgent
 from src.agents.planning import intents, needs_planning, plan_context, reflect, validate_plan
 from src.agents.router import Decision, ScriptedRouter, StubRouter
-from src.agents.tools import CalculateTool, QuerySqlTool, SendAnswerEmailTool
+from src.agents.toolkit import CalculateTool, QuerySqlTool, SendAnswerEmailTool
 
 ROOT = Path(__file__).resolve().parents[1]
 KPI5 = [json.loads(line) for line in (ROOT / "data/tool_selection_set.jsonl").read_text().splitlines() if line.strip()]

@@ -16,7 +16,7 @@ from scripts.seed_db import seed
 from src.agents.agent import Agent, build_agent, default_tools, guard_citations
 from src.agents.defenses import DefensePolicy, TransientError
 from src.agents.router import Decision, ScriptedRouter
-from src.agents.tools import QuerySqlTool
+from src.agents.toolkit import QuerySqlTool
 from src.pipeline.settings import Settings
 
 FAKE = Settings(use_fake=True)
@@ -68,7 +68,7 @@ def test_a_search_timeout_is_retried_and_recovers(index, db):
 
 def test_an_openai_style_429_is_classified_as_rate_limited():
     from src.agents.defenses import RateLimited
-    from src.agents.tools.search_documents import as_failure
+    from src.agents.toolkit.search_documents import as_failure
 
     class RateLimitError(Exception):
         status_code = 429

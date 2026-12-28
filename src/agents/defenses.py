@@ -24,11 +24,20 @@ the course code (tests/test_defenses.py, ADR 0005 §4):
 
 W17 (ADR 0008): a side-effecting call runs only with `approved=True`, which only the graph's approval node passes,
 after a person approved that exact call. Approved or not, it is never retried (idempotent = False).
+
+M3 (2026-12-28): a per-attempt wall-clock TIMEOUT. `run_with_timeout` gives each attempt `tool.timeout_s`
+(default 20 s; `DefensePolicy.timeout_s` overrides). A timed-out attempt raises ToolTimeout, a TimeoutError, so it
+is transient: retried with backoff, and repeated timeouts trip the breaker (cascading). Only idempotent tools get a
+timeout: abandoning a side-effecting call mid-way would leave its outcome unknown (was the email queued?), so
+send_answer_email runs to completion. A timed-out attempt's thread cannot be killed; it finishes in the
+background and its result is discarded, which is safe only because the tool is idempotent.
 """
 from __future__ import annotations
 
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -120,6 +129,26 @@ class CircuitBreaker:
         return result
 
 
+# ─── timeout (M3): a slow attempt becomes a transient failure ──────────────
+class ToolTimeout(TimeoutError):
+    """An attempt ran past its wall-clock limit."""
+
+
+_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="tool-call")
+
+
+def run_with_timeout(fn: Callable[[], str], seconds: float | None) -> str:
+    """Run fn with a wall-clock limit. None or 0 → no limit (fn runs in this thread)."""
+    if not seconds:
+        return fn()
+    future = _POOL.submit(fn)
+    try:
+        return future.result(timeout=seconds)
+    except FutureTimeout:
+        future.cancel()                       # no effect once started: the attempt finishes in the background
+        raise ToolTimeout(f"no result after {seconds:g} s") from None
+
+
 # ─── retry with exponential backoff (the transient defense) ─────────────────
 def retry_with_backoff(fn: Callable[[], str], attempts: int = 3, base: float = 0.2,
                        sleep: Callable[[float], None] = time.sleep) -> str:
@@ -143,6 +172,7 @@ class DefensePolicy:
     breaker_tools: tuple[str, ...] = ("search_documents", "search_web")   # network dependencies that can be down
     fail_max: int = 3
     reset_timeout: float = 30.0
+    timeout_s: float | None = None        # M3: overrides each tool's own timeout_s when set
     sleep: Callable[[float], None] = time.sleep
     now: Callable[[], float] = time.monotonic
     breakers: dict = field(default_factory=dict)
@@ -159,11 +189,16 @@ class DefensePolicy:
         if getattr(tool, "has_side_effects", False) and not approved:
             return (f"[{name} BLOCKED — a side-effecting action needs human confirmation; it was not run]", "blocked")
 
-        attempts = self.retries if getattr(tool, "idempotent", False) else 1        # P4
+        idempotent = getattr(tool, "idempotent", False)
+        attempts = self.retries if idempotent else 1                                # P4
         breaker = self.breakers.get(name)
+        limit = (self.timeout_s or getattr(tool, "timeout_s", None)) if idempotent else None   # M3
+
+        def attempt() -> str:
+            return run_with_timeout(call, limit)
 
         def with_retries() -> str:
-            return retry_with_backoff(call, attempts=attempts, sleep=self.sleep)
+            return retry_with_backoff(attempt, attempts=attempts, sleep=self.sleep)
 
         try:                                                                         # P2: breaker outside the retries
             return (breaker.call(with_retries) if breaker else with_retries()), "ok"
