@@ -310,6 +310,16 @@ async def approvals(limit: Annotated[int, Field(ge=1, le=200)] = 20) -> dict:
             "pending": len(_agent.pending())}
 
 
+@app.get("/escalations")
+async def escalations(limit: Annotated[int, Field(ge=1, le=200)] = 20) -> dict:
+    """W20: the latest escalate_to_human tickets (DEMO ONLY: no authentication). Empty unless
+    PIPELINE_AGENT_TOOLS=better gave the agent the tool."""
+    tool = _agent.by_name.get("escalate_to_human") if _agent is not None else None
+    if tool is None:
+        return {"tickets": [], "counts": {}, "enabled": False}
+    return {"tickets": tool.log.rows(limit), "counts": tool.log.counts(), "enabled": True}
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # /memory — W15: see and forget a user's remembered preferences (DEMO ONLY: no auth)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -430,6 +440,7 @@ async def metrics():
         # W13: the agent (None when off)
         "agent": ({"tools": [t.name for t in _agent.tools], "router": _agent.router.name,
                    "runtime": _settings.agent_runtime,                       # W16: loop | graph
+                   "tool_set": _settings.agent_tools,                        # W20: base | better
                    "planner": getattr(_agent, "planner", None),              # W17: auto | always | off (graph)
                    "pending_approvals": len(_agent.pending()) if hasattr(_agent, "pending") else None,
                    # W18: which prompt-injection layers are on (None = off)

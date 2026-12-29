@@ -86,6 +86,10 @@ def compute_kpis(rows: list[dict], metrics: dict[str, MetricResult], success: di
         "7_latency_p95_ms": nearest_rank(lats, 95),
         "8_escalation_rate": ESCALATION_NA,
     }
+    if any("tool_steps" in r for r in rows):          # W20: an /agent run (src/eval/harness.agent_rows)
+        steps = [st for r in rows for st in r.get("tool_steps", [])]
+        kpis["5_tool_success_rate"] = round(sum(st["status"] == "ok" for st in steps) / len(steps), 4) if steps else 0.0
+        kpis["8_escalation_rate"] = round(sum(bool(r.get("escalated")) for r in rows) / len(rows), 4) if rows else 0.0
     extras = {
         "kb_version": kb, "eval_mode": faith.mode, "n": len(rows),
         "cache_hit_rate": round(len(hits) / len(rows), 4) if rows else 0.0,

@@ -8,7 +8,7 @@ from scripts import tool_clinic as tc
 def test_every_capstone_tool_passes_all_four_principles():
     specs = tc._good_specs()
     assert [s.name for s in specs] == ["search_documents", "query_sql", "calculate", "search_web",
-                                       "send_answer_email"]
+                                       "send_answer_email", "get_passage_context", "escalate_to_human"]   # + W20
     for spec in specs:
         assert all(ok for _, ok, _ in tc.lint(spec)), spec.name
 

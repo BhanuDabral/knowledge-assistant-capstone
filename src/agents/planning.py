@@ -85,7 +85,7 @@ def plan_context(steps: list[dict]) -> str:
 
 
 _EMPTY = re.compile(r"^query_sql: \(0 rows\)|^search_documents: no passages matched", re.M)
-_BAD_ARGS = re.compile(r"failed \(permanent:|^query_sql error:|^\[unknown tool", re.M)
+_BAD_ARGS = re.compile(r"failed \(permanent:|^query_sql error:|^get_passage_context error:|^\[unknown tool", re.M)
 
 
 def reflect(step: dict) -> tuple[bool, str]:

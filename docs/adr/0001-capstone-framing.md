@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision)
+- **Status:** v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -171,6 +171,7 @@ evidence gaps to close").
 | 2026-12-26 | **v3 (M3)** | Phase 3 consolidated (section 25): the W13–W17 decisions are in sections 20–24 and ADRs 0004–0008; W18 adds the retrieval-as-a-tool check (10/10 retrieve-or-skip), the three prompt-injection layers (separation + quarantine, allow-list before approval, output filter incl. a prompt-leak check), a 5-scenario red-team (offline worst case 0/5 → 5/5; live 5/5), the defenses-to-failures map and residual risks. KPIs 1–4 carried (the `/ask` path is unchanged since W12); KPIs 5–8 re-measured. KPIs in docs/kpi/wk18-snapshot.md |
 | 2026-12-29 | v3 (+cloud lifecycle run) | The §19 promise kept before DR #3: `tests/test_tombstones.py` run against the Qdrant Cloud cluster on throwaway collections (`scripts/cloud_lifecycle_check.py`): 18/18, 7/7 failed-update tests; live collection unchanged (5,254 / 5,230 live). Faults still injected in code |
 | 2026-12-29 | v3 (+W19 path) | Phase 4 path decision (section 26): **single-agent path** for W20–22, one agent with better tools. Measured on the agent's own traces (`scripts/multiagent_compare.py`, $0): a supervisor + 3 workers would cost 1.9–2.4× the LLM calls (4.38–5.46 vs 2.31 per question), roughly double the latency, and add 3 agents and 6 message paths; 24 of 26 questions need one worker. Capstone is Tier 1 |
+| 2026-12-29 | v3 (+W20) | Single-agent path, W20 Track B (section 27): `get_passage_context` (read-only, neighbours / section) and `escalate_to_human` (auto + audit, `data/escalations.db`) in `src/agents/better_tools.py`, behind `PIPELINE_AGENT_TOOLS`. The agent was run on the 20-question golden set for the first time, 2 runs per path (`eval_results.path`). Rules written first: B1 quality fails (accuracy −0.00, task success −0.5 of 18, 0 fixed / 0 broken), B4 cost fails (×1.60), B2/B3/B5 pass. **Default stays `base`.** The agent itself scores below `/ask` on the golden set (0.30–0.35 vs 0.40). Spend $3.13, plus $0.08 to re-score one RAGAS job timeout (600 s job timeout, `score --missing`; KPI 4 only) |
 
 ## 12. W6 — Naive RAG live
 
@@ -875,4 +876,70 @@ written before any run):
   it.
 
 Any of these reopens this section with numbers, not by preference.
+
+## 27. W20 — One agent with better tools: built, measured, not adopted as default
+
+**Decision (29/12/2026):** the two W20 tools ship behind `PIPELINE_AGENT_TOOLS=better`, and the default stays
+**`base`** (the five W13/W17 tools). This was decided by rules written before any paid run
+(`docs/kpi/wk20-rules.md`). The architecture is unchanged: **one agent with better tools**, single-agent path, Tier 1
+(§26). No multi-agent system was built; the 2-worker sketch in `docs/wk20-stretch.md` shows no golden question
+needs both workers.
+
+**What was built** (`src/agents/better_tools.py`; 37 tests in `tests/test_better_tools.py`):
+
+| Tool | Closes | Contract | Edge cases handled |
+|---|---|---|---|
+| `get_passage_context(chunk_id, scope, window)` | KPI 1/4: cut-off lists (W11 failures g003, g004, g006, g008, g010, g011, g016) | read · idempotent · untrusted output (separation + quarantine) · no egress | id shape checked by the schema (shortened ids refused) · unknown document · tombstoned or replaced chunk · section fallback · 900 / 3,600-character caps · per-document cache · Qdrant errors typed for the DefensePolicy |
+| `escalate_to_human(question, reason, summary)` | KPI 8: no route to a person for an unanswerable question (ADR 0004 §M3.9) | auto, not approval-gated (decision 2026-12-29: auto + audit) · idempotent by design (an open ticket is reused) · egress (the W18 output filter scans the summary) | closed reason list · length limits · a retry returns the same ticket · `data/escalations.db` is git-ignored |
+
+Tool partition (W20 Notebook 1: zero role bleed, zero coverage gap). The groups are contracts inside one agent, not
+agents:
+- **documents:** search_documents, get_passage_context;
+- **data:** query_sql, calculate;
+- **outreach:** search_web, send_answer_email, escalate_to_human.
+
+Existing defences learned the new names:
+- the cited-id guard accepts ids from both citable tools;
+- the injection patterns quarantine planted calls to the new tools;
+- reflect retries one bad chunk id;
+- the tool clinic lints all seven tools.
+
+The live collection was not written to: get_passage_context scrolls with the indexed `source` filter, and no
+payload index was added.
+
+**Measured** (`docs/kpi/wk20-snapshot.md`, `docs/eval/runs/wk20-paths-compare.md`; golden set, 2 runs per path,
+RAGAS + W5 judge):
+
+| | Base agent (M3, 5 tools) | Better tools (7 tools) | Rule |
+|---|---|---|---|
+| Judge accuracy, 18 answerable | 1.97 | 1.97 | B1 ✗ (needs +0.25) |
+| Task success, 18 answerable (mean) | 4.5 | 4.0 | B1 ✗ (needs +2) |
+| Paired fixed / broken | — | 0 / 0 (3 unstable) | |
+| Faithfulness, answered rows | 0.604 | 0.624 | B3 ✓ |
+| Cost / query | $0.000607 | $0.000969 (×1.60) | B4 ✗ (≤ 1.5×) |
+| p95 latency | 8.5 s | 9.5 s | B4 ✓ part |
+| Escalations on answerable · tool ok · blocked | 0 · 1.00 · 0 | 0 · 1.00 · 0 | B2 ✓ · B5 ✓ |
+
+**Why the tools did not help (hand spot-check):**
+- get_passage_context fixed g011 when it was called (acc 1 → 4), but it was not called consistently.
+- The list it was built for (g003) never triggered it.
+- On a retrieval miss it made things worse: g004 went from a decline to confidently wrong dimensions.
+- It inherited the FEAT-style loop: g014 and g017 reached the step budget in both runs.
+- escalate_to_human was never chosen; gpt-4o-mini declines in prose instead.
+- The constraint is still the first retrieval (DR #2): 12 of 18 answerable questions fail on both paths.
+
+**A finding bigger than the tools:** this is the first golden-set measurement of the agent. It answers below `/ask`
+(task success 0.30–0.35 vs 0.40; faithfulness 0.51–0.60 vs 0.66–0.69). The agent's strengths at M3 (routing,
+tools, approvals, injection defence) were measured on the KPI-5 set, not on answer quality. `/ask` stays the
+grounded Q&A path, and the agent remains the tool and action path.
+
+**What changes next (W21–22):**
+1. Retrieval first: DR #2's staged plan, starting with chunk-level labels.
+2. If get_passage_context returns, control it in code: at most one call per question, or neighbours attached to
+   search results for list-shaped questions. Re-measure under new rules.
+3. The confidence route in code (low retrieval score → escalate), with a target set before measuring.
+4. Re-run KPI 5 selection with seven tools before any default change.
+
+**When to flip the default to `better`:** only when a new run under rules written first passes both quality (B1)
+and cost (B4).
 

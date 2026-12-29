@@ -232,6 +232,10 @@ class RagIndex:
         best = np.argsort(scores)[::-1][:k]
         return [{**self.chunks[keep[i]], "score": round(float(scores[i]), 4)} for i in best]
 
+    def source_chunks(self, source: str) -> list[dict]:
+        """W20: one document's chunks, for get_passage_context (QdrantIndex offers the same method)."""
+        return [c for c in self.chunks if c.get("source") == source and not c.get("deleted_at")]
+
 
 async def build_index(corpus_dir: str | Path, settings: Settings, size: int = 500, overlap: int = 50,
                       exclude: frozenset[str] = DEFAULT_EXCLUDE, model: str = EMBED_MODEL,

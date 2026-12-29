@@ -22,6 +22,7 @@ retrieval that could differ). kb_version is "<collection>@<KB_VERSION>", e.g.
 from __future__ import annotations
 
 import asyncio
+import re
 from pathlib import Path
 
 from src.eval.golden import GoldenEntry, bucket_of, load_golden
@@ -80,6 +81,52 @@ async def live_rows(golden: list[GoldenEntry], index, settings, k: int = 3, use_
                      "cost_usd": round(r.answer.cost_usd, 7), "sources": list(r.answer.sources),
                      "retrieved": [h.get("chunk_id") for h in r.hits], "kb_version": kb})
         progress(f"  {e.id}  hit={r.cache_hit!s:<5} {rows[-1]['latency_ms']:>5} ms  ${r.answer.cost_usd:.6f}")
+    return rows
+
+
+# ─── W20: the same golden rows from the /agent path ──────────────────────────
+AGENT_PATHS = {"base": "single_agent_w18", "better": "better_tools_single_agent"}   # eval_results.path values
+_PASSAGE_LINE = re.compile(r"^\[([a-z0-9][a-z0-9._-]*:p\d+:c\d+)\][^:\n]*:\s(.*)$", re.M)
+
+
+def agent_contexts(steps: list[dict]) -> tuple[list[str], list[str]]:
+    """(passage texts, chunk ids) an agent run read: every ok search_documents / get_passage_context step, in order,
+    one entry per chunk id (the longest text seen wins: get_passage_context shows more of a chunk). Read from the
+    RAW observation the step keeps (src/agents/agent.py), not the quarantined text the model was shown."""
+    from src.agents.agent import CITABLE_TOOLS
+    texts: dict[str, str] = {}
+    for st in steps:
+        if st.get("tool") in CITABLE_TOOLS and st.get("status") == "ok":
+            for cid, text in _PASSAGE_LINE.findall(st.get("observation", "")):
+                if len(text) > len(texts.get(cid, "")):
+                    texts[cid] = text
+    return list(texts.values()), list(texts)
+
+
+def agent_row(entry: GoldenEntry, result: dict, kb: str, path: str, question: str | None = None) -> dict:
+    """One golden row from an agent result dict (Agent.run / GraphAgent.run), shaped like live_rows' rows."""
+    contexts, ids = agent_contexts(result.get("steps", []))
+    steps = result.get("steps", [])
+    return {"id": entry.id, "question": question or entry.question, "answer": result.get("answer") or "",
+            "contexts": contexts, "ground_truth": entry.ideal_answer, "bucket": bucket_of(entry.notes),
+            "notes": entry.notes, "cache_hit": False, "latency_ms": round(result.get("latency_s", 0.0) * 1000),
+            "cost_usd": round(result.get("cost_usd", 0.0), 7),
+            "sources": sorted({c.split(":p")[0] for c in ids}), "retrieved": ids, "kb_version": kb, "path": path,
+            "tool_steps": [{"tool": st["tool"], "status": st["status"]} for st in steps],
+            "escalated": any(st["tool"] == "escalate_to_human" and st["status"] == "ok" for st in steps),
+            "stop_reason": result.get("stop_reason"), "planned": bool(result.get("planned")),
+            "dropped_citations": result.get("dropped_citations") or []}
+
+
+def agent_rows(golden: list[GoldenEntry], agent, kb: str, path: str, progress=print) -> list[dict]:
+    """Run the agent on each golden question (no memory, no user id) and record the row."""
+    rows = []
+    for e in golden:
+        r = agent_row(e, agent.run(e.question), kb, path)
+        rows.append(r)
+        tools = " → ".join(f"{t['tool']}{'' if t['status'] == 'ok' else '(' + t['status'] + ')'}" for t in r["tool_steps"])
+        progress(f"  {e.id}  {r['latency_ms']:>5} ms  ${r['cost_usd']:.6f}  {tools or '(no tool)'}"
+                 f"{'  ESCALATED' if r['escalated'] else ''}{'  ' + r['stop_reason'] if r['stop_reason'] != 'final' else ''}")
     return rows
 
 

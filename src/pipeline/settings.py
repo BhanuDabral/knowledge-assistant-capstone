@@ -75,6 +75,12 @@ def _agent_planner_from_env() -> str:
     return os.getenv("PIPELINE_AGENT_PLANNER", "auto").strip().lower()
 
 
+def _agent_tools_from_env() -> str:
+    """PIPELINE_AGENT_TOOLS (W20): base (the five W13/W17 tools) | better (+ get_passage_context and
+    escalate_to_human, src/agents/better_tools.py). The default follows the W20 rules (docs/kpi/wk20-rules.md)."""
+    return os.getenv("PIPELINE_AGENT_TOOLS", "base").strip().lower()
+
+
 def _cache_db_from_env() -> Path:
     return Path(os.getenv("PIPELINE_CACHE_DB", "").strip() or "data/cache.db")
 
@@ -124,6 +130,8 @@ class Settings(BaseModel):
     # W17 — the planner's meta-decision (ADR 0008), graph runtime only. A typo fails at start-up.
     agent_planner: Literal["auto", "always", "off"] = Field(default_factory=_agent_planner_from_env,
                                                             validate_default=True)
+    # W20 — which tool set the agent gets (ADR 0001 §27). A typo fails at start-up.
+    agent_tools: Literal["base", "better"] = Field(default_factory=_agent_tools_from_env, validate_default=True)
 
 
     @property

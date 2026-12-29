@@ -51,19 +51,28 @@ MAX_STEPS = 4
 _CHUNK_ID = re.compile(r"(?<![\w.-])([a-z0-9][a-z0-9._-]*:p\d+:c\d+)(?!\w)")
 _EMPTIED = re.compile(r"\s*[\[(][A-Za-z :]*(?:[:\s]|(?<=[\[(]))[\])]")            # "[source: chunk ids: ]", "(see )"
 _RETRIEVED = re.compile(r"^\[([^\]]+)\] ", re.M)                          # search_documents output lines
+CITABLE_TOOLS = ("search_documents", "get_passage_context")              # W20: both return "[chunk-id] …" lines
 
 
 def default_tools(index, settings: Settings, offline_web: bool | None = None,
-                  db_path: Path | str = DB_PATH, outbox_db: Path | str = OUTBOX_DB) -> list[Tool]:
+                  db_path: Path | str = DB_PATH, outbox_db: Path | str = OUTBOX_DB, tool_set: str | None = None,
+                  escalations_db: Path | str | None = None) -> list[Tool]:
     """The four read-only tools: our corpus, its metadata (structured data), compute, and the web (external API);
-    plus W17's send_answer_email (side-effecting: approval-gated on the graph runtime, always blocked on the loop)."""
-    return [SearchDocumentsTool(index, settings), QuerySqlTool(db_path), CalculateTool(),
-            SearchWebTool(offline=offline_web), SendAnswerEmailTool(outbox_db)]
+    plus W17's send_answer_email (side-effecting: approval-gated on the graph runtime, always blocked on the loop).
+    W20: tool_set "better" adds get_passage_context and escalate_to_human (src/agents/better_tools.py);
+    None = settings.agent_tools (PIPELINE_AGENT_TOOLS), so the API and the eval scripts switch together."""
+    tools: list[Tool] = [SearchDocumentsTool(index, settings), QuerySqlTool(db_path), CalculateTool(),
+                         SearchWebTool(offline=offline_web), SendAnswerEmailTool(outbox_db)]
+    if (tool_set or getattr(settings, "agent_tools", "base")) == "better":
+        from src.agents.better_tools import ESCALATIONS_DB, better_tools
+        tools += better_tools(index, db_path, escalations_db or ESCALATIONS_DB)
+    return tools
 
 
 def guard_citations(answer: str, steps: list[dict]) -> tuple[str, list[str]]:
-    """Silent-failure defense: drop chunk ids the answer cites that no successful search_documents step returned."""
-    retrieved = {cid for s in steps if s["tool"] == "search_documents" and s["status"] == "ok"
+    """Silent-failure defense: drop chunk ids the answer cites that no successful search_documents (or, W20,
+    get_passage_context) step returned."""
+    retrieved = {cid for s in steps if s["tool"] in CITABLE_TOOLS and s["status"] == "ok"
                  for cid in _RETRIEVED.findall(s["observation"])}
     dropped = list(dict.fromkeys(c for c in _CHUNK_ID.findall(answer) if c not in retrieved))
     if not dropped:
@@ -210,7 +219,8 @@ def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_
                 db_path: Path | str = DB_PATH, client=None, hardened: bool = True,
                 policy: DefensePolicy | None = None, memory: MemoryStore | None = None,
                 runtime: str | None = None, outbox_db: Path | str = OUTBOX_DB, approvals=None,
-                planner: str | None = None, injection: InjectionDefense | None = None) -> Agent:
+                planner: str | None = None, injection: InjectionDefense | None = None,
+                tool_set: str | None = None, escalations_db: Path | str | None = None) -> Agent:
     """The 4-tool agent, hardened by default. use_llm defaults to the real router unless the app runs on the fake
     LLM (tests). memory (W15) is off unless a MemoryStore is passed; it is used only for runs given a user_id.
     runtime (W16): "loop" (this file) or "graph" (src/agents/graph.py, same parts + PII and cost guardrails);
@@ -218,8 +228,10 @@ def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_
     W17 (graph only): planner auto | always | off (None = settings.agent_planner), approvals = the audit log
     (None = data/approval_log.db); outbox_db = where send_answer_email queues its demo messages.
     W18: injection = the three prompt-injection layers; None = all on (the shipped default). Pass
-    injection.OFF (or a partial InjectionDefense) only to measure what each layer stops."""
-    tools = default_tools(index, settings, offline_web=offline_web, db_path=db_path, outbox_db=outbox_db)
+    injection.OFF (or a partial InjectionDefense) only to measure what each layer stops.
+    W20: tool_set base | better (None = settings.agent_tools); escalations_db = where escalate_to_human opens tickets."""
+    tools = default_tools(index, settings, offline_web=offline_web, db_path=db_path, outbox_db=outbox_db,
+                          tool_set=tool_set, escalations_db=escalations_db)
     if use_llm is None:
         use_llm = not settings.use_fake
     if hardened and policy is None:

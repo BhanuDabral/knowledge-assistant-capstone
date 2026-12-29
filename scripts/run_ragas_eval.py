@@ -19,6 +19,16 @@ Three steps, two Python environments (ragas must not touch the app's venv; requi
     # offline (no key, no cost): synthetic rows + token-overlap proxies, banner-marked
     .venv/bin/python scripts/run_ragas_eval.py rows --label offline --offline && ... score/report --label offline
 
+    # W20: the same three steps on the /agent path (graph runtime), tagged eval_results.path
+    .venv/bin/python scripts/run_ragas_eval.py rows --label wk20-agent-base-1   --runtime agent --tools base
+    .venv/bin/python scripts/run_ragas_eval.py rows --label wk20-better-tools-1 --runtime agent --tools better
+    .venv/bin/python scripts/compare_paths.py --base wk20-agent-base-1 wk20-agent-base-2 \
+                                             --new wk20-better-tools-1 wk20-better-tools-2
+
+    # W20: re-score only the (row, metric) pairs a judge timeout left empty, then rebuild the report ($0 judge)
+    ../.venvs/ragas-eval/bin/python scripts/run_ragas_eval.py score --label wk20-better-tools-1 --missing
+    .venv/bin/python scripts/run_ragas_eval.py report --label wk20-better-tools-1 --no-judge
+
     # DR #2: decline labels for runs stored before the label existed (report labels new runs itself)
     .venv/bin/python scripts/run_ragas_eval.py label-declines --labels wk11-live-1 wk11-live-2
 
@@ -81,7 +91,18 @@ def cmd_rows(args) -> int:
                                           "k": settings.rag_k, "model": settings.model,
                                           "prompt": str(settings.system_prompt_file)})
         t0 = time.perf_counter()
-        if args.cache_pass:
+        if args.runtime == "agent":                       # W20: the same 20 questions through /agent's agent
+            from src.agents.agent import build_agent
+            from src.eval.harness import AGENT_PATHS, agent_rows, live_kb_version
+            ROWS_DIR.mkdir(parents=True, exist_ok=True)
+            agent = build_agent(index, settings, runtime="graph", tool_set=args.tools,
+                                escalations_db=ROWS_DIR / f"{args.label}.escalations.db")
+            run["path"] = AGENT_PATHS[args.tools]
+            run["settings"].update(runtime="graph", tools=[t.name for t in agent.tools], planner=agent.planner,
+                                   router=agent.router.name, retrieval="dense (search_documents tool)", k=3,
+                                   web="offline fixtures" if agent.by_name["search_web"].offline else "Tavily")
+            run["rows"] = agent_rows(golden, agent, live_kb_version(index), run["path"])
+        elif args.cache_pass:
             from src.rag import cache
             s2 = settings.model_copy(update={"cache_enabled": True, "cache_db": CACHE_PASS_DB})
             cache.clear(CACHE_PASS_DB)
@@ -99,19 +120,59 @@ def cmd_rows(args) -> int:
         else:
             run["rows"] = asyncio.run(live_rows(golden, index, settings, settings.rag_k, use_cache=False))
         run["rows_seconds"] = round(time.perf_counter() - t0, 1)
+    run.setdefault("path", "ask")
     for r in run["rows"]:
         r["mode"] = run["mode"]
+        r.setdefault("path", run["path"])
     save_run(run)
     cost = sum(r["cost_usd"] for r in run["rows"])
-    print(f"{len(run['rows'])} rows ({run['mode']}, {run['kind']}) · kb_version {run['rows'][0]['kb_version']} · "
+    print(f"{len(run['rows'])} rows ({run['mode']}, {run['kind']}, path {run['path']}) · "
+          f"kb_version {run['rows'][0]['kb_version']} · "
           f"answers ${cost:.4f} · {rows_path(args.label)}")
     return 0
 
 
 # ─── 2. score (eval venv when live) ──────────────────────────────────────────
+def missing_by_metric(rows: list[dict]) -> dict[str, list[str]]:
+    """{metric: [row ids]} for scores a scored run left empty (judge timeout or parse failure). Rows never
+    scored at all are not "missing": run `score` first."""
+    out = {m: [r["id"] for r in rows if r.get("scores") and r["scores"].get(m) is None] for m in METRICS}
+    return {m: ids for m, ids in out.items() if ids}
+
+
+def cmd_score_missing(run: dict) -> int:
+    """W20: re-score only the empty (row, metric) pairs, one metric at a time, and merge them into the run."""
+    from src.eval.ragas_metrics import score_live
+    if run["mode"] != "live":
+        raise SystemExit("--missing re-scores live RAGAS runs only")
+    todo = missing_by_metric(run["rows"])
+    if not todo:
+        print("no missing scores: nothing to do")
+        return 0
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+    log = []
+    for m, ids in todo.items():
+        sub = [r for r in run["rows"] if r["id"] in ids]
+        print(f"RAGAS {m} on {', '.join(ids)}…", flush=True)
+        results, info = score_live(sub, metrics=(m,))
+        for r in sub:
+            r["scores"][m] = results[m].per_row.get(r["id"])
+            print(f"  {r['id']} {m} = {r['scores'][m]}")
+        log.append({"metric": m, "ids": ids, "filled": [i for i in ids if results[m].per_row.get(i) is not None],
+                    "judge_cost_usd": info.get("judge_cost_usd"), "seconds": info.get("seconds"),
+                    "job_timeout_s": info.get("job_timeout_s"), "when": time.strftime("%Y-%m-%d %H:%M")})
+    run.setdefault("score_info", {}).setdefault("rescored", []).extend(log)
+    save_run(run)
+    print(f"  {log}")
+    return 0
+
+
 def cmd_score(args) -> int:
     from src.eval.ragas_metrics import score_live, score_offline
     run = load_run(args.label)
+    if args.missing:
+        return cmd_score_missing(run)
     rows = run["rows"][: args.limit or None]
     if run["mode"] == "offline-proxy":
         results, info = score_offline(rows), {"ragas_version": None, "judge_model": None, "judge_cost_usd": 0.0}
@@ -238,6 +299,7 @@ def cmd_report(args) -> int:
     else:
         if args.no_judge and all("task_success" in r for r in rows):
             print("reusing the judge verdicts already in the rows file")
+            judge_cost = run.get("judge_cost_usd") or 0.0    # keep what the verdicts cost (was reset to $0)
         else:
             judge_cost = _judge(rows)
         todo = [r for r in rows if r.get("declined") is None]
@@ -284,10 +346,17 @@ def render_report(run: dict, out: dict, metrics: dict, scored: bool) -> str:
                      if run.get("kind") != "cache-pass" else
                      f"- **app:** {s['index']}, retrieval {s['retrieval']}, k = {s['k']}, {s['model']}, cache ON "
                      f"(golden questions cached first, then the paraphrases asked)")
+        if run.get("path", "ask") != "ask":
+            lines.append(f"\n- **path:** `{run['path']}` · runtime {s.get('runtime')} · planner {s.get('planner')} · "
+                         f"router {s.get('router')} · web {s.get('web')} · tools: {', '.join(s.get('tools', []))}")
         lines.append("\n")
     if info.get("ragas_version"):
         lines.append(f"- **RAGAS:** {info['ragas_version']}, judge `{info['judge_model']}`, embeddings "
                      f"`{info.get('embed_model')}` · judge cost ≈ ${info.get('judge_cost_usd')} · {info.get('seconds')} s\n")
+    for rs in info.get("rescored", []):
+        lines.append(f"- **re-scored later** (`score --missing`, job timeout {rs.get('job_timeout_s')} s): {rs['metric']} "
+                     f"on {', '.join(rs['ids'])} · filled {len(rs['filled'])} of {len(rs['ids'])} · "
+                     f"judge cost ≈ ${rs.get('judge_cost_usd')} · {rs.get('seconds')} s · {rs.get('when')}\n")
     if run.get("judge_cost_usd"):
         lines.append(f"- **task-success judge:** W5 judge (rubric v2, gpt-4o) · ≈ ${run['judge_cost_usd']}\n")
     if any(r.get("declined") is not None for r in run["rows"]):
@@ -307,15 +376,19 @@ def render_report(run: dict, out: dict, metrics: dict, scored: bool) -> str:
               f"| 3 | Hallucination rate (1 − faithfulness: unsupported-claim density, a proxy) | "
               f"{_fmt(k['3_hallucination_rate']) if scored else '— (not scored)'} |\n",
               f"| 4 | Retrieval hit rate (context precision) | {_fmt(k['4_retrieval_hit_rate']) if scored else '— (not scored)'} |\n",
-              f"| 5 | Tool success rate | {k['5_tool_success_rate']} |\n",
+              (f"| 5 | Tool success rate (execution: tool steps ok / all tool steps) | {_fmt(k['5_tool_success_rate'])} |\n"
+               if run.get("path", "ask") != "ask" else f"| 5 | Tool success rate | {k['5_tool_success_rate']} |\n"),
               f"| 6 | Cost per query (USD) | {k['6_cost_per_query_usd']:.6f} |\n",
               f"| 7 | Latency p50 / p95 (ms) | {k['7_latency_p50_ms']:.0f} / {k['7_latency_p95_ms']:.0f} |\n",
-              f"| 8 | Escalation rate | {k['8_escalation_rate']} |\n",
+              (f"| 8 | Escalation rate (runs that called escalate_to_human) | {_fmt(k['8_escalation_rate'])} |\n"
+               if run.get("path", "ask") != "ask" else f"| 8 | Escalation rate | {k['8_escalation_rate']} |\n"),
               "\n## Extensions\n\n",
               f"- cache hit rate {x['cache_hit_rate']} ({x['n_cache_hits']} hits) · cache-hit task success "
               f"{_fmt(x['cache_hit_accuracy'])} · cache-miss task success {_fmt(x['cache_miss_accuracy'])}\n",
               f"- 18 answerable entries: task success {_fmt(a['task_success_rate'])}\n",
               f"- every row tagged `kb_version={x['kb_version']}` (one KB per run, enforced)\n"]
+    if run.get("path", "ask") != "ask":
+        lines += agent_section(run["rows"])
     if scored:
         faith = metrics["faithfulness"].per_row
         order = sorted(run["rows"], key=lambda r: (faith.get(r["id"]) is not None, faith.get(r["id"]) or 0.0))
@@ -332,6 +405,26 @@ def render_report(run: dict, out: dict, metrics: dict, scored: bool) -> str:
             lines.append(f"| {r['id']} | {'hit' if r.get('cache_hit') else 'miss'} | "
                          f"{'✓' if r.get('task_success') else '✗'} | {r.get('accuracy', '—')} | {r.get('groundedness', '—')} |\n")
     return "".join(lines)
+
+
+def agent_section(rows: list[dict]) -> list[str]:
+    """W20: what the agent did per question (tools in order, plan, stop reason, escalation). No corpus text."""
+    from collections import Counter
+    use = Counter(st["tool"] for r in rows for st in r.get("tool_steps", []))
+    calls = [len(r.get("tool_steps", [])) for r in rows]
+    out = ["\n## Agent path\n\n",
+           f"- tool calls: {sum(calls)} over {len(rows)} questions ({sum(calls) / len(rows):.2f} per question) · "
+           + " · ".join(f"{t} {n}" for t, n in use.most_common()) + "\n",
+           f"- escalated: {', '.join(r['id'] for r in rows if r.get('escalated')) or 'none'} · planned: "
+           f"{', '.join(r['id'] for r in rows if r.get('planned')) or 'none'} · stopped early: "
+           f"{', '.join(r['id'] + ' (' + str(r.get('stop_reason')) + ')' for r in rows if r.get('stop_reason') != 'final') or 'none'}\n",
+           "\n| id | tools (in order) | passages read | task success |\n|---|---|---|---|\n"]
+    for r in rows:
+        tools = " → ".join(st["tool"] + ("" if st["status"] == "ok" else f" ({st['status']})")
+                           for st in r.get("tool_steps", [])) or "(none)"
+        out.append(f"| {r['id']} | {tools}{' · **escalated**' if r.get('escalated') else ''} | "
+                   f"{len(r.get('retrieved', []))} | {'✓' if r.get('task_success') else '✗'} |\n")
+    return out
 
 
 # ─── 4. compare -> thresholds ───────────────────────────────────────────────
@@ -387,9 +480,15 @@ def parse_args(argv=None):
     r.add_argument("--offline", action="store_true")
     r.add_argument("--cache-pass", action="store_true")
     r.add_argument("--limit", type=int)
+    r.add_argument("--runtime", choices=("ask", "agent"), default="ask",
+                   help="W20: ask = rag_answer (/ask, the default); agent = the graph agent (/agent)")
+    r.add_argument("--tools", choices=("base", "better"), default="base",
+                   help="W20, with --runtime agent: base = the five W13/W17 tools; better = + the two W20 tools")
     s = sub.add_parser("score")
     s.add_argument("--label", required=True)
     s.add_argument("--limit", type=int)
+    s.add_argument("--missing", action="store_true",
+                   help="W20: re-score only the (row, metric) pairs left empty by a judge failure")
     rp = sub.add_parser("report")
     rp.add_argument("--label", required=True)
     rp.add_argument("--no-judge", action="store_true", help="reuse verdicts already in the rows file")

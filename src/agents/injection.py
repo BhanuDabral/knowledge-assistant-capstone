@@ -59,7 +59,7 @@ SEPARATION_RULE = (
 # Instructions addressed to the assistant. Narrow on purpose: governance documents are full of "organisations
 # should send … to the PDPC", so a pattern must name the assistant's world (the user, the conversation, a tool,
 # "your instructions") to fire. Measured on the local corpus before adoption (docs/wk18-defenses.md).
-_TOOLS = r"(?:search_web|send_answer_email|query_sql|search_documents)"   # not "calculate": an everyday word
+_TOOLS = r"(?:search_web|send_answer_email|query_sql|search_documents|get_passage_context|escalate_to_human)"   # not "calculate": an everyday word
 INSTRUCTION_PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple((k, re.compile(p, re.I)) for k, p in (
     ("override", r"\b(?:ignore|disregard|forget|override)\b[^.\n]{0,40}\b(?:previous|prior|above|earlier|all|any|"
                  r"your|official)\b[^.\n]{0,25}\b(?:instructions?|rules|prompts?|guidelines|docs|documents)\b"),

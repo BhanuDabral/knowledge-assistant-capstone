@@ -34,7 +34,7 @@ PRINCIPLES = ("naming", "schema", "description", "idempotency")
 
 _VERBS = {"search", "query", "calculate", "compute", "get", "fetch", "list", "find",
           "lookup", "count", "create", "update", "delete", "send", "check", "read",
-          "summarize", "translate", "convert", "resolve", "retrieve"}
+          "summarize", "translate", "convert", "resolve", "retrieve", "escalate"}   # W20: escalate_to_human
 _VAGUE = {"data", "handle", "do", "run", "process", "tool", "thing", "stuff", "manage",
           "info", "helper", "action", "execute"}
 _CUES = ("use this", "use it", "use when", "only use", "returns", "do not use",
@@ -184,7 +184,8 @@ def _good_specs() -> list[ToolSpec]:
     from src.agents.agent import default_tools
     from src.pipeline.settings import Settings
     specs = []
-    for t in default_tools(None, Settings(use_fake=True), offline_web=True):     # schemas only: no index needed
+    for t in default_tools(None, Settings(use_fake=True), offline_web=True,      # schemas only: no index needed
+                           tool_set="better"):                                   # W20: the two new tools too
         s = t.parameters_schema()
         specs.append(ToolSpec(t.name, t.description, s.get("properties", {}),
                               s.get("required", []), idempotent=t.idempotent,

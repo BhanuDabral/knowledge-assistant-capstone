@@ -154,6 +154,20 @@ class QdrantIndex:
                 break
         return [p.payload for p in sorted(out, key=_id_order)]
 
+    def source_chunks(self, source: str) -> list[dict]:
+        """W20: one document's live chunks (payload only), for get_passage_context. Read-only: a scroll with the
+        indexed `source` filter (chunk_id has no payload index, and none is created: the live collection is not
+        written to). Order is not guaranteed; the caller sorts by the chunk id's :cNN position."""
+        keys = ["chunk_id", "source", "page_start", "page_end", "section_path", "text"]
+        out, offset = [], None
+        while True:
+            points, offset = self.client.scroll(self.collection, limit=1000, offset=offset, with_payload=keys,
+                                                with_vectors=False, scroll_filter=source_filter(source))
+            out.extend(p.payload for p in points)
+            if offset is None:
+                break
+        return out
+
     def count(self, source: str | None = None, live_only: bool = True) -> int:
         """Points in the collection (W10): live ones by default, optionally of one document."""
         flt = source_filter(source, live_only) if source else build_filter(None, include_deleted=not live_only)

@@ -61,7 +61,7 @@ def test_memory_module_is_the_justified_limited_memory():
 def test_the_tool_catalogue_describes_every_tool_and_both_schemas():
     cat = tools.catalogue()
     assert [c["name"] for c in cat] == ["search_documents", "query_sql", "calculate", "search_web",
-                                        "send_answer_email"]
+                                        "send_answer_email", "get_passage_context", "escalate_to_human"]   # + W20
     for c in cat:
         assert len(c["description"]) > 80 and c["input_schema"]["properties"] and c["output_schema"]["properties"]
     assert set(tools.CORE_TOOLS) <= {c["name"] for c in cat} and len(tools.NON_LLM_TOOLS) >= 2

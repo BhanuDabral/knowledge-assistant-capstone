@@ -5,6 +5,7 @@ module gathers them under the brief's name. Same objects, not copies (tests/test
 
 What the brief asks of the layer, and where it is:
   Tools (≥ 3)              search_documents, query_sql, calculate (W13 core) + search_web (W13) + send_answer_email (W17)
+                           + get_passage_context, escalate_to_human (W20, src/agents/better_tools.py, PIPELINE_AGENT_TOOLS=better)
   ≥ 2 non-LLM tools        none of the five calls a chat model: query_sql (SQLite), calculate (an AST evaluator),
                            search_web (Tavily or offline fixtures), send_answer_email (a demo outbox);
                            search_documents calls an embedding model and Qdrant
@@ -29,21 +30,28 @@ from src.agents.toolkit.search_documents import Passage, SearchDocumentsArgs, Se
 from src.agents.toolkit.search_web import SearchWebArgs, SearchWebOutput, WebResult
 from src.agents.toolkit.send_answer_email import RECIPIENTS, SendAnswerEmailArgs, SendAnswerEmailOutput
 
+from src.agents.better_tools import (BETTER_TOOL_CLASSES, EscalateToHumanArgs, EscalateToHumanOutput,  # noqa: E402
+                                     EscalateToHumanTool, GetPassageContextArgs, GetPassageContextOutput,
+                                     GetPassageContextTool)
+
 TOOL_CLASSES = (SearchDocumentsTool, QuerySqlTool, CalculateTool, SearchWebTool, SendAnswerEmailTool)
+ALL_TOOL_CLASSES = TOOL_CLASSES + BETTER_TOOL_CLASSES                 # W20: + the two PIPELINE_AGENT_TOOLS=better adds
 CORE_TOOLS = ("search_documents", "query_sql", "calculate")          # the three the DR #3 one-pager describes
 NON_LLM_TOOLS = ("query_sql", "calculate", "search_web", "send_answer_email")
 
 
 def catalogue() -> list[dict]:
-    """What the model is told about each tool, plus the contract flags the loop reads."""
+    """What the model is told about each tool, plus the contract flags the loop reads (W20: all seven)."""
     return [{"name": c.name, "description": c.description, "idempotent": c.idempotent,
              "has_side_effects": c.has_side_effects, "untrusted_output": c.untrusted_output, "egress": c.egress,
              "input_schema": c.Args.model_json_schema(), "output_schema": c.Output.model_json_schema()}
-            for c in TOOL_CLASSES]
+            for c in ALL_TOOL_CLASSES]
 
 
 __all__ = ["Tool", "ToolResult", "ErrorType", "TOOL_CLASSES", "CORE_TOOLS", "NON_LLM_TOOLS", "catalogue",
            "default_tools", "SearchDocumentsTool", "SearchDocumentsArgs", "SearchDocumentsOutput", "Passage",
            "QuerySqlTool", "QuerySqlArgs", "QuerySqlOutput", "is_read_only", "CalculateTool", "CalculateArgs",
            "CalculateOutput", "SearchWebTool", "SearchWebArgs", "SearchWebOutput", "WebResult",
-           "SendAnswerEmailTool", "SendAnswerEmailArgs", "SendAnswerEmailOutput", "RECIPIENTS"]
+           "SendAnswerEmailTool", "SendAnswerEmailArgs", "SendAnswerEmailOutput", "RECIPIENTS",
+           "ALL_TOOL_CLASSES", "BETTER_TOOL_CLASSES", "GetPassageContextTool", "GetPassageContextArgs",
+           "GetPassageContextOutput", "EscalateToHumanTool", "EscalateToHumanArgs", "EscalateToHumanOutput"]

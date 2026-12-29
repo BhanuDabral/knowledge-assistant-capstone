@@ -43,6 +43,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `data/multistep_set.jsonl` — Week 17: 6 multi-step questions with answers from `document_metadata.csv`; `docs/wk17-planning-traces/` — one trace per planned run (chunk ids only); `data/approval_log.db`, `data/outbox.db` — approval decisions and the demo email outbox (gitignored)
 - `docs/wk18-defenses.md` — Week 18: the three injection-defense layers with a sample blocked attack each; `docs/wk18-injection-tests/` — the defenses-to-failures table and one trace per scenario; `data/retrieval_check.jsonl` — 10 questions for the retrieve-or-skip check; `docs/wk18-injection-drill.md` — the graded injection-scenario drill
 - `docs/wk19-multi-agent-design.md`, `docs/wk19-single-agent-refactor.md`, `docs/wk19-comparison.md`, `docs/wk19-stretch.md` — Week 19: the multi-agent reality check (paper supervisor + 3 workers, its single-agent refactor, the measured cost and complexity comparison, a real case study); `scripts/multiagent_compare.py` — the call-count comparison on the agent's own traces ($0); `docs/wk19-refactor-drill.md` — the graded refactor drill
+- `src/agents/better_tools.py` — Week 20: `get_passage_context` and `escalate_to_human`, behind `PIPELINE_AGENT_TOOLS=better`; `scripts/compare_paths.py` — the paired agent-path comparison against the W20 rules; `docs/kpi/wk20-rules.md`, `docs/kpi/wk20-snapshot.md`, `docs/eval/runs/wk20-*.md`, `docs/wk20-stretch.md` (a 2-worker sketch)
 
 ## Setup
 
@@ -745,4 +746,61 @@ paper design would need 6–8. *"How many documents did MAS publish?"* takes 2 (
 - [x] ADR 0001 §26: W20–22 = single-agent path, with measured justification; "one agent with better tools" in the ADR
 - [x] Stretch: `docs/wk19-stretch.md` (Anthropic multi-agent research system)
 - [x] Refactor drill: my blind answers graded **5/5** on Part 1, **7/7** on Part 2, Part 3 Strong (`docs/wk19-refactor-drill.md`)
+
+## Week 20 — Multi-agent architectures, single-agent path: better tools
+
+W20 forks on the W19 choice. On the single-agent path (Track B), I gave the agent two new tools, ran the agent on
+the 20-question golden set for the first time, and judged the result against rules written before any paid run
+([`docs/kpi/wk20-rules.md`](docs/kpi/wk20-rules.md)). **Result: the tools are safe but did not improve answers, and
+they cost 1.6× as much, so the default stays the five-tool agent** (ADR 0001 §27).
+
+- **`get_passage_context(chunk_id, scope, window)`**: reads the chunks around a passage search_documents
+  returned, either its neighbours or the rest of its section. It targets the cut-off lists behind most W11
+  failures. It is read-only: it scrolls one document's live chunks with the indexed `source` filter and never writes
+  to the collection. A shortened or malformed chunk id is refused by its schema.
+- **`escalate_to_human(question, reason, summary)`**: opens a review ticket in `data/escalations.db`
+  (git-ignored). It runs automatically, and the table is the audit log; a retry reuses the open ticket. This is the
+  first route to a person for a question the documents can't answer (KPI 8).
+- **Wiring:** one flag, `PIPELINE_AGENT_TOOLS=base|better` (default `base`). The cited-id guard, injection
+  patterns, reflection and tool clinic all know the new tools; `GET /escalations` lists tickets.
+- **Agent eval path:** `run_ragas_eval.py rows --runtime agent --tools base|better` runs the graph agent on the
+  golden set. Its contexts are the passages the agent read. `eval_results` gains a `path` column
+  (`ask` · `single_agent_w18` · `better_tools_single_agent`).
+- **Measured** ([`docs/kpi/wk20-snapshot.md`](docs/kpi/wk20-snapshot.md),
+  [`docs/eval/runs/wk20-paths-compare.md`](docs/eval/runs/wk20-paths-compare.md)), 2 runs per path:
+
+| | Base agent (M3) | Better tools | Rule |
+|---|---|---|---|
+| Judge accuracy (18 answerable) | 1.97 | 1.97 | quality ✗ |
+| Task success (18 answerable, mean) | 4.5 | 4.0 (0 fixed, 0 broken) | quality ✗ |
+| Faithfulness (answered rows) | 0.604 | 0.624 | ✓ |
+| Cost / query | $0.00061 | $0.00097 (×1.60) | cost ✗ |
+| Escalations on answerable · tool ok | 0 · 1.00 | 0 · 1.00 | ✓ |
+
+  The context tool fixed g011 when it was called, but it wasn't called consistently. It turned one decline (g004)
+  into a wrong answer, and it looped to the step budget on g014 and g017. escalate_to_human was never chosen. The
+  bigger finding is that **on the golden set the agent answers below `/ask`** (task success 0.30–0.35 vs 0.40), so
+  retrieval targeting is still the thing to fix. Spend: $3.13, plus $0.08 to re-score one RAGAS timeout (below).
+- **RAGAS timeout fix:** a 13-passage agent row passed RAGAS's 180 s per-job limit, which left one context-precision
+  score empty in each better-tools run. `score_live` now sets a 600 s job timeout, and
+  `run_ragas_eval.py score --label <run> --missing` re-scores only the empty (row, metric) pairs. g004 scored 0.0
+  in both runs, so better's KPI 4 is 0.33–0.37, not the first-reported 0.34–0.39. No rule or decision changes.
+- **Stretch** ([`docs/wk20-stretch.md`](docs/wk20-stretch.md)): a supervisor + 2-worker sketch over all seven tools
+  would cost 1.8–2.4× the calls. No golden question needs both workers.
+
+```bash
+python -m pytest tests -q                                   # 518 tests, offline (W20 adds test_better_tools.py 37, test_ragas_rescore.py 6)
+python scripts/compare_paths.py --base wk20-agent-base-1 wk20-agent-base-2 \
+       --new wk20-better-tools-1 wk20-better-tools-2       # $0; needs the local data/eval_rows/
+PIPELINE_AGENT_TOOLS=better uvicorn api.main:app --port 8000   # try the two tools in the UI (Agent mode)
+```
+
+- [x] Both W20 notebooks run green as shipped; capstone copies with NB1 Ex 1, 3, 4 and NB2 Track B (B1, B2) on capstone data (in the course folder)
+- [x] `src/agents/better_tools.py`: 2 tools with Pydantic schemas, model-facing descriptions and handled edge cases; 37 tests
+- [x] Golden set run on both paths (2 runs each) and saved with `path`; rules written first
+- [x] `docs/kpi/wk20-snapshot.md`: all 8 KPIs vs M3, with commentary
+- [x] ADR 0001 §27: architecture, tool partition, decision from the W20 numbers
+- [x] Stretch: `docs/wk20-stretch.md` (2-worker sketch)
+- [x] NB2 "run + reflect": my written reflection (in the capstone notebook copy, in the course folder)
+- [x] Role-design drill: my blind answers graded **6/6** on Parts 1–2, Part 3 Strong (`docs/wk20-role-design-drill.md`)
 

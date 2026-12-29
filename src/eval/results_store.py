@@ -6,7 +6,8 @@ rag_runs), so the W11 table goes there too (decision: ADR 0001 §17). It is comm
 so a snapshot can be re-derived without a live re-run.
 
 One row per (run_label, golden_id): cost, latency, cache hit, the four metric scores, the judge's
-verdict and the run's provenance (mode, judge model, ragas version). Answers are stored; the
+verdict and the run's provenance (mode, judge model, ragas version; W20: path = which app path answered,
+ask | single_agent_w18 | better_tools_single_agent, the lab's results.db `path` column, here per ADR 0001 §17). Answers are stored; the
 retrieved context text is not (it stays in the local rows file, data/eval_rows/<label>.json).
 """
 from __future__ import annotations
@@ -38,12 +39,13 @@ CREATE TABLE IF NOT EXISTS eval_results (
     ragas_version      TEXT,
     created_at         TEXT    DEFAULT (datetime('now')),
     declined           INTEGER,                 -- DR #2: 1 declined, 0 answered, NULL not labelled yet
+    path               TEXT,                    -- W20: ask | single_agent_w18 | better_tools_single_agent
     PRIMARY KEY (run_label, golden_id)
 );
 """
 _COLS = ("run_label", "kb_version", "golden_id", "mode", "question", "answer", "cache_hit", "latency_ms",
          "cost_usd", "faithfulness", "answer_relevance", "context_precision", "context_recall", "accuracy",
-         "groundedness", "task_success", "judge_model", "ragas_version", "declined")
+         "groundedness", "task_success", "judge_model", "ragas_version", "declined", "path")
 
 
 def init_db(db_path: str | Path = DEFAULT_DB) -> None:
@@ -52,6 +54,9 @@ def init_db(db_path: str | Path = DEFAULT_DB) -> None:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(eval_results)")}
         if "declined" not in cols:                  # DR #2 migration: tables created before the column existed
             conn.execute("ALTER TABLE eval_results ADD COLUMN declined INTEGER")
+        if "path" not in cols:                      # W20 migration: every run before W20 went through /ask
+            conn.execute("ALTER TABLE eval_results ADD COLUMN path TEXT")
+            conn.execute("UPDATE eval_results SET path = 'ask' WHERE path IS NULL")
 
 
 def write_rows(rows: list[dict], run_label: str, db_path: str | Path = DEFAULT_DB) -> int:
@@ -67,7 +72,8 @@ def write_rows(rows: list[dict], run_label: str, db_path: str | Path = DEFAULT_D
                            r.get("accuracy"), r.get("groundedness"),
                            None if r.get("task_success") is None else int(r["task_success"]),
                            r.get("judge_model"), r.get("ragas_version"),
-                           None if r.get("declined") is None else int(r["declined"])) for r in rows])
+                           None if r.get("declined") is None else int(r["declined"]),
+                           r.get("path") or "ask") for r in rows])
     return len(rows)
 
 

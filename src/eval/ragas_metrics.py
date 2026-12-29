@@ -24,6 +24,9 @@ Capstone changes from the course's version, and why:
   • RAGAS returns NaN when a judge call fails to parse. Those rows are counted (n_failed) and left
     out of the aggregate, never silently scored 0 or 1.
   • This module imports only the standard library at the top, so both venvs can import it.
+  • W20: each RAGAS job (one row x one metric) gets RAGAS_JOB_TIMEOUT_S instead of RAGAS's 180 s default.
+    Context precision makes one judge call per passage, so an agent row with 13 passages ran past 180 s
+    (g004, both better-tools runs) and came back NaN. metrics= scores a subset, for `score --missing`.
 """
 from __future__ import annotations
 
@@ -39,6 +42,11 @@ LIVE_JUDGE_MODEL = "gpt-4o"
 LIVE_EMBED_MODEL = "text-embedding-3-small"
 # USD per token, for RAGAS's own cost estimate of the judge calls (src/pipeline/cost.py rates)
 _JUDGE_RATES = {"gpt-4o": (2.50e-6, 10.00e-6), "gpt-4o-mini": (0.15e-6, 0.60e-6)}
+# W20: per-JOB limit (a job = one row x one metric; context precision = one judge call per passage, run in
+# turn). RAGAS's default is 180 s; 600 s covers a 13-passage agent row with room for rate-limit retries.
+# The per-CALL limit (ChatOpenAI timeout) stays 120 s: a single call that slow is a hang, not a long row.
+RAGAS_JOB_TIMEOUT_S = 600
+JUDGE_CALL_TIMEOUT_S = 120
 
 
 # ─── Result container ────────────────────────────────────────────────────────
@@ -136,17 +144,21 @@ def score_offline(rows: list[dict], names=METRIC_NAMES) -> dict[str, MetricResul
 
 # ─── Live RAGAS (eval venv only) ─────────────────────────────────────────────
 def score_live(rows: list[dict], judge_model: str = LIVE_JUDGE_MODEL,
-               embed_model: str = LIVE_EMBED_MODEL) -> tuple[dict[str, MetricResult], dict]:
-    """All four RAGAS metrics in one evaluate() call. Returns (results, run_info).
+               embed_model: str = LIVE_EMBED_MODEL,
+               metrics: tuple[str, ...] = METRIC_NAMES) -> tuple[dict[str, MetricResult], dict]:
+    """The RAGAS metrics (all four by default) in one evaluate() call. Returns (results, run_info).
 
-    run_info: ragas version, judge + embedding model, estimated judge cost (USD), seconds.
+    run_info: ragas version, judge + embedding model, estimated judge cost (USD), seconds, job timeout.
     """
+    unknown = set(metrics) - set(METRIC_NAMES)
+    if unknown:
+        raise ValueError(f"unknown metric(s): {sorted(unknown)}")
     import time
     import warnings
 
     import ragas
     from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-    from ragas import EvaluationDataset, evaluate
+    from ragas import EvaluationDataset, RunConfig, evaluate
     from ragas.cost import get_token_usage_for_openai
     from ragas.embeddings import LangchainEmbeddingsWrapper
     from ragas.llms import LangchainLLMWrapper
@@ -164,18 +176,23 @@ def score_live(rows: list[dict], judge_model: str = LIVE_JUDGE_MODEL,
         "user_input": r["question"], "response": r["answer"],
         "retrieved_contexts": list(r.get("contexts") or [""]), "reference": r.get("ground_truth", ""),
     } for r in rows])
-    llm = LangchainLLMWrapper(ChatOpenAI(model=judge_model, temperature=0, timeout=120))
+    llm = LangchainLLMWrapper(ChatOpenAI(model=judge_model, temperature=0, timeout=JUDGE_CALL_TIMEOUT_S))
     emb = LangchainEmbeddingsWrapper(OpenAIEmbeddings(model=embed_model))
+    ragas_metric = {"faithfulness": faithfulness, "answer_relevance": answer_relevancy,
+                    "context_precision": context_precision, "context_recall": context_recall}
+    columns = {"faithfulness": "faithfulness", "answer_relevance": "answer_relevancy",
+               "context_precision": "context_precision", "context_recall": "context_recall"}
+    names = [m for m in METRIC_NAMES if m in metrics]
     t0 = time.perf_counter()
-    result = evaluate(ds, metrics=[faithfulness, answer_relevancy, context_precision, context_recall],
+    result = evaluate(ds, metrics=[ragas_metric[m] for m in names],
                       llm=llm, embeddings=emb, token_usage_parser=get_token_usage_for_openai,
+                      run_config=RunConfig(timeout=RAGAS_JOB_TIMEOUT_S),
                       show_progress=False, raise_exceptions=False)
     seconds = round(time.perf_counter() - t0, 1)
     df = result.to_pandas()
-    columns = {"faithfulness": "faithfulness", "answer_relevance": "answer_relevancy",
-               "context_precision": "context_precision", "context_recall": "context_recall"}
     out = {}
-    for name, col in columns.items():
+    for name in names:
+        col = columns[name]
         per_row = {}
         for i, r in enumerate(rows):
             v = df[col].iloc[i]
@@ -188,7 +205,7 @@ def score_live(rows: list[dict], judge_model: str = LIVE_JUDGE_MODEL,
         cost = None
     info = {"ragas_version": ragas.__version__, "judge_model": judge_model, "embed_model": embed_model,
             "answer_relevancy_strictness": 1,
-            "judge_cost_usd": cost, "seconds": seconds}
+            "judge_cost_usd": cost, "seconds": seconds, "job_timeout_s": RAGAS_JOB_TIMEOUT_S}
     return out, info
 
 
