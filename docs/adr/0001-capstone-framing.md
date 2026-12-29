@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools)
+- **Status:** v3 (+W21): coordination defenses, an approval lease and explicit conflict rules, section 28 · v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools) · 2026-12-29 (W21 coordination)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -172,6 +172,7 @@ evidence gaps to close").
 | 2026-12-29 | v3 (+cloud lifecycle run) | The §19 promise kept before DR #3: `tests/test_tombstones.py` run against the Qdrant Cloud cluster on throwaway collections (`scripts/cloud_lifecycle_check.py`): 18/18, 7/7 failed-update tests; live collection unchanged (5,254 / 5,230 live). Faults still injected in code |
 | 2026-12-29 | v3 (+W19 path) | Phase 4 path decision (section 26): **single-agent path** for W20–22, one agent with better tools. Measured on the agent's own traces (`scripts/multiagent_compare.py`, $0): a supervisor + 3 workers would cost 1.9–2.4× the LLM calls (4.38–5.46 vs 2.31 per question), roughly double the latency, and add 3 agents and 6 message paths; 24 of 26 questions need one worker. Capstone is Tier 1 |
 | 2026-12-29 | v3 (+W20) | Single-agent path, W20 Track B (section 27): `get_passage_context` (read-only, neighbours / section) and `escalate_to_human` (auto + audit, `data/escalations.db`) in `src/agents/better_tools.py`, behind `PIPELINE_AGENT_TOOLS`. The agent was run on the 20-question golden set for the first time, 2 runs per path (`eval_results.path`). Rules written first: B1 quality fails (accuracy −0.00, task success −0.5 of 18, 0 fixed / 0 broken), B4 cost fails (×1.60), B2/B3/B5 pass. **Default stays `base`.** The agent itself scores below `/ask` on the golden set (0.30–0.35 vs 0.40). Spend $3.13, plus $0.08 to re-score one RAGAS job timeout (600 s job timeout, `score --missing`; KPI 4 only) |
+| 2026-12-29 | v3 (+W21) | Coordination + communication (section 28): provenance check, repeat-call breaker and graceful step limit on the tool chain; an approval lease (15 min, fails closed, late approve → 410) replaces W17's unbounded wait; a `BEGIN IMMEDIATE` write lock stops duplicate escalation tickets; conflict rules R1–R6 written down (corpus beats web; plan advisory; first approval wins; expiry vs approver; one ticket per question; question beats memory). Injected failures 5/5 blocked or bounded (offline); KPI-5 live, base and seven tools: selection 20/20 both, 0 false-positive blocks, $0.024. Defaults unchanged |
 
 ## 12. W6 — Naive RAG live
 
@@ -943,3 +944,86 @@ grounded Q&A path, and the agent remains the tool and action path.
 **When to flip the default to `better`:** only when a new run under rules written first passes both quality (B1)
 and cost (B4).
 
+
+## 28. W21 — Coordination + communication: primitives, failure-mode defenses, conflict rules
+
+**Decision (29/12/2026):** the single-agent path (§26) stays. W21 adds coordination defenses to the one agent's
+tool chain, one distributed primitive (an **approval lease**), and one stretch primitive (a **write lock** on
+escalation dedupe). Every conflict-resolution rule is now written down (R1–R6 below). The defenses are on by
+default; `coordination_checks=False` restores the W20 behaviour for comparison. Nothing changed in the model,
+the default runtime (graph) or the default tools (base). The defenses add no paid calls.
+
+**Coordination patterns in use:**
+
+| Where | Pattern | Shared state | Concurrency |
+|---|---|---|---|
+| Inside one run (LangGraph graph) | sequential: plan → think → tool → … → answer | graph state; the list fields (`steps`, `events`) use `operator.add` reducers, the rest are plain fields written by one node | none: one node runs at a time, so there is no lock on graph state |
+| Across runs (`/agent`, `/agent/approve`) | request/response, FastAPI threads | the approval table (`_pending`), the checkpointer, SQLite side tables | **real**: two requests can touch the same paused run or the same ticket |
+| Agent ↔ human | approval gate (W17 interrupt) | the paused run, the audit log | the human may answer late, twice or never |
+
+No A2A Agent Cards: the tool partition from W20 (documents / data / outreach) is a contract inside one agent, not
+separate agents (§26, §27).
+
+**The primitive — approval lease** (`src/agents/coordination.py` `ApprovalLease`; `src/agents/graph.py`;
+reasoning in `docs/wk21-primitive.md`):
+- A paused run holds a lease of **15 min** (`APPROVAL_LEASE_S`). It replaces W17's unbounded `_pending` entry.
+- Expiry **fails closed**: the run is auto-rejected, nothing is sent, an audit row is written
+  (`decision = expired`), and the checkpoint is deleted.
+- Swept lazily on the next `/agent`, `/agent/approve` or `/approvals` call; there is no background thread.
+- `/approvals` shows each waiting run's `expires_in_s`; a late approve gets **410 Gone**, not a silent send.
+- Why a lease and not a plain lock, consensus or arbitration: the holder (a human) can disappear, and a lock
+  alone would wait forever. There is only one process, so consensus has nothing to agree between.
+
+**The stretch — escalation write lock** (`src/agents/better_tools.py` `EscalationLog`; `docs/wk21-stretch.md`):
+`open_ticket` runs its "is a ticket already open?" check and its insert inside one `BEGIN IMMEDIATE` transaction.
+Two concurrent escalations of the same question now give one ticket, where there were two (drill P2, 0.2 s
+injected delay).
+
+**Failure-mode defenses** (full map in `docs/wk21-defenses.md`, including the W14–W18 rows):
+
+| Failure mode (MAST category) | Defense | Code | Evidence |
+|---|---|---|---|
+| Cascade: a bad upstream value used as if true (inter-agent misalignment) | **provenance check**: `get_passage_context` may read only a chunk id that a search in this run returned | `coordination.provenance` | drill C1; `tests/test_coordination.py` |
+| Circular delegation / loop (specification) | **repeat-call breaker**: an identical call (same tool, same arguments) is refused, not re-run | `coordination.repeat_call` | drill L1; `test_g1` |
+| Loop that reaches the budget (specification) | **graceful step limit**: return the last good result as a partial answer | `coordination.partial_answer` | drill L1; live doc_1, doc_4 |
+| Deadlock: waiting on a human who never answers (task verification) | **approval lease** (above) | `ApprovalLease`, `expire_stale` | drill D2; `tests/test_coordination.py` |
+| Deadlock: waiting on a hung tool | W14 per-attempt timeout (unchanged) | `DefensePolicy` | drill D1 |
+| Race on a shared write | **escalation write lock** (above) | `EscalationLog.open_ticket` | drill P2 |
+
+The checks run before approval: a refused call never reaches the human gate, and it is recorded as a `blocked`
+step with the defense name (`repeat_call`, `provenance`), so `defense_of` and the event stream label it.
+
+**Conflict-resolution rules (explicit):**
+
+| # | Conflict | Rule | Enforced by |
+|---|---|---|---|
+| R1 | A web result disagrees with a document passage | **The corpus wins**: answer from the passage, cite it, and say a web source differs | router system prompt (W21); prompt only, not code |
+| R2 | The plan disagrees with what a tool result shows | **The router decides**: the plan is advisory | `planning.py` (W17, §24) |
+| R3 | Two approvers answer the same paused run | **The first decision wins**: atomic pop under a lock; the second gets 404 | `resume_events` (W17) |
+| R4 | The lease expires while an approver is answering | **Whoever pops first under the lock wins.** An approve sent after the 15 min always loses, even if no sweep has run yet, because the approve call sweeps first: auto-reject, 410. An approve inside the 15 min pops the lease, and its decision stands | `expire_stale` / `resume_events` (W21) |
+| R5 | Two escalations of the same question at once | **One ticket per question**: the second sees the first's open ticket | `BEGIN IMMEDIATE` (W21) |
+| R6 | The question disagrees with a remembered preference | **The question wins** | `memory.py` (W15, §22) |
+
+**Measured** (`docs/kpi/wk21-snapshot.md`; $0.024 live, the failure injections offline at $0):
+- Injected failures: **5/5** blocked or bounded (`scripts/coordination_drill.py`, traces in
+  `docs/wk21-failure-runs/`).
+- Normal runs (the lab's rule: defenses should not fire on them): KPI-5 set, base and seven tools, **0**
+  coordination blocks in 40 runs. Selection stayed **20/20 on both paths**, the first selection check with all
+  seven tools (a W20 prerequisite).
+- Step-limit stops: base 0, better 2 (doc_1, doc_4). Both now end with a partial answer.
+- Offline tests: 542 (+24).
+
+**Limits (what this does not cover):**
+- **Near-repeats.** The live loops (doc_1, doc_4; W20's g014 and g017) use *different* arguments each time,
+  so the breaker correctly stays quiet. A "same topic" detector would need a similarity threshold and its own
+  false-positive check.
+- **In-memory leases.** A restart loses the waiting runs, and with them their leases (the same as W17's
+  `MemorySaver`). The audit log survives.
+- **One process.** The `threading.Lock` and lazy sweep assume one API worker. With several workers, the lease
+  table would need a shared store (SQLite or Redis) and the same atomic pop.
+- **R1 is prompt-only.** Nothing in code checks that a web claim was overruled. The web tool returns offline
+  placeholders, so it has not been tested on a real conflict.
+
+**What changes next (W22, M4):** use `docs/wk21-defenses.md` as the review map; trace the near-repeat loops across
+runs before deciding on a topic-level detector; carry over the W20 items (retrieval first, the confidence route
+in code).

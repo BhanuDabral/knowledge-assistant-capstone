@@ -216,14 +216,21 @@ class EscalateToHumanOutput(BaseModel):
 
 
 class EscalationLog:
-    """data/escalations.db: one row per ticket. The table is the audit log (time, question, reason, summary)."""
+    """data/escalations.db: one row per ticket. The table is the audit log (time, question, reason, summary).
 
-    def __init__(self, db_path: Path | str = ESCALATIONS_DB):
+    W21 (stretch primitive, ADR 0001 §28): open_ticket checks for an open ticket and then inserts. Two requests at
+    once (the API serves requests in parallel threads) could both pass the check and open two tickets for one
+    question. With lock=True (the default) the check and the insert run inside BEGIN IMMEDIATE: SQLite's write lock
+    is taken before the check, so the second request waits (up to the 5 s busy timeout) and then finds the first
+    one's ticket. lock=False is the pre-W21 code path, kept for the drill's "before" arm."""
+
+    def __init__(self, db_path: Path | str = ESCALATIONS_DB, lock: bool = True):
         self.db_path = Path(db_path)
+        self.lock = lock
 
     def _connect(self) -> sqlite3.Connection:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        con = sqlite3.connect(self.db_path)
+        con = sqlite3.connect(self.db_path, timeout=5.0)
         con.execute("CREATE TABLE IF NOT EXISTS escalations(id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, "
                     "question TEXT NOT NULL, reason TEXT NOT NULL, summary TEXT NOT NULL, status TEXT NOT NULL, "
                     "dedupe_key TEXT NOT NULL)")
@@ -235,20 +242,34 @@ class EscalationLog:
         norm = " ".join(question.lower().split())
         return hashlib.sha256(f"{reason}|{norm}".encode()).hexdigest()[:16]
 
+    def _find_open(self, con: sqlite3.Connection, k: str):
+        """The check half of check-then-insert (a separate method so the drill can widen the race window)."""
+        return con.execute("SELECT id FROM escalations WHERE dedupe_key = ? AND status = 'open'", (k,)).fetchone()
+
     def open_ticket(self, question: str, reason: str, summary: str) -> tuple[int, bool]:
         """→ (ticket id, new?). An open ticket with the same question and reason is reused: retries are safe."""
         k = self.key(question, reason)
         con = self._connect()
         try:
-            with con:
-                row = con.execute("SELECT id FROM escalations WHERE dedupe_key = ? AND status = 'open'", (k,)).fetchone()
+            if self.lock:
+                con.isolation_level = None                    # manual transaction control
+                con.execute("BEGIN IMMEDIATE")                # W21: take the write lock BEFORE the check
+            try:
+                row = self._find_open(con, k)
                 if row:
-                    return int(row[0]), False
-                cur = con.execute("INSERT INTO escalations(ts, question, reason, summary, status, dedupe_key) "
-                                  "VALUES (?, ?, ?, ?, 'open', ?)",
-                                  (datetime.now(timezone.utc).isoformat(timespec="seconds"), question, reason,
-                                   summary, k))
-                return int(cur.lastrowid), True
+                    out = (int(row[0]), False)
+                else:
+                    cur = con.execute("INSERT INTO escalations(ts, question, reason, summary, status, dedupe_key) "
+                                      "VALUES (?, ?, ?, ?, 'open', ?)",
+                                      (datetime.now(timezone.utc).isoformat(timespec="seconds"), question, reason,
+                                       summary, k))
+                    out = (int(cur.lastrowid), True)
+                con.execute("COMMIT") if self.lock else con.commit()
+                return out
+            except Exception:
+                if con.in_transaction:
+                    con.execute("ROLLBACK") if self.lock else con.rollback()
+                raise
         finally:
             con.close()
 

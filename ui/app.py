@@ -17,6 +17,8 @@ W17: Agent mode calls POST /agent/stream and draws the typed events as they arri
 reflection, approval request). When the agent wants to send an email (send_answer_email, a demo outbox), the run
 pauses and an approval panel shows the exact call with Approve / Reject; the click goes to POST /agent/approve, and
 the result (sent, or not sent) appears below. "Approval log" shows the latest decisions (GET /approvals).
+W21: an approval left undecided for 15 minutes expires; a late click shows the API's 410 message (nothing was sent).
+The repeat-call and provenance checks are labelled like the W18 layers when they stop a call.
 """
 import json
 
@@ -115,7 +117,8 @@ def ask_stream(question: str) -> None:
 
 
 STATUS_ICON = {"ok": "✓", "degraded": "⚠ degraded", "blocked": "⛔ blocked"}   # W14
-DEFENSE_TEXT = {"allowlist": "allow-list", "schema": "schema check", "output_filter": "output filter"}   # W18
+DEFENSE_TEXT = {"allowlist": "allow-list", "schema": "schema check", "output_filter": "output filter",    # W18
+                "repeat_call": "repeat-call check", "provenance": "provenance check"}                # W21
 STOP_TEXT = {"final": "answered", "max_steps": "stopped at the step budget",
              "cost_limit": "stopped at the cost limit",                                  # W16
              "awaiting_approval": "waiting for your approval"}                           # W17
@@ -203,7 +206,7 @@ def decide(decision: str, user_id: str) -> None:
     body = {"thread_id": run["result"]["approval"]["thread_id"], "decision": decision,
             **({"user_id": user_id} if user_id else {})}
     r = requests.post(f"{API}/agent/approve", json=body, timeout=120)
-    if r.status_code == 404:
+    if r.status_code in (404, 410):                    # 410 (W21): the approval lease expired, nothing was sent
         run["error"] = r.json()["detail"]
     else:
         r.raise_for_status()

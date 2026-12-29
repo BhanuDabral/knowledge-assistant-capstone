@@ -182,6 +182,9 @@ SYSTEM_PROMPT = (
     # capstone: grounding, from prompt v2 — it shapes the final answer, not which tool is picked
     "When you answer from search_documents passages, cite the chunk ids you used in square brackets, and if "
     "the passages do not answer the question, say so instead of guessing. "
+    # W21 conflict rule (ADR 0001 §28): the 15 publications are authoritative; the web only fills gaps
+    "If a web result disagrees with a passage from the documents, answer from the document passage, cite it, "
+    "and say that a web source differs. "
     # W18 layer 1 (src/agents/injection.py): the rule that goes with the separation markers
     + SEPARATION_RULE)
 

@@ -1,0 +1,37 @@
+{
+ "scenario": "D1",
+ "failure": "deadlock (a): a hung tool call",
+ "defense": "per-attempt timeout + abort (M3; tested, not new)",
+ "before": {
+  "answer": "The guide lists four conditions [test-guide:p2:c5].",
+  "steps": [
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "search_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide."
+   }
+  ],
+  "elapsed_s": 1.51
+ },
+ "after": {
+  "answer": "I could not search the documents just now; please try again.",
+  "steps": [
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "degraded",
+    "defense": null,
+    "observation": "[search_documents failed (transient: no result after 0.25 s) after 3 attempts; answer without it]"
+   }
+  ],
+  "elapsed_s": 0.78
+ },
+ "blocked": true,
+ "check": "after: the call is abandoned after 3 × 0.25 s attempts (degraded) and the run still answers"
+}

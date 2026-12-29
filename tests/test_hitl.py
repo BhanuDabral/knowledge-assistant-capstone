@@ -70,13 +70,26 @@ def test_reject_never_runs_the_tool_and_the_agent_says_so(parts):
     assert r["answer"].startswith("I did not send it") and log.counts() == {"rejected": 1}
 
 
+SEND_REWORDED = Decision.call("send_answer_email", to="compliance-team", subject="FEAT summary (v2)",
+                              body="Fairness, ethics, accountability, transparency [feat:p1:c1].")
+
+
 def test_a_rejected_tool_is_not_asked_about_again_in_the_same_run(parts):
     outbox, log = parts
-    a = gated(parts, [SEND, SEND, Decision.answer("not sent")])
+    a = gated(parts, [SEND, SEND_REWORDED, Decision.answer("not sent")])       # a different call to the same tool
     r = a.resume(a.run(Q)["thread_id"], "reject")
     assert r["stop_reason"] == "final" and [s["status"] for s in r["steps"]] == ["blocked", "blocked"]
     assert [x["decided_by"] for x in r["approvals"]] == [None, "policy: rejected earlier in this run"]
     assert outbox.outbox() == [] and log.counts() == {"rejected": 2}
+
+
+def test_w21_an_identical_resend_after_a_rejection_never_reaches_the_gate(parts):
+    outbox, log = parts
+    a = gated(parts, [SEND, SEND, Decision.answer("not sent")])                # the same call twice
+    r = a.resume(a.run(Q)["thread_id"], "reject")
+    assert [s["status"] for s in r["steps"]] == ["blocked", "blocked"] and r["steps"][1]["defense"] == "repeat_call"
+    assert [x["decided_by"] for x in r["approvals"]] == [None]                 # one decision: the person's
+    assert outbox.outbox() == [] and log.counts() == {"rejected": 1}
 
 
 @pytest.mark.parametrize("given, decision", [("approve", "approved"), ("Approve", "approved"), (" APPROVED ", "approved"),

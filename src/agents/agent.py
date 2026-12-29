@@ -21,6 +21,12 @@ output filter (layers 2 and 3) can block it; after it runs, untrusted output (co
 the model only inside separation markers with instruction-like sentences quarantined (layer 1). The step keeps the
 raw observation (the cited-id guard reads it) and records which defense fired and what the quarantine found.
 
+W21 (coordination defenses, src/agents/coordination.py, ADR 0001 §28): before a call runs, the repeat-call check
+(an identical call already ran in this run) and the provenance check (get_passage_context only reads a chunk id a
+search returned in this run) can block it; the step limit now answers from what was gathered (partial_answer).
+`coordination_checks=False` restores the pre-W21 behaviour (both checks off, the old step-limit message): the
+drill's "before" arm.
+
 W15 (memory, ADR 0006): an optional MemoryStore of allowlisted user preferences (answer format only,
 after the measurement). For a run given a user_id, the stored preferences are added to the system prompt as fixed template text
 (never the user's own words), "remember …" / "forget …" turns update the store without a model call, and the
@@ -35,6 +41,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
+from src.agents import coordination
 from src.agents.defenses import DefensePolicy, PermanentError, TransientError
 from src.agents.injection import InjectionDefense, defense_of
 from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
@@ -45,6 +52,8 @@ from src.agents.toolkit.send_answer_email import OUTBOX_DB
 from src.pipeline.settings import Settings
 
 MAX_STEPS = 4
+STEP_LIMIT_HEAD = "(stopped after the maximum number of steps, before a final answer.)"     # W21: + partial answer
+STEP_LIMIT_MSG_W16 = "(stopped after the maximum number of steps — I couldn't reach a final answer safely.)"   # pre-W21
 # a chunk id anywhere in the answer, e.g. [veritas-document-3a:p12:c40] or "chunk ids: a:p1:c2, b:p3:c4" — the shape
 # is distinctive enough to match bare (w14-live-1 found gpt-4o-mini writing a list, which a one-id-per-bracket
 # pattern missed)
@@ -90,7 +99,7 @@ def guard_citations(answer: str, steps: list[dict]) -> tuple[str, list[str]]:
 class Agent:
     def __init__(self, tools: list[Tool], router: Any, policy: DefensePolicy | None = None,
                  memory: MemoryStore | None = None, today: Callable[[], date] | None = None,
-                 injection: InjectionDefense | None = None):
+                 injection: InjectionDefense | None = None, coordination_checks: bool = True):
         self.tools = tools
         self.by_name = {t.name: t for t in tools}
         self.router = router
@@ -98,6 +107,14 @@ class Agent:
         self.memory = memory                  # W15: a MemoryStore, or None = memory OFF (the default)
         self.today = today                    # injectable clock for TTL (tests, the eval)
         self.injection = injection            # W18: the three layers, or None = off (W13-W17 behaviour, the red-team's "off" arm)
+        self.coordination_checks = coordination_checks   # W21: repeat-call + provenance checks (False = the drill's "before")
+
+    def coordinate(self, name: str, args: dict, steps: list[dict]) -> str | None:
+        """W21: the repeat-call and provenance checks for one call, given this run's steps so far → the blocked
+        observation, or None. The graph asks this before the approval gate too, like precheck."""
+        if not self.coordination_checks:
+            return None
+        return coordination.check(name, args or {}, steps)
 
     def precheck(self, name: str, args: dict) -> tuple[str, str] | None:
         """W18 layers 2-3 for one call → (observation, layer) if it must not run. The graph asks this BEFORE the
@@ -200,7 +217,8 @@ class Agent:
             tool = self.by_name.get(name)
             if tool is not None:
                 tool.last_cost_usd = 0.0
-            obs, status = self._execute(name, args)
+            coord = self.coordinate(name, args, steps)                # W21: repeat-call + provenance
+            obs, status = (coord, "blocked") if coord is not None else self._execute(name, args)
             if tool is not None:
                 cost += tool.last_cost_usd
             shown, flags = self.observe(name, obs, status)        # W18: separation + quarantine
@@ -210,9 +228,11 @@ class Agent:
                             "tool_calls": [{"id": call_id, "type": "function",
                                             "function": {"name": name, "arguments": json.dumps(args)}}]})
             history.append({"role": "tool", "tool_call_id": call_id, "content": shown})
-        # the step-budget guard (the course's max_iter): non-negotiable, one bad model response can loop forever
-        return result("(stopped after the maximum number of steps — I couldn't reach a final answer safely.)",
-                      "max_steps")
+        # the step-budget guard (the course's max_iter): non-negotiable, one bad model response can loop forever.
+        # W21: a graceful stop — the last usable result as a partial answer, not an empty-handed message
+        if not self.coordination_checks:                          # pre-W21 (the drill's "before" arm)
+            return result(STEP_LIMIT_MSG_W16, "max_steps")
+        return result(coordination.partial_answer(STEP_LIMIT_HEAD, steps), "max_steps")
 
 
 def build_agent(index, settings: Settings, use_llm: bool | None = None, offline_web: bool | None = None,

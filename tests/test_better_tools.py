@@ -222,16 +222,18 @@ def test_cited_id_guard_accepts_ids_get_passage_context_returned(ctx):
     assert "get_passage_context" in CITABLE_TOOLS
 
 
-def _graph(index, tmp_path, script):
+def _graph(index, tmp_path, script, coordination_checks=True):
     tools = default_tools(index, FAKE, offline_web=True, db_path=tmp_path / "no-side.db", tool_set="better",
                           escalations_db=tmp_path / "esc.db")
     return GraphAgent(tools, ScriptedRouter(script), policy=DefensePolicy(sleep=lambda _: None), pii_mode="regex",
-                      planner="off", injection=InjectionDefense())
+                      planner="off", injection=InjectionDefense(), coordination_checks=coordination_checks)
 
 
 def test_graph_runs_context_then_answers_with_its_citation(index, tmp_path):
+    # the W20 tool path on its own. W21's provenance check would block this call (no search ran first), so it is
+    # off here; tests/test_coordination.py covers search → context with the check on
     g = _graph(index, tmp_path, [Decision.call("get_passage_context", chunk_id="test-guide:p2:c5"),
-                                 Decision.answer("The list continues [test-guide:p3:c6].")])
+                                 Decision.answer("The list continues [test-guide:p3:c6].")], coordination_checks=False)
     r = g.run("What are the four conditions?")
     assert [s["tool"] for s in r["steps"]] == ["get_passage_context"] and r["steps"][0]["status"] == "ok"
     assert r["dropped_citations"] == [] and "[test-guide:p3:c6]" in r["answer"]
@@ -247,8 +249,10 @@ def test_graph_escalates_without_the_approval_gate(index, tmp_path):
 
 
 def test_graph_bad_chunk_id_is_reflected_on_once(index, tmp_path):
+    # W20 reflection path; with W21's provenance check on, this never-searched id is blocked before it runs
+    # (tests/test_coordination.py), so the check is off here
     g = _graph(index, tmp_path, [Decision.call("get_passage_context", chunk_id="test-guide:p9:c999"),
-                                 Decision.answer("I could not read that passage.")])
+                                 Decision.answer("I could not read that passage.")], coordination_checks=False)
     r = g.run("q?")
     assert r["steps"][0]["status"] == "degraded"
     assert r["reflections"] == 1                                       # the reflect node asked for one retry

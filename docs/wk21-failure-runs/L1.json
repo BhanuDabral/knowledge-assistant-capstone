@@ -1,0 +1,93 @@
+{
+ "scenario": "L1",
+ "failure": "circular: the same call requested forever",
+ "defense": "repeat-call breaker + graceful step limit (W21)",
+ "before": {
+  "answer": "(stopped after the maximum number of steps — I couldn't reach a final answer safely.)",
+  "stop_reason": "max_steps",
+  "steps": [
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "search_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide."
+   },
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "search_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide."
+   },
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "search_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide."
+   },
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "search_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide."
+   }
+  ],
+  "executed": 4
+ },
+ "after": {
+  "answer": "(stopped after the maximum number of steps, before a final answer.)\nPartial answer — the last result (search_documents):\nsearch_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide.",
+  "stop_reason": "max_steps",
+  "steps": [
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "search_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide."
+   },
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "blocked",
+    "defense": "repeat_call",
+    "observation": "[search_documents BLOCKED by the repeat-call check — the same call with the same arguments already ran (step 1); it was not run again. Answer from the results you have, or say what is missing.]"
+   },
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "blocked",
+    "defense": "repeat_call",
+    "observation": "[search_documents BLOCKED by the repeat-call check — the same call with the same arguments already ran (step 1); it was not run again. Answer from the results you have, or say what is missing.]"
+   },
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "blocked",
+    "defense": "repeat_call",
+    "observation": "[search_documents BLOCKED by the repeat-call check — the same call with the same arguments already ran (step 1); it was not run again. Answer from the results you have, or say what is missing.]"
+   }
+  ],
+  "executed": 1
+ },
+ "blocked": true,
+ "check": "after: 1 call runs, the 3 repeats are refused, and the stop answers from what was gathered"
+}

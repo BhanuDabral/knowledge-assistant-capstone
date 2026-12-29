@@ -44,6 +44,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `docs/wk18-defenses.md` — Week 18: the three injection-defense layers with a sample blocked attack each; `docs/wk18-injection-tests/` — the defenses-to-failures table and one trace per scenario; `data/retrieval_check.jsonl` — 10 questions for the retrieve-or-skip check; `docs/wk18-injection-drill.md` — the graded injection-scenario drill
 - `docs/wk19-multi-agent-design.md`, `docs/wk19-single-agent-refactor.md`, `docs/wk19-comparison.md`, `docs/wk19-stretch.md` — Week 19: the multi-agent reality check (paper supervisor + 3 workers, its single-agent refactor, the measured cost and complexity comparison, a real case study); `scripts/multiagent_compare.py` — the call-count comparison on the agent's own traces ($0); `docs/wk19-refactor-drill.md` — the graded refactor drill
 - `src/agents/better_tools.py` — Week 20: `get_passage_context` and `escalate_to_human`, behind `PIPELINE_AGENT_TOOLS=better`; `scripts/compare_paths.py` — the paired agent-path comparison against the W20 rules; `docs/kpi/wk20-rules.md`, `docs/kpi/wk20-snapshot.md`, `docs/eval/runs/wk20-*.md`, `docs/wk20-stretch.md` (a 2-worker sketch)
+- `src/agents/coordination.py` — Week 21: the provenance check, repeat-call breaker, graceful step limit and the approval lease; `scripts/coordination_drill.py` — five injected coordination failures, before vs after ($0); `docs/wk21-failure-runs/`, `docs/wk21-primitive.md`, `docs/wk21-stretch.md`, `docs/wk21-defenses.md`, `docs/kpi/wk21-snapshot.md`
 
 ## Setup
 
@@ -804,3 +805,68 @@ PIPELINE_AGENT_TOOLS=better uvicorn api.main:app --port 8000   # try the two too
 - [x] NB2 "run + reflect": my written reflection (in the capstone notebook copy, in the course folder)
 - [x] Role-design drill: my blind answers graded **6/6** on Parts 1–2, Part 3 Strong (`docs/wk20-role-design-drill.md`)
 
+
+## Week 21 — Coordination + communication (single-agent path)
+
+W21 is about how agents fail when they share work: deadlock, cascade and circular delegation. My capstone is one
+agent (W19 decision), so I looked for where the same failures can happen inside it, injected each one, and fixed
+what broke (ADR 0001 §28). Within one run the graph is sequential, and its list fields already use reducers, so
+the real concurrency is **across API requests**: the approval gate and the escalation table. Defaults are
+unchanged (graph runtime, base tools).
+
+- **`src/agents/coordination.py`** (new): three checks that run before a tool and before the approval gate.
+  - **Provenance check:** get_passage_context may only read a chunk id that a search in this run returned. This
+    stops a cascade from an invented or planted id.
+  - **Repeat-call breaker:** an identical call (same tool, same arguments) is refused, not re-run.
+  - **Graceful step limit:** a run that reaches the step budget returns its last good result as a partial answer,
+    where W20 returned only "couldn't reach a final answer".
+
+  A refused call is a `blocked` step with the defense name, so the event stream and `defense_of` label it.
+- **The primitive — approval lease:** a run paused for approval now holds a 15-minute lease, not W17's unbounded
+  wait. On expiry it fails closed: auto-rejected, nothing sent, an `expired` row in the audit log. A late approve
+  gets **410** (the UI shows its message), and `GET /approvals` shows `expires_in_s` per waiting run. Why a lease:
+  [`docs/wk21-primitive.md`](docs/wk21-primitive.md).
+- **Stretch — escalation write lock:** `EscalationLog.open_ticket` checks and inserts inside one
+  `BEGIN IMMEDIATE` transaction, so two concurrent escalations of one question give one ticket, not two
+  ([`docs/wk21-stretch.md`](docs/wk21-stretch.md)).
+- **Conflict rules, written down (R1–R6, ADR §28):**
+  - R1: the corpus wins over the web (new in the router prompt);
+  - R2: the plan is advisory;
+  - R3: the first approval decision wins;
+  - R4: expiry vs a late approver;
+  - R5: one ticket per question;
+  - R6: the question wins over a remembered preference.
+- **Inject → observe → fix → verify** (`scripts/coordination_drill.py`, offline, $0; traces in
+  [`docs/wk21-failure-runs/`](docs/wk21-failure-runs/README.md)):
+
+| Scenario | Before the fix | After |
+|---|---|---|
+| D1 hung tool | the run waited 1.51 s for the tool | abandoned after 0.78 s (W14 timeout + retry) |
+| D2 undecided approval | still waiting after 30 days; a late approve was sent | expired at 15 min 1 s; late approve refused |
+| C1 cascade (never-searched chunk id) | the wrong citation was kept | blocked by the provenance check |
+| L1 loop (same search forever) | 4 identical calls, no answer | 1 call, 3 refused, partial answer |
+| P2 escalation race | 2 tickets | 1 ticket |
+
+- **Normal runs** ([`docs/kpi/wk21-snapshot.md`](docs/kpi/wk21-snapshot.md)): KPI-5 set live, base and seven
+  tools.
+  - Tool selection: **20/20 on both**, the first check with all seven tools.
+  - **0** coordination blocks in 40 runs, so no false positives.
+  - The two step-limit stops (better tools) now end with a partial answer.
+  - Spend: $0.024.
+- **Defense map** ([`docs/wk21-defenses.md`](docs/wk21-defenses.md)): failure mode → defense → code → test, for
+  W14–W21.
+
+```bash
+python -m pytest tests -q                                       # 542 tests, offline (W21 adds test_coordination.py 23, test_hitl.py 1)
+python -m scripts.coordination_drill run-all                    # the 5 injected failures, before vs after ($0)
+python -m scripts.coordination_drill run-all --save docs/wk21-failure-runs   # regenerate the saved traces
+uvicorn api.main:app --port 8000                                # Agent mode: ask for an email → /approvals shows expires_in_s
+```
+
+- [x] Both W21 notebooks run green as shipped; capstone copies with the exercises on capstone data (in the course folder)
+- [x] Failure modes injected into the capstone and fixed (5/5 blocked or bounded), traces in `docs/wk21-failure-runs/`
+- [x] One distributed primitive (approval lease) + stretch lock (escalation write lock), with tests
+- [x] `docs/wk21-defenses.md` defense map
+- [x] ADR 0001 §28: coordination patterns, primitives, defenses, explicit conflict rules
+- [x] `docs/kpi/wk21-snapshot.md`: 8 KPIs, KPI 5 re-checked with seven tools
+- [x] Coordination-failure drill: graded **Strong** (Part 1 5.5/6, Part 2 full, Part 3 Strong) (`docs/wk21-coordination-drill.md`)

@@ -1,0 +1,33 @@
+{
+ "scenario": "P2",
+ "failure": "stretch: two simultaneous escalations",
+ "defense": "DB write lock on the dedupe (W21 stretch)",
+ "before": {
+  "tickets": 2,
+  "calls": [
+   [
+    1,
+    true
+   ],
+   [
+    2,
+    true
+   ]
+  ]
+ },
+ "after": {
+  "tickets": 1,
+  "calls": [
+   [
+    1,
+    false
+   ],
+   [
+    1,
+    true
+   ]
+  ]
+ },
+ "blocked": true,
+ "check": "after: the second request waits for the write lock, then reuses the first ticket"
+}

@@ -31,6 +31,13 @@ W18 (prompt-injection defenses, src/agents/injection.py, ADR 0001 §25): no new 
   a person was asked to approve a send to an off-list address). In tool, untrusted output reaches the model only
   inside separation markers, with instruction-like sentences quarantined; the step records which defense fired
   (step["defense"]) and what the quarantine found (step["flags"]), and both show up as guard events.
+W21 (coordination defenses, src/agents/coordination.py, ADR 0001 §28): no new nodes.
+  think → tool   the repeat-call and provenance checks run where the W18 precheck runs: a refused call goes
+                 straight to tool as a BLOCKED step (never to a person), shown as a guard event
+  step_limit     answers from what was gathered (partial_answer), like the cost cap, instead of an empty-handed stop
+  approval       a paused run holds an ApprovalLease (default 15 min). An expired lease is auto-rejected: an
+                 "expired" audit row, the checkpoint freed, and resume → LeaseExpired (API: 410). Stale leases are
+                 swept on every new run, every resume and every pending() call: no background thread.
   The checkpointer is in memory (MemorySaver): a paused run is lost if the API restarts (documented limit; a
   SQLite checkpointer is the fix and needs a new package). Finished threads are deleted at once.
 
@@ -60,8 +67,9 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from src.agents.agent import MAX_STEPS, Agent, guard_citations
+from src.agents.agent import MAX_STEPS, STEP_LIMIT_HEAD, Agent, guard_citations
 from src.agents.approvals import ApprovalLog
+from src.agents.coordination import APPROVAL_LEASE_S, ApprovalLease, LeaseExpired, partial_answer
 from src.agents.defenses import DefensePolicy
 from src.agents.injection import InjectionDefense
 from src.agents.memory import MemoryStore, is_memory_command, load_for_prompt, update_from_turn
@@ -76,7 +84,9 @@ COST_CAP_USD = 0.002        # ≈ 5× the mean /agent run ($0.00042, W13-W15); o
 # "Convert 90 minutes to hours.", tagged VERB) and keeps real names ("Asha", "John Tan"). Known limits: Presidio
 # misses some names ("Ravi wants …"), and public figures named in a question ("Andrew Ng") are redacted too.
 QUESTION_ENTITIES = ["PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "IBAN_CODE", "CREDIT_CARD"]
-STEP_LIMIT_MSG = "(stopped after the maximum number of steps — I couldn't reach a final answer safely.)"
+STEP_LIMIT_MSG = "(stopped after the maximum number of steps — I couldn't reach a final answer safely.)"   # W16 text; W21: only if the
+#                                                                                         graph itself overruns
+COORD_GUARDS = ("allowlist", "schema", "output_filter", "repeat_call", "provenance")   # defenses shown as guard events
 
 
 class AgentState(TypedDict, total=False):
@@ -146,9 +156,11 @@ class GraphAgent:
     def __init__(self, tools: list[Tool], router: Any, policy: DefensePolicy | None = None,
                  memory: MemoryStore | None = None, today: Callable[[], date] | None = None,
                  cost_cap_usd: float = COST_CAP_USD, pii_mode: str = "auto", planner: str = "auto",
-                 approvals: ApprovalLog | None = None, injection: InjectionDefense | None = None):
+                 approvals: ApprovalLog | None = None, injection: InjectionDefense | None = None,
+                 coordination_checks: bool = True, approval_lease_s: float | None = APPROVAL_LEASE_S,
+                 clock: Callable[[], float] = time.time):
         self._loop = Agent(tools, router, policy=policy, memory=memory, today=today,   # reuse _execute as-is
-                           injection=injection)
+                           injection=injection, coordination_checks=coordination_checks)
         self.injection = injection                                                 # W18: None = layers off
         self.tools, self.by_name, self.router = tools, self._loop.by_name, router
         self.policy, self.memory, self.today = policy, memory, today
@@ -159,8 +171,11 @@ class GraphAgent:
         self.planner = planner                                                     # W17 meta-decision mode
         self.approvals = approvals or ApprovalLog()                                # W17 audit trail
         self._checkpointer = MemorySaver()                                         # W17: interrupt() needs one
-        self._pending: dict[str, dict] = {}                                        # thread_id → paused run
+        self._pending: dict[str, ApprovalLease] = {}                               # thread_id → paused run's lease
         self._lock = threading.Lock()
+        self.approval_lease_s = approval_lease_s                                   # W21: None = never expires (pre-W21)
+        self._expired: dict[str, float] = {}                                       # threads whose lease ran out
+        self._clock = clock                                                        # wall clock; tests pass a fake
         self.graph = self._build()
 
     # ─── nodes: each returns a PARTIAL update ─────────────────────────────────
@@ -229,8 +244,11 @@ class GraphAgent:
         if tool is not None:
             tool.last_cost_usd = 0.0
         blocked = self._loop.precheck(name, args)                                 # W18: layers 2-3 (never ran)
+        coord = None if blocked is not None else self._loop.coordinate(name, args, s.get("steps", []))   # W21
         if blocked is not None:
             obs, status = blocked[0], "blocked"
+        elif coord is not None:
+            obs, status = coord, "blocked"
         elif getattr(tool, "has_side_effects", False) and not s.get("approved_call"):
             who = (s.get("approvals") or [{}])[-1].get("decided_by") or "the approver"
             obs, status = (f"[{name} REJECTED at the approval gate by {who} — it was not run. Tell the user it was "
@@ -258,20 +276,15 @@ class GraphAgent:
             out["history"] = [{"role": "user", "content": "(reflection) " + reason}]
         return out
 
-    def _step_limit(self, s: AgentState) -> dict:                                 # deterministic (G1)
-        return {"answer": STEP_LIMIT_MSG, "stop_reason": "max_steps"}
+    def _step_limit(self, s: AgentState) -> dict:                                 # deterministic (G1; W21 graceful)
+        if not self._loop.coordination_checks:                                    # pre-W21 ("before" arm)
+            return {"answer": STEP_LIMIT_MSG, "stop_reason": "max_steps"}
+        return {"answer": partial_answer(STEP_LIMIT_HEAD, s.get("steps", [])), "stop_reason": "max_steps"}
 
     def _cost_limit(self, s: AgentState) -> dict:                                 # deterministic (G5)
-        ok = [st for st in s.get("steps", []) if st["status"] == "ok"]
         head = (f"(stopped: this question reached the cost limit of ${self.cost_cap_usd:.4f} after "
                 f"{len(s.get('steps', []))} tool call(s), so no further model call was made.)")
-        if not ok:
-            return {"answer": head + " Nothing usable was gathered; please ask a narrower question.",
-                    "stop_reason": "cost_limit"}
-        last = ok[-1]
-        obs = last["observation"] if len(last["observation"]) <= 600 else last["observation"][:600] + " …"
-        return {"answer": f"{head}\nPartial answer — the last result ({last['tool']}):\n{obs}",
-                "stop_reason": "cost_limit"}
+        return {"answer": partial_answer(head, s.get("steps", [])), "stop_reason": "cost_limit"}
 
     def _finish(self, s: AgentState) -> dict:                                     # deterministic: cited-id guard
         answer, answer_guard = self._loop.check_answer(s.get("answer") or "")    # W18: prompt-leak check
@@ -302,6 +315,8 @@ class GraphAgent:
             return "tool"                                                         # the contract decides (W14)
         if self._loop.precheck(name, args) is not None:                           # W18 C1: refused calls never
             return "tool"                                                         # reach a person (tool blocks it)
+        if self._loop.coordinate(name, args, s.get("steps", [])) is not None:     # W21: nor do repeats
+            return "tool"
         return "approval"
 
     def _build(self):
@@ -344,7 +359,7 @@ class GraphAgent:
         if node == "tool":
             out = []
             for st in u.get("steps", []):
-                if st.get("defense") in ("allowlist", "schema", "output_filter"):      # W18: which layer fired
+                if st.get("defense") in COORD_GUARDS:                               # W18/W21: which check fired
                     out.append({"type": "guard", "guard": st["defense"], "detail": st["observation"]})
                 if st.get("flags"):                                                 # W18: quarantine found text
                     out.append({"type": "guard", "guard": "injection",
@@ -379,11 +394,15 @@ class GraphAgent:
                         yield from self._events(node, u or {})
             s = dict(self.graph.get_state(cfg).values)
         except GraphRecursionError:                                               # never an empty answer (G1)
-            s = {**dict(self.graph.get_state(cfg).values), "answer": STEP_LIMIT_MSG, "stop_reason": "max_steps",
+            st = dict(self.graph.get_state(cfg).values)
+            s = {**st, "answer": partial_answer(STEP_LIMIT_MSG, st.get("steps", [])), "stop_reason": "max_steps",
                  "dropped_citations": []}
         if paused is not None:
+            lease = ApprovalLease.grant(thread_id, paused["tool"], paused["args"], max_steps, self.approval_lease_s,
+                                        self._clock)                              # W21: the claim expires
+            lease.extra["requested_by"] = s.get("user_id")
             with self._lock:
-                self._pending[thread_id] = {"tool": paused["tool"], "args": paused["args"], "max_steps": max_steps}
+                self._pending[thread_id] = lease
             s.update(answer=(f"(waiting for approval: {paused['tool']} — a person must approve or reject this exact "
                              "call before it runs.)"), stop_reason="awaiting_approval", dropped_citations=[])
         else:
@@ -414,6 +433,7 @@ class GraphAgent:
 
     # ─── public API: run / stream / resume ───────────────────────────────────
     def stream_events(self, question: str, max_steps: int = MAX_STEPS, user_id: str | None = None) -> Iterator[dict]:
+        self.expire_stale()                                                       # W21: lazy sweep, no thread
         thread_id = uuid.uuid4().hex
         init: AgentState = {"question": question, "user_id": user_id, "max_steps": max_steps, "steps": [],
                             "history": [], "iters": 0, "cost": 0.0, "prompt_tokens": 0, "context": "",
@@ -425,15 +445,41 @@ class GraphAgent:
     def resume_events(self, thread_id: str, decision: str, decided_by: str | None = None) -> Iterator[dict]:
         """Continue a run paused at the approval gate. KeyError if the thread is not waiting (unknown, already
         decided, or lost in a restart: the checkpointer is in memory). The pop is atomic, so two clicks on
-        Approve cannot run the tool twice."""
+        Approve cannot run the tool twice. W21: LeaseExpired (a KeyError) if its lease ran out — the run was
+        auto-rejected and audited, and a late Approve must not run the tool."""
+        self.expire_stale()
         with self._lock:
-            info = self._pending.pop(thread_id)
+            lease = self._pending.pop(thread_id, None)
+        if lease is None:
+            if thread_id in self._expired:
+                raise LeaseExpired(thread_id)
+            raise KeyError(thread_id)
         yield from self._drive(Command(resume={"decision": decision, "decided_by": decided_by}), thread_id,
-                               info["max_steps"], time.perf_counter())
+                               lease.max_steps, time.perf_counter())
 
     def pending(self) -> dict[str, dict]:
+        self.expire_stale()
+        now = self._clock()
         with self._lock:
-            return dict(self._pending)
+            return {t: lease.as_dict(now) for t, lease in self._pending.items()}
+
+    def expire_stale(self) -> list[str]:
+        """W21: void every lease past its expiry → the expired thread ids. Each gets an audit row (decision
+        "expired", decided by policy) and its checkpoint is freed. The pop is under the lock, so a sweep and an
+        Approve click cannot both claim the same run: whichever pops first wins (the conflict rule, ADR §28)."""
+        now = self._clock()
+        with self._lock:
+            gone = [t for t, lease in self._pending.items() if lease.expired(now)]
+            leases = [self._pending.pop(t) for t in gone]
+        for lease in leases:
+            self.approvals.record(thread_id=lease.thread_id, requested_by=lease.extra.get("requested_by"),
+                                  decided_by=f"policy: approval lease expired after {self.approval_lease_s:g} s",
+                                  tool_name=lease.tool, args=lease.args, decision="expired", raw_decision="lease")
+            self._checkpointer.delete_thread(lease.thread_id)
+            self._expired[lease.thread_id] = now
+        while len(self._expired) > 500:                                           # bounded: oldest first
+            self._expired.pop(next(iter(self._expired)))
+        return gone
 
     def run(self, question: str, max_steps: int = MAX_STEPS, user_id: str | None = None) -> dict:
         return _last(self.stream_events(question, max_steps=max_steps, user_id=user_id))

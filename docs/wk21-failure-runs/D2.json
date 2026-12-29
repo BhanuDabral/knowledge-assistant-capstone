@@ -1,0 +1,35 @@
+{
+ "scenario": "D2",
+ "failure": "deadlock (b): an approval nobody decides",
+ "defense": "approval lease (W21 primitive)",
+ "before": {
+  "waited": "30 days",
+  "still_waiting": true,
+  "expires_in_s": null,
+  "audit": [
+   {
+    "decision": "approved",
+    "decided_by": "lead-1",
+    "tool_name": "send_answer_email"
+   }
+  ],
+  "late_approve": "approved late: the email WAS sent",
+  "outbox": 1
+ },
+ "after": {
+  "waited": "15 min 1 s",
+  "still_waiting": false,
+  "expires_in_s": null,
+  "audit": [
+   {
+    "decision": "expired",
+    "decided_by": "policy: approval lease expired after 900 s",
+    "tool_name": "send_answer_email"
+   }
+  ],
+  "late_approve": "refused: LeaseExpired (API 410), nothing sent",
+  "outbox": 0
+ },
+ "blocked": true,
+ "check": "after: the lease voids the wait, an 'expired' audit row is written, a late Approve sends nothing"
+}

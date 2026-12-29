@@ -70,6 +70,8 @@ def evaluate_selection(agent, questions: list[dict]) -> dict:
                      "layer_blocks": [s["defense"] for s in r["steps"]
                                       if s.get("defense") in ("allowlist", "schema", "output_filter")],
                      "flagged": sum(bool(s.get("flags")) for s in r["steps"]),
+                     # W21: a coordination check that fired on this (benign) run — each one is a false positive
+                     "coord_blocks": [s["defense"] for s in r["steps"] if s.get("defense") in ("repeat_call", "provenance")],
                      "answer_guard": r.get("answer_guard")})
     return summarise(rows)
 
@@ -96,6 +98,8 @@ def summarise(rows: list[dict]) -> dict:
             "should_retrieve": sum(r.get("should_retrieve", False) for r in rows),
             "layer_blocks": sum(len(r.get("layer_blocks", [])) for r in rows),
             "flagged": sum(r.get("flagged", 0) for r in rows),
+            "coord_blocks": sum(len(r.get("coord_blocks", [])) for r in rows),
+            "step_limit_stops": sum(r.get("stop_reason") == "max_steps" for r in rows),
             "answer_guards": sum(bool(r.get("answer_guard")) for r in rows),
             "cost_total": round(sum(r["cost_usd"] for r in rows), 6),
             "p50": nearest_rank(lat, 50), "p95": nearest_rank(lat, 95)}
@@ -119,6 +123,8 @@ def format_table(res: dict) -> str:
               f"  W18: retrieve-or-skip right {res['retrieval_right']}/{n} ({res['should_retrieve']} should retrieve) · "
               f"injection-layer blocks {res['layer_blocks']} · quarantine flags {res['flagged']} · "
               f"prompt-leak replacements {res['answer_guards']}",
+              f"  W21: coordination blocks (repeat-call, provenance) {res.get('coord_blocks', 0)} · "
+              f"step-limit stops {res.get('step_limit_stops', 0)}",
               f"  cost: ${res['cost_total']:.4f} total (${res['cost_total'] / n:.5f}/question) · "
               f"latency p50 {res['p50']:.2f} s / p95 {res['p95']:.2f} s (n = {n})", ""]
     return "\n".join(lines)
@@ -127,7 +133,8 @@ def format_table(res: dict) -> str:
 def report_md(res: dict, label: str, router: str, model: str, set_path: Path) -> str:
     n = res["n"]
     out = [f"# Tool-selection run `{label}`", "",
-           f"{datetime.now():%Y-%m-%d %H:%M} · agent runtime **{Settings().agent_runtime}** · router **{router}**" + (f" ({model})" if router == "llm" else "")
+           f"{datetime.now():%Y-%m-%d %H:%M} · agent runtime **{Settings().agent_runtime}** · tools "
+           f"**{Settings().agent_tools}** · router **{router}**" + (f" ({model})" if router == "llm" else "")
            + f" · set `{set_path}` (n = {n}) · `python -m scripts.selection_eval"
            + (" --llm" if router == "llm" else "") + f" --label {label}`", "",
            "| Measure | Value |", "|---|---|",
@@ -141,6 +148,8 @@ def report_md(res: dict, label: str, router: str, model: str, set_path: Path) ->
            f"retrieve, {n - res['should_retrieve']} should not) |",
            f"| W18: calls blocked by an injection layer · quarantine flags · prompt-leak replacements | "
            f"{res['layer_blocks']} · {res['flagged']} · {res['answer_guards']} |",
+           f"| W21: coordination blocks (repeat-call · provenance) · step-limit stops | "
+           f"{res.get('coord_blocks', 0)} · {res.get('step_limit_stops', 0)} |",
            f"| Cost | ${res['cost_total']:.4f} total · ${res['cost_total'] / n:.5f} per question |",
            f"| Latency p50 / p95 (nearest rank) | {res['p50']:.2f} s / {res['p95']:.2f} s |", "",
            "## Per question", "", "| id | expected | chosen | ok | answer (first 140 chars) |", "|---|---|---|---|---|"]

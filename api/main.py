@@ -38,6 +38,9 @@ Every decision is written to data/approval_log.db (GET /approvals shows the late
 /agent/stream runs the same agent and streams typed events as NDJSON (planning, tool_call, approval_request,
 approval_decision, tool_result, reflection, guard, final). Paused runs live in memory: an API restart loses them.
 Additive: /ask and contract v1 unchanged.
+W21 (ADR 0001 §28): a paused run holds a 15-minute approval lease. Past it the run is auto-rejected and audited
+("expired"), and POST /agent/approve answers 410 Gone. GET /approvals adds lease_s and each waiting run's
+expires_in_s. Repeat calls and never-searched chunk ids show up as guard events (repeat_call, provenance).
 """
 import asyncio
 import json
@@ -50,6 +53,7 @@ from pydantic import BaseModel, Field
 
 # Public models — shared with the pipeline since W4 (src/pipeline/models.py)
 from src.pipeline.models import Answer, Question
+from src.agents.coordination import LeaseExpired  # W21: stdlib-only module, cheap to import
 from src.pipeline.llm import PromptTooLong, ask_llm, check_prompt_size, stream_answer
 from src.pipeline.settings import Settings
 from src.pipeline.answer_store import connect, save_answer
@@ -288,11 +292,15 @@ class ApprovalDecision(BaseModel):
 
 @app.post("/agent/approve", response_model=AgentAnswer)
 async def agent_approve(d: ApprovalDecision) -> AgentAnswer:
-    """W17: resume a run paused at the approval gate. 404 if no run is waiting under that id."""
+    """W17: resume a run paused at the approval gate. 404 if no run is waiting under that id; W21: 410 if its
+    approval lease expired (the run was auto-rejected and audited; a late Approve must not send)."""
     if _agent is None or not hasattr(_agent, "resume"):
         raise HTTPException(status_code=409, detail="approvals need the graph runtime (PIPELINE_AGENT_RUNTIME=graph)")
     try:
         result = await asyncio.to_thread(_agent.resume, d.thread_id, d.decision, d.user_id)
+    except LeaseExpired:
+        raise HTTPException(status_code=410, detail="this approval expired: the run was auto-rejected after "
+                                                    f"{getattr(_agent, 'approval_lease_s', 0):g} s and nothing was sent")
     except KeyError:
         raise HTTPException(status_code=404, detail="no run is waiting for approval under this id (already decided, "
                                                     "unknown, or lost when the API restarted)")
@@ -306,8 +314,11 @@ async def approvals(limit: Annotated[int, Field(ge=1, le=200)] = 20) -> dict:
     """W17: the latest approval decisions (DEMO ONLY: no authentication) and the runs still waiting."""
     if _agent is None or not hasattr(_agent, "approvals"):
         return {"decisions": [], "pending": 0}
+    waiting = _agent.pending()
     return {"decisions": _agent.approvals.rows(limit), "counts": _agent.approvals.counts(),
-            "pending": len(_agent.pending())}
+            "pending": len(waiting), "lease_s": getattr(_agent, "approval_lease_s", None),          # W21
+            "waiting": [{"thread_id": t[:8] + "…", "tool": w["tool"], "expires_in_s": w.get("expires_in_s")}
+                        for t, w in waiting.items()]}
 
 
 @app.get("/escalations")

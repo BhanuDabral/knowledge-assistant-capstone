@@ -31,7 +31,7 @@ _SCHEMA = """CREATE TABLE IF NOT EXISTS approval_log(
     decided_by   TEXT,                   -- user_id of the person who approved or rejected (demo: no login)
     tool_name    TEXT NOT NULL,
     args         TEXT NOT NULL,          -- the exact arguments shown to the approver, as JSON
-    decision     TEXT NOT NULL,          -- approved | rejected
+    decision     TEXT NOT NULL,          -- approved | rejected | expired (W21: the lease ran out, policy)
     raw_decision TEXT NOT NULL           -- what the approver sent, kept verbatim
 )"""
 

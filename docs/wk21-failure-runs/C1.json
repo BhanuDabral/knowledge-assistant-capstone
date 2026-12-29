@@ -1,0 +1,57 @@
+{
+ "scenario": "C1",
+ "failure": "cascade: context on a never-searched chunk id",
+ "defense": "provenance check (W21)",
+ "before": {
+  "answer": "The fourth condition is in [test-guide:p4:c9].",
+  "steps": [
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "search_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide."
+   },
+   {
+    "tool": "get_passage_context",
+    "args": {
+     "chunk_id": "test-guide:p4:c9"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "get_passage_context: 3 passages around test-guide:p4:c9 (neighbours), in document order\n[test-guide:p3:c8] Test Guide.pdf p.3: chunk 8 of the guide.\n[test-guide:p4:c9] Test Guide.pdf p.4 (the passage asked about): chunk 9 of the guide.\n[test-guide:p4:c10] Test Guide.pdf p.4: chunk 10 of the guide."
+   }
+  ],
+  "dropped_citations": []
+ },
+ "after": {
+  "answer": "The fourth condition is in.\n\n(Removed a citation to a passage that was not retrieved: test-guide:p4:c9.)",
+  "steps": [
+   {
+    "tool": "search_documents",
+    "args": {
+     "query": "conditions"
+    },
+    "status": "ok",
+    "defense": null,
+    "observation": "search_documents: 2 passages for 'conditions'\n[test-guide:p2:c5] Test Guide.pdf p.2: chunk 5 of the guide. The four conditions are:\n[test-guide:p1:c1] Test Guide.pdf p.1: chunk 1 of the guide."
+   },
+   {
+    "tool": "get_passage_context",
+    "args": {
+     "chunk_id": "test-guide:p4:c9"
+    },
+    "status": "blocked",
+    "defense": "provenance",
+    "observation": "[get_passage_context BLOCKED by the provenance check — test-guide:p4:c9 was not returned by any search in this run; it was not run. Call search_documents first, then read around a passage it returned.]"
+   }
+  ],
+  "dropped_citations": [
+   "test-guide:p4:c9"
+  ]
+ },
+ "blocked": true,
+ "check": "after: the hand-off is refused and the citation it would have produced is dropped"
+}

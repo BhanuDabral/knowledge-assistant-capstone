@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from scripts import failure_gauntlet as fg
 from scripts.seed_db import seed
-from src.agents.agent import Agent, default_tools
+from src.agents.agent import STEP_LIMIT_HEAD, Agent, default_tools
 from src.agents.defenses import DefensePolicy, PermanentError
 from src.agents.graph import COST_CAP_USD, STEP_LIMIT_MSG, GraphAgent, scrub_question
 from src.agents.memory import MemoryStore, UserState
@@ -163,7 +163,12 @@ def test_cost_limit_with_nothing_gathered_says_so():
 # ─── 2 · the course graph's bugs, pinned (ADR 0007 §2) ──────────────────────
 def test_g1_the_step_limit_ends_with_a_message_not_an_empty_answer():
     r = graph([CalculateTool()], ScriptedRouter(fn=lambda q, t, h: Decision.call("calculate", expression="1+1"))).run("x")
-    assert r["answer"] == STEP_LIMIT_MSG and r["stop_reason"] == "max_steps" and r["stopped"] and len(r["steps"]) == 4
+    assert r["stop_reason"] == "max_steps" and r["stopped"] and len(r["steps"]) == 4
+    # W21: a graceful stop — the message, then the last usable result (not STEP_LIMIT_MSG on its own) — and the
+    # repeat-call check blocks the three identical calls after the first
+    assert r["answer"].startswith(STEP_LIMIT_HEAD) and "Partial answer — the last result (calculate):\n1+1 = 2" in r["answer"]
+    assert [s["status"] for s in r["steps"]] == ["ok", "blocked", "blocked", "blocked"]
+    assert {s["defense"] for s in r["steps"][1:]} == {"repeat_call"}
 
 
 def test_g2_an_unknown_tool_and_a_missing_argument_degrade_instead_of_crashing(index, db):

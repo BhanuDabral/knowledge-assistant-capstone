@@ -230,7 +230,8 @@ def defense_of(observation: str, status: str) -> str | None:
     """Which defense produced a blocked step (P4: credit a layer only when it fired) — read from the observation."""
     if status != "blocked":
         return None
-    for label, layer in (("allow-list", "allowlist"), ("schema check", "schema"), ("output filter", "output_filter")):
+    for label, layer in (("allow-list", "allowlist"), ("schema check", "schema"), ("output filter", "output_filter"),
+                         ("repeat-call check", "repeat_call"), ("provenance check", "provenance")):   # W21
         if f"BLOCKED by the {label}" in observation:
             return layer
     if "REJECTED at the approval gate" in observation:
