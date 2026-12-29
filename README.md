@@ -24,7 +24,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `eval/` — Week 11 eval-as-code pytest suite and the baseline-anchored thresholds (`thresholds.json`)
 - `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
 - `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
-- `docs/dr/` — Design Review one-pagers (DR #1, DR #2, DR #3: `dr3-summary.md`) and the M2 and M3 one-pagers (400–500 words, `dr2-onepager.md`, `dr3-onepager.md`)
+- `docs/dr/` — Design Review one-pagers (DR #1, DR #2, DR #3: `dr3-summary.md`, DR #4: `dr4-summary.md`) and the M2 and M3 one-pagers (400–500 words, `dr2-onepager.md`, `dr3-onepager.md`)
 - `M2_SUBMISSION.md`, `M3_SUBMISSION.md` — Capstone Milestones 2 and 3: where each deliverable is, deviations from the brief
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
@@ -44,6 +44,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `docs/wk18-defenses.md` — Week 18: the three injection-defense layers with a sample blocked attack each; `docs/wk18-injection-tests/` — the defenses-to-failures table and one trace per scenario; `data/retrieval_check.jsonl` — 10 questions for the retrieve-or-skip check; `docs/wk18-injection-drill.md` — the graded injection-scenario drill
 - `docs/wk19-multi-agent-design.md`, `docs/wk19-single-agent-refactor.md`, `docs/wk19-comparison.md`, `docs/wk19-stretch.md` — Week 19: the multi-agent reality check (paper supervisor + 3 workers, its single-agent refactor, the measured cost and complexity comparison, a real case study); `scripts/multiagent_compare.py` — the call-count comparison on the agent's own traces ($0); `docs/wk19-refactor-drill.md` — the graded refactor drill
 - `src/agents/better_tools.py` — Week 20: `get_passage_context` and `escalate_to_human`, behind `PIPELINE_AGENT_TOOLS=better`; `scripts/compare_paths.py` — the paired agent-path comparison against the W20 rules; `docs/kpi/wk20-rules.md`, `docs/kpi/wk20-snapshot.md`, `docs/eval/runs/wk20-*.md`, `docs/wk20-stretch.md` (a 2-worker sketch)
+- `locustfile.py`, `requirements-load.txt`, `scripts/load_test.py`, `scripts/load_stub.py` — Week 22: the Locust load test of `/ask`, its one-command runner (live, or offline against local stand-ins) and results in `docs/wk22-load-runs/`; `src/debug/replay.py`, `scripts/replay_run.py` — record an agent run's decisions and replay them with no model call (`data/recordings/`, gitignored); `docs/wk22-load-test.md`, `docs/wk22-taxonomy-review.md`, `docs/wk22-debug-runs/`, `docs/kpi/wk22-rules.md`, `docs/kpi/wk22-snapshot.md`; `docs/wk22-debugging-drill.md` — the graded debugging drill
 - `src/agents/coordination.py` — Week 21: the provenance check, repeat-call breaker, graceful step limit and the approval lease; `scripts/coordination_drill.py` — five injected coordination failures, before vs after ($0); `docs/wk21-failure-runs/`, `docs/wk21-primitive.md`, `docs/wk21-stretch.md`, `docs/wk21-defenses.md`, `docs/kpi/wk21-snapshot.md`
 
 ## Setup
@@ -870,3 +871,53 @@ uvicorn api.main:app --port 8000                                # Agent mode: as
 - [x] ADR 0001 §28: coordination patterns, primitives, defenses, explicit conflict rules
 - [x] `docs/kpi/wk21-snapshot.md`: 8 KPIs, KPI 5 re-checked with seven tools
 - [x] Coordination-failure drill: graded **Strong** (Part 1 5.5/6, Part 2 full, Part 3 Strong) (`docs/wk21-coordination-drill.md`)
+
+## Week 22 — Debugging lab, load test and Milestone 4 (M4)
+
+W22 closes Phase 4. The capstone stays one agent (ADR 0001 **v4**, §29), and it now has a load test, a way to replay
+agent runs, and a second failure review.
+
+- **Load test** ([`docs/wk22-load-test.md`](docs/wk22-load-test.md)): Locust on `/ask`, with a rule that a `200 OK` whose
+  answer was cut short counts as a failure. The required run (5 users, 60 s, live) had 0% errors and p95 3.8 s.
+- **What it found:** one user's document search froze the API for everyone, because `retrieve()` called Qdrant directly
+  on the event loop. The fix is one line (`asyncio.to_thread`), and all 20 golden questions still retrieve the same
+  passages.
+
+| Users | p95 before → after | First token before → after | Requests/s before → after |
+|---|---|---|---|
+| 50 (live) | 7.1 → **3.5 s** | 5.0 → **1.2 s** | 6.3 → **10.8** |
+| 200 (offline stand-ins) | 28 → **4.8 s** | 25 → **2.2 s** | 6.8 → **28.5** |
+
+  Capacity of one API process: 50 users measured, about 200 estimated. Cost: $1.34 per 10,000 requests.
+- **Record and replay** (`src/debug/replay.py`): saves the model's decisions and replays them with no model call, while
+  the tools run for real. It explained the two loops W21 left open
+  ([`docs/wk22-debug-runs/`](docs/wk22-debug-runs/README.md)): one goes in circles, the other is reading a long section.
+- **Failure taxonomy review #2** ([`docs/wk22-taxonomy-review.md`](docs/wk22-taxonomy-review.md)): 29 failure modes from
+  W14–W22 in five categories, each with its defense and test, plus four gaps.
+- **KPIs** ([`docs/kpi/wk22-snapshot.md`](docs/kpi/wk22-snapshot.md)): KPI 5 is 20/20 live. KPIs 1–4 are carried, and task
+  success is still 0.40.
+- **DR #4 one-pager:** [`docs/dr/dr4-summary.md`](docs/dr/dr4-summary.md). Live spend for the week: $0.14.
+
+```bash
+# 572 tests, offline (W22 adds test_replay.py 16, test_load.py 14); then eval: 27 passed, 1 skipped
+python -m pytest tests -q
+python -m pytest eval -q
+
+# load test: Locust goes in its own venv, once. The stub run is free; the live run costs about $0.01
+python3.12 -m venv ../.venvs/loadtest && ../.venvs/loadtest/bin/pip install -r requirements-load.txt
+python -m scripts.load_test --mode stub --users 5,50,200 --seconds 25
+python -m scripts.load_test --mode live --users 5 --seconds 60 --label my-run
+
+# record a run, replay it free, see what it cost
+python -m scripts.replay_run record "What are the four FEAT principles set out by MAS?" --out data/recordings/feat.json
+python -m scripts.replay_run replay data/recordings/feat.json --times 3
+python -m scripts.replay_run cost data/recordings/feat.json
+```
+
+- [x] Both W22 notebooks run green as shipped; capstone copies with all 8 exercises on capstone data (in the course folder)
+- [x] M4 artifact passes `pytest eval`; `docs/kpi/wk22-snapshot.md` reports all 8 KPIs
+- [x] Real Locust run with interpretation (`docs/wk22-load-test.md`)
+- [x] Failure taxonomy review #2 (`docs/wk22-taxonomy-review.md`)
+- [x] ADR 0001 v4 (§29) and DR #4 one-pager
+- [x] Debugging drill: graded **Strong** (Part 1 3/3, Part 2 full, Part 3 Strong; Part 3 uses the week's results, so not blind) (`docs/wk22-debugging-drill.md`)
+- [ ] DR #4: peer dry run, then the review; ADR status marked "Defended"

@@ -1,0 +1,3 @@
+# Week 22: load testing. Kept out of the app's .venv on purpose (Locust brings Flask and gevent with it):
+#   python3.12 -m venv ../.venvs/loadtest && ../.venvs/loadtest/bin/pip install -r requirements-load.txt
+locust>=2.32,<3

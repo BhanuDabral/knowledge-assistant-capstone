@@ -49,3 +49,6 @@ data/eval_rows/
 *.pptx
 *.potx
 *.key
+
+# W22 recorded agent runs (src/debug/replay.py): can quote answers, local only like data/eval_rows/
+data/recordings/

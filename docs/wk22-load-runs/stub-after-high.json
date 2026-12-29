@@ -1,0 +1,52 @@
+{
+ "label": "stub-after-high",
+ "when": "2026-12-29 18:20",
+ "mode": "stub",
+ "cache": "off",
+ "knee_users": 800,
+ "spent_usd": 0.0,
+ "steps": [
+  {
+   "users": 400,
+   "seconds": 25,
+   "requests": 1354,
+   "failures": 0,
+   "error_pct": 0.0,
+   "rps": 45.08,
+   "p50_s": 5.9,
+   "p95_s": 8.5,
+   "p99_s": 9.2,
+   "max_s": 9.5,
+   "ttft_p50_s": 2.8,
+   "ttft_p95_s": 4.6,
+   "errors": {},
+   "cost_usd": 0.0,
+   "cost_per_request": 0.0,
+   "cache_hits": 0,
+   "rate_limited": 0,
+   "api_errors": 0
+  },
+  {
+   "users": 800,
+   "seconds": 25,
+   "requests": 1620,
+   "failures": 1,
+   "error_pct": 0.1,
+   "rps": 48.29,
+   "p50_s": 10.0,
+   "p95_s": 19.0,
+   "p99_s": 20.0,
+   "max_s": 20.0,
+   "ttft_p50_s": 5.5,
+   "ttft_p95_s": 9.0,
+   "errors": {
+    "CatchResponseError('HTTP 500')": 1
+   },
+   "cost_usd": 0.0,
+   "cost_per_request": 0.0,
+   "cache_hits": 0,
+   "rate_limited": 0,
+   "api_errors": 1
+  }
+ ]
+}

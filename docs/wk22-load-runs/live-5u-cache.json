@@ -1,0 +1,30 @@
+{
+ "label": "live-5u-cache",
+ "when": "2026-12-29 18:19",
+ "mode": "live",
+ "cache": "on",
+ "knee_users": null,
+ "spent_usd": 0.0011,
+ "steps": [
+  {
+   "users": 5,
+   "seconds": 60,
+   "requests": 112,
+   "failures": 0,
+   "error_pct": 0.0,
+   "rps": 1.86,
+   "p50_s": 0.38,
+   "p95_s": 2.1,
+   "p99_s": 2.9,
+   "max_s": 3.07,
+   "ttft_p50_s": 0.38,
+   "ttft_p95_s": 1.2,
+   "errors": {},
+   "cost_usd": 0.001122,
+   "cost_per_request": 0.000125,
+   "cache_hits": 103,
+   "rate_limited": 0,
+   "api_errors": 0
+  }
+ ]
+}

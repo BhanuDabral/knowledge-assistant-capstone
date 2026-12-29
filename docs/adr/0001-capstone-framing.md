@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** v3 (+W21): coordination defenses, an approval lease and explicit conflict rules, section 28 · v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools) · 2026-12-29 (W21 coordination)
+- **Status:** **v4 (M4)**, Phase 4 closed, prepared for DR #4 (not held yet): one agent, with the load test, the failure-defenses map and the M3 → M4 KPIs in section 29 · v3 (+W21): coordination defenses, an approval lease and explicit conflict rules, section 28 · v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools) · 2026-12-29 (W21 coordination) · 2026-12-29 (v4, M4)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -173,6 +173,7 @@ evidence gaps to close").
 | 2026-12-29 | v3 (+W19 path) | Phase 4 path decision (section 26): **single-agent path** for W20–22, one agent with better tools. Measured on the agent's own traces (`scripts/multiagent_compare.py`, $0): a supervisor + 3 workers would cost 1.9–2.4× the LLM calls (4.38–5.46 vs 2.31 per question), roughly double the latency, and add 3 agents and 6 message paths; 24 of 26 questions need one worker. Capstone is Tier 1 |
 | 2026-12-29 | v3 (+W20) | Single-agent path, W20 Track B (section 27): `get_passage_context` (read-only, neighbours / section) and `escalate_to_human` (auto + audit, `data/escalations.db`) in `src/agents/better_tools.py`, behind `PIPELINE_AGENT_TOOLS`. The agent was run on the 20-question golden set for the first time, 2 runs per path (`eval_results.path`). Rules written first: B1 quality fails (accuracy −0.00, task success −0.5 of 18, 0 fixed / 0 broken), B4 cost fails (×1.60), B2/B3/B5 pass. **Default stays `base`.** The agent itself scores below `/ask` on the golden set (0.30–0.35 vs 0.40). Spend $3.13, plus $0.08 to re-score one RAGAS job timeout (600 s job timeout, `score --missing`; KPI 4 only) |
 | 2026-12-29 | v3 (+W21) | Coordination + communication (section 28): provenance check, repeat-call breaker and graceful step limit on the tool chain; an approval lease (15 min, fails closed, late approve → 410) replaces W17's unbounded wait; a `BEGIN IMMEDIATE` write lock stops duplicate escalation tickets; conflict rules R1–R6 written down (corpus beats web; plan advisory; first approval wins; expiry vs approver; one ticket per question; question beats memory). Injected failures 5/5 blocked or bounded (offline); KPI-5 live, base and seven tools: selection 20/20 both, 0 false-positive blocks, $0.024. Defaults unchanged |
+| 2026-12-29 | **v4 (M4)** | Phase 4 consolidated (section 29). The single-agent decision stands on W19–W22 numbers. First load test (Locust): 5 live users p95 3.8 s, 0% errors; it exposed a blocking Qdrant call on the event loop, fixed with `asyncio.to_thread` in `retrieve()` (50 live users: p95 7.1 → 3.5 s; 200 stub users: 6.8 → 28.5 req/s; same passages on 20/20 golden questions). Record/replay for the agent (`src/debug/replay.py`): W21's two open loops explained, no topic detector needed. Taxonomy review #2: 29 failure modes, each tested. KPI 5 live 20/20; KPIs 1–4 carried. KPIs in docs/kpi/wk22-snapshot.md |
 
 ## 12. W6 — Naive RAG live
 
@@ -1027,3 +1028,95 @@ step with the defense name (`repeat_call`, `provenance`), so `defense_of` and th
 **What changes next (W22, M4):** use `docs/wk21-defenses.md` as the review map; trace the near-repeat loops across
 runs before deciding on a topic-level detector; carry over the W20 items (retrieval first, the confidence route
 in code).
+
+## 29. v4 (M4) — Phase 4 consolidated: one agent, load-tested and debuggable
+
+**Decision (29/12/2026):** the capstone stays **one agent**. Phase 4 set out to find whether several agents would do
+better. The measurements say no, and what the phase produced instead is a system that is safer (W21), faster under load
+and easier to debug (W22).
+
+### 29.1 The architecture at M4
+
+| Part | At M4 | Decided in |
+|---|---|---|
+| `/ask` | fixed RAG: semantic cache → dense search (k = 3) → prompt v2 → `gpt-4o-mini`, streamed | §18; W22: the search runs in a thread |
+| `/agent` | one LangGraph agent, five tools; `think` is the only node that decides freely | ADR 0004, 0007, 0008 |
+| Two more tools | `get_passage_context`, `escalate_to_human`: built, measured, off by default | §27 |
+| Coordination | provenance check, repeat-call breaker, graceful step limit, approval lease, escalation lock, rules R1–R6 | §28 |
+| Injection defenses | separation + quarantine, allow-list, output filter | §25 |
+| Debugging | per-stage trace for `/ask` (W12); **record and replay for `/agent` (W22)** | this section |
+
+There are no messages between agents. The coordination patterns are those of §28: one node at a time inside a run, and
+locks or a lease where API requests share state.
+
+### 29.2 Why one agent: the evidence from W19 to W22
+
+| Week | Question | Measured |
+|---|---|---|
+| W19 | What would a supervisor and workers cost? | 1.9–2.4× the model calls, about 2× the latency; 24 of 26 questions need one worker |
+| W20 | Do better tools help the one agent? | No: judge accuracy 1.97 → 1.97, cost ×1.60. Off by default |
+| W21 | Can one agent still have coordination failures? | Yes: 5 injected, 5 blocked or bounded; 0 false blocks in 40 live runs |
+| W22 | Does it hold up under load, and can it be debugged? | 50 live users at p95 3.5 s after one fix; past failures replay identically with no model call |
+
+The conditions for reopening the decision are unchanged (§26).
+
+### 29.3 Load test (`docs/wk22-load-test.md`)
+
+- **Required run** (5 users, 60 s, live): 0% errors, p50 2.3 s, p95 3.8 s, 1.08 requests/s.
+- **Found and fixed:** dense search called Qdrant synchronously on the event loop, so each search (~110 ms) stopped the
+  whole API. Moving it to a thread took 50 live users from p95 7.1 s to 3.5 s, and 200 stub users from 6.8 to 28.5
+  requests/s.
+- **Capacity:** one process flattens at 45–48 requests/s on the stub. 200 users would need about 43, which is also about
+  80% of the OpenAI account's token limit. So **about 200 users is the estimated edge**; 50 is what was measured live.
+- **Cost:** $1.34 per 10,000 `/ask` requests on the load-test questions.
+
+**Trade-off this creates.** `/ask` can scale by adding API processes. `/agent` cannot yet: paused approvals and their
+leases live in one process's memory (§28). Moving them to a shared store comes before a second process.
+
+### 29.4 Failure-defenses map (`docs/wk22-taxonomy-review.md`)
+
+| W14 category | Failure modes defended | Main defenses |
+|---|---|---|
+| Transient | 4 | retry idempotent tools, per-attempt timeout |
+| Permanent | 5 | schema checks, fail fast, insert-before-tombstone updates |
+| Silent | 7 | cited-id guard, reflection, cache identifier guard, partial answers |
+| Cascading | 7 | circuit breaker, provenance check, step and cost budgets, lease, locks, search off the event loop |
+| Adversarial | 6 | SQL rails, quarantine, allow-list, output filter, leak check, approval gate |
+
+Each of the 29 has at least one offline test.
+
+### 29.5 Record and replay (`src/debug/replay.py`)
+
+The model's decisions are recorded and replayed in order, while the tools and defenses run for real. Side effects go to
+a temporary folder. On the two loops §28 left open:
+- **doc_1** goes in circles: its fourth step returns no new passage;
+- **doc_4** is not a loop: it reads a 12-chunk section six chunks at a time.
+
+**A topic-level loop detector will not be built.** It would have fired on doc_1 only when the budget was already spent,
+and never on doc_4.
+
+Regression tests should compare structure, not text: on 20 questions run at M3, W21 and W22, tools and order matched
+20/20 in every pair, and the answer text only 10–13/20.
+
+### 29.6 KPIs, M3 → M4 (`docs/kpi/wk22-snapshot.md`)
+
+| # | KPI | M3 | M4 | |
+|---|---|---|---|---|
+| 1 | Task success | `/ask` 0.40 | `/ask` 0.40 · `/agent` 0.30–0.35 | carried (W11, W20) |
+| 2 | Grounded rate | `/ask` 0.66–0.69 | `/ask` 0.66–0.69 · `/agent` 0.51–0.60 | carried |
+| 3 | Hallucination (proxy) | `/ask` 0.31–0.34 | `/ask` 0.31–0.34 · `/agent` 0.40–0.49 | carried |
+| 4 | Retrieval hit@3 | 0.83 | 0.83 | carried |
+| 5 | Tool success | 20/20 | 20/20 | live |
+| 6 | Cost per query | `/agent` $0.00044 | `/agent` $0.00044 · `/ask` $0.00013 | live |
+| 7 | Latency p50 / p95 | `/agent` 2.90 / 6.05 s | `/agent` 2.83 / 5.52 s · `/ask` at 50 users 2.2 / 3.5 s | live |
+| 8 | Escalation | 0/20 | 0/20 | live |
+
+### 29.7 Open at M4
+
+1. **Task success is still 0.40.** Retrieval targeting is the constraint, and DR #2's staged plan has not started.
+2. **A cut-off `/ask` answer looks like a success** (status 200, no closing error line).
+3. **Approvals and leases are in memory**, in one process (above).
+4. The W21 checks have not been run on the golden set.
+5. When the step budget runs out, a last must-answer call would beat a partial answer. It needs its own rules and run.
+6. **Two company documents that contradict each other** are not detected. The intended rule is to say so and send the
+   question to a person; no code does this yet (W21 drill, Part 3).

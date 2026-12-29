@@ -1,0 +1,71 @@
+# DR #4 — Singapore AI & Data Governance Assistant — One agent, on the evidence
+
+**Bhanu Dabral** · Milestone 4 · Phase 4 (W19–W22) · Evidence: ADR 0001 v4 §26–§29
+
+## 1. The multi-agent decision: I chose one agent
+
+| Week | What I tested | Result |
+|---|---|---|
+| W19 | A supervisor with 3 workers, costed on 26 real questions | **1.9–2.4×** the model calls, about 2× the latency. 24 of 26 questions need only one worker |
+| W20 | The same agent with two better tools | Accuracy unchanged (1.97 → 1.97), cost **×1.60**. Left off by default |
+| W21 | Coordination failures injected into the one agent | 5 of 5 blocked or bounded; **0** false blocks in 40 live runs |
+| W22 | Load and debuggability | 50 live users, p95 **3.5 s**, 0 errors |
+
+**What would change my mind:** questions that routinely need two sources at once, a role that needs a different model, or
+an injection that gets past all three layers.
+
+## 2. Architecture
+
+```mermaid
+graph LR
+  U[user] -->|/ask| C[cache] --> S[search<br/>Qdrant, in a thread] --> L[gpt-4o-mini] --> U
+  U -->|/agent| P[PII check] --> M[memory] --> PL[plan] --> G{step + cost<br/>budget}
+  G --> T[think<br/>gpt-4o-mini] -->|read-only tool| X[tool + defenses] --> R[reflect] --> G
+  T -->|send email| A[approval<br/>15-min lease] --> X
+  T -->|answer| F[citation + leak check] --> U
+```
+
+Only `think` decides freely. The generated LangGraph diagram is in `docs/wk17-agent-graph.md`.
+
+## 3. Failures and defenses: 29 modes, each with a test
+
+| Category | Modes | Main defenses |
+|---|---|---|
+| Transient | 4 | retry (idempotent tools only), timeout |
+| Permanent | 5 | schema check, fail fast |
+| Silent | 7 | citation guard, reflection, partial answers |
+| Cascading | 7 | circuit breaker, provenance check, budgets, lease, locks |
+| Adversarial | 6 | quarantine, allow-list, output filter, human approval |
+
+## 4. Load test and capacity (Locust, `/ask`)
+
+| Users | Before the fix: p95 · first token | After: p95 · first token | Errors |
+|---|---|---|---|
+| 5 (live, 60 s) | 3.5 s · 1.3 s | 3.8 s · 1.2 s | 0 |
+| **50 (live)** | **7.1 s · 5.0 s** | **3.5 s · 1.2 s** | 0 |
+| 200 (stub) | 28 s · 25 s | 4.8 s · 2.2 s | 0 |
+
+The load test found that one user's search froze the server for everyone. The fix was one line.
+**Capacity: 50 users measured, about 200 estimated** for one process. Beyond that I need a second process, and approvals
+must first move out of memory. Cost: **$1.34 per 10,000 requests**.
+
+## 5. Eight KPIs, M2 → M3 → M4
+
+| KPI | M2 | M3 | M4 |
+|---|---|---|---|
+| 1 Task success (`/ask`) | 0.40 | 0.40 | 0.40 *(carried)* · `/agent` 0.30–0.35 |
+| 2 Grounded rate (`/ask`) | 0.66–0.69 | 0.66–0.69 | 0.66–0.69 *(carried)* |
+| 3 Hallucination proxy (`/ask`) | 0.31–0.34 | 0.31–0.34 | 0.31–0.34 *(carried)* |
+| 4 Retrieval hit@3 | 0.83 | 0.83 | 0.83 *(carried)* |
+| 5 Tool success | – | 20/20 | **20/20** |
+| 6 Cost per query | `/ask` $0.00017 | `/agent` $0.00044 | `/agent` **$0.00044** |
+| 7 Latency p50 / p95 | `/ask` 2.75–3.08 / 3.3–3.5 s | `/agent` 2.90 / 6.05 s | `/agent` **2.83 / 5.52 s** |
+| 8 Escalation | – | 0/20 | **0/20** |
+
+## 6. Where I expect to be challenged
+
+- **"Task success hasn't moved since M2."** Correct. Phase 4 improved safety and capacity, not answers. Retrieval is the
+  constraint, and more agents would not retrieve better.
+- **"You never built the multi-agent version."** Correct: its cost is modelled on 26 real traces, not run. Shorter
+  worker prompts could narrow the 1.9–2.4× gap, but not close it on questions that need one worker.
+- **"Is 200 users real?"** No, it is an estimate from a stub and the account's limits. 50 is measured.

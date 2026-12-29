@@ -317,8 +317,10 @@ async def retrieve(question: str, index, settings: Settings, k: int = 3,
     cost = 0.0
     if query_vec is None:
         query_vec, cost = await embed_question(question, index, settings)
-    if mode == "dense":
-        return index.search(query_vec, k), cost        # RagIndex (NumPy) or QdrantIndex: same interface
+    if mode == "dense":                                 # RagIndex (NumPy) or QdrantIndex: same interface
+        # W22: in a thread, like the other modes. QdrantClient blocks on the network (~110 ms), and called directly
+        # here it froze the event loop, so every other user's request waited (docs/wk22-load-test.md)
+        return await asyncio.to_thread(index.search, query_vec, k), cost
     from src.rag.retrieval import ranked_async
     return (await ranked_async(question, query_vec, index, mode))[:k], cost
 

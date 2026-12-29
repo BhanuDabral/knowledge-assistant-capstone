@@ -1,0 +1,30 @@
+{
+ "label": "live-50u-before",
+ "when": "2026-12-29 18:07",
+ "mode": "live",
+ "cache": "off",
+ "knee_users": null,
+ "spent_usd": 0.0283,
+ "steps": [
+  {
+   "users": 50,
+   "seconds": 30,
+   "requests": 215,
+   "failures": 0,
+   "error_pct": 0.0,
+   "rps": 6.29,
+   "p50_s": 5.5,
+   "p95_s": 7.1,
+   "p99_s": 7.6,
+   "max_s": 7.79,
+   "ttft_p50_s": 5.0,
+   "ttft_p95_s": 6.5,
+   "errors": {},
+   "cost_usd": 0.028334,
+   "cost_per_request": 0.000132,
+   "cache_hits": 0,
+   "rate_limited": 0,
+   "api_errors": 0
+  }
+ ]
+}
