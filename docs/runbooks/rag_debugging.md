@@ -10,6 +10,9 @@
 python scripts/trace_query.py --golden g011            # or: python scripts/trace_query.py "<the user's question>"
 python scripts/trace_query.py --golden g011            # again: same retrieval? (it is deterministic)
 ```
+`/ask` joins each passage with its neighbours (`PIPELINE_RAG_NEIGHBOURS`, default `1,2`). To repeat a run from before 30/12/2026,
+put `PIPELINE_RAG_NEIGHBOURS=0,0` in front of the command.
+
 Retrieval should repeat exactly. Answers vary in wording (default temperature); a failure that comes and goes is
 generation noise or infra, not retrieval. A user report: add `--use-cache`: a cache hit changes everything (W10).
 

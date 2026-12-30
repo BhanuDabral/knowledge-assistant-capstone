@@ -303,6 +303,16 @@ async def embed_question(question: str, index, settings: Settings) -> tuple[np.n
 
 async def retrieve(question: str, index, settings: Settings, k: int = 3,
                    query_vec: np.ndarray | None = None) -> tuple[list[dict], float]:
+    """Search, then join each hit's neighbouring chunks to it (settings.rag_neighbours; (0, 0) = off)."""
+    hits, cost = await _search(question, index, settings, k, query_vec)
+    if any(settings.rag_neighbours):
+        from src.rag.neighbours import add_neighbours
+        hits = await asyncio.to_thread(add_neighbours, hits, index, *settings.rag_neighbours)
+    return hits, cost
+
+
+async def _search(question: str, index, settings: Settings, k: int = 3,
+                  query_vec: np.ndarray | None = None) -> tuple[list[dict], float]:
     """Embed the question (same model as the index) and return (top-K hits, embedding cost).
 
     W9: settings.retrieval_mode picks the strategy (src/rag/retrieval.py); "dense" is W6–W8 unchanged.

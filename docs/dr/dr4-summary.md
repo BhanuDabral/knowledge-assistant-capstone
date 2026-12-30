@@ -1,6 +1,6 @@
 # DR #4 — Singapore AI & Data Governance Assistant — One agent, on the evidence
 
-**Bhanu Dabral** · Milestone 4 · Phase 4 (W19–W22) · Evidence: ADR 0001 v4 §26–§29
+**Bhanu Dabral** · Milestone 4 · DR #4: 90/100 · `/ask` KPIs updated after the review, 30/12/2026 · Evidence: ADR 0001 §26–§30
 
 ## 1. The multi-agent decision: I chose one agent
 
@@ -18,7 +18,7 @@ an injection that gets past all three layers.
 
 ```mermaid
 graph LR
-  U[user] -->|/ask| C[cache] --> S[search<br/>Qdrant, in a thread] --> L[gpt-4o-mini] --> U
+  U[user] -->|/ask| C[cache] --> S[search<br/>+ neighbouring passages] --> L[gpt-4o-mini] --> U
   U -->|/agent| P[PII check] --> M[memory] --> PL[plan] --> G{step + cost<br/>budget}
   G --> T[think<br/>gpt-4o-mini] -->|read-only tool| X[tool + defenses] --> R[reflect] --> G
   T -->|send email| A[approval<br/>15-min lease] --> X
@@ -47,25 +47,25 @@ Only `think` decides freely. The generated LangGraph diagram is in `docs/wk17-ag
 
 The load test found that one user's search froze the server for everyone. The fix was one line.
 **Capacity: 50 users measured, about 200 estimated** for one process. Beyond that I need a second process, and approvals
-must first move out of memory. Cost: **$1.34 per 10,000 requests**.
+must first move out of memory. Cost: **$1.34 per 10,000 requests**. Measured before the answer fix (section 6), which adds about $0.00004 each.
 
 ## 5. Eight KPIs, M2 → M3 → M4
 
 | KPI | M2 | M3 | M4 |
 |---|---|---|---|
-| 1 Task success (`/ask`) | 0.40 | 0.40 | 0.40 *(carried)* · `/agent` 0.30–0.35 |
-| 2 Grounded rate (`/ask`) | 0.66–0.69 | 0.66–0.69 | 0.66–0.69 *(carried)* |
-| 3 Hallucination proxy (`/ask`) | 0.31–0.34 | 0.31–0.34 | 0.31–0.34 *(carried)* |
-| 4 Retrieval hit@3 | 0.83 | 0.83 | 0.83 *(carried)* |
+| 1 Task success (`/ask`) | 0.40 | 0.40 | **0.65** · `/agent` 0.30–0.35 |
+| 2 Grounded rate (`/ask`) | 0.66–0.69 | 0.66–0.69 | **0.77–0.78** |
+| 3 Hallucination (`/ask`) | 0.31–0.34 | 0.31–0.34 | **0.22–0.23** |
+| 4 Retrieval hit@3 | 0.83 | 0.83 | 0.83 (same passages, 20/20) |
 | 5 Tool success | – | 20/20 | **20/20** |
-| 6 Cost per query | `/ask` $0.00017 | `/agent` $0.00044 | `/agent` **$0.00044** |
-| 7 Latency p50 / p95 | `/ask` 2.75–3.08 / 3.3–3.5 s | `/agent` 2.90 / 6.05 s | `/agent` **2.83 / 5.52 s** |
+| 6 Cost per query | `/ask` $0.00017 | `/agent` $0.00044 | `/ask` $0.00019–0.00024 · `/agent` **$0.00044** |
+| 7 Latency p50 / p95, s | `/ask` 2.8–3.1 / 3.3–3.5 | `/agent` 2.90 / 6.05 | `/ask` 3.0–3.1 / 3.7–5.6 · `/agent` **2.83 / 5.52** |
 | 8 Escalation | – | 0/20 | **0/20** |
 
 ## 6. Where I expect to be challenged
 
-- **"Task success hasn't moved since M2."** Correct. Phase 4 improved safety and capacity, not answers. Retrieval is the
-  constraint, and more agents would not retrieve better.
+- **"Task success is still only 0.65."** Correct, up from 0.40 at the review: each passage now comes with its neighbours. New questions
+  went from 12 to 15 of 20. Judge accuracy is 2.90, still under the 3.0 target; ranking is the next cause.
 - **"You never built the multi-agent version."** Correct: its cost is modelled on 26 real traces, not run. Shorter
   worker prompts could narrow the 1.9–2.4× gap, but not close it on questions that need one worker.
 - **"Is 200 users real?"** No, it is an estimate from a stub and the account's limits. 50 is measured.

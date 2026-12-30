@@ -25,7 +25,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
 - `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
 - `docs/dr/` — Design Review one-pagers (DR #1, DR #2, DR #3: `dr3-summary.md`, DR #4: `dr4-summary.md`) and the M2 and M3 one-pagers (400–500 words, `dr2-onepager.md`, `dr3-onepager.md`)
-- `M2_SUBMISSION.md`, `M3_SUBMISSION.md` — Capstone Milestones 2 and 3: where each deliverable is, deviations from the brief
+- `M2_SUBMISSION.md`, `M3_SUBMISSION.md`, `M4_SUBMISSION.md` — Capstone Milestones 2, 3 and 4: where each deliverable is, what differs or is still open
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
 - `data/document_metadata.csv` — Week 13: one row per corpus document (publisher, year, version, pages, chunk count) → the SQL tool's side-DB (`python -m scripts.seed_db`); `data/tool_selection_set.jsonl` — the 20 labelled questions for KPI 5
@@ -44,6 +44,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `docs/wk18-defenses.md` — Week 18: the three injection-defense layers with a sample blocked attack each; `docs/wk18-injection-tests/` — the defenses-to-failures table and one trace per scenario; `data/retrieval_check.jsonl` — 10 questions for the retrieve-or-skip check; `docs/wk18-injection-drill.md` — the graded injection-scenario drill
 - `docs/wk19-multi-agent-design.md`, `docs/wk19-single-agent-refactor.md`, `docs/wk19-comparison.md`, `docs/wk19-stretch.md` — Week 19: the multi-agent reality check (paper supervisor + 3 workers, its single-agent refactor, the measured cost and complexity comparison, a real case study); `scripts/multiagent_compare.py` — the call-count comparison on the agent's own traces ($0); `docs/wk19-refactor-drill.md` — the graded refactor drill
 - `src/agents/better_tools.py` — Week 20: `get_passage_context` and `escalate_to_human`, behind `PIPELINE_AGENT_TOOLS=better`; `scripts/compare_paths.py` — the paired agent-path comparison against the W20 rules; `docs/kpi/wk20-rules.md`, `docs/kpi/wk20-snapshot.md`, `docs/eval/runs/wk20-*.md`, `docs/wk20-stretch.md` (a 2-worker sketch)
+- `src/rag/neighbours.py` — after DR #4: joins each `/ask` passage with its neighbouring chunks (`PIPELINE_RAG_NEIGHBOURS`, default `1,2`); `scripts/label_coverage.py` with `data/passage_labels.json` — does the search return the whole answer?; `data/holdout_set.jsonl` — 20 new questions
 - `locustfile.py`, `requirements-load.txt`, `scripts/load_test.py`, `scripts/load_stub.py` — Week 22: the Locust load test of `/ask`, its one-command runner (live, or offline against local stand-ins) and results in `docs/wk22-load-runs/`; `src/debug/replay.py`, `scripts/replay_run.py` — record an agent run's decisions and replay them with no model call (`data/recordings/`, gitignored); `docs/wk22-load-test.md`, `docs/wk22-taxonomy-review.md`, `docs/wk22-debug-runs/`, `docs/kpi/wk22-rules.md`, `docs/kpi/wk22-snapshot.md`; `docs/wk22-debugging-drill.md` — the graded debugging drill
 - `src/agents/coordination.py` — Week 21: the provenance check, repeat-call breaker, graceful step limit and the approval lease; `scripts/coordination_drill.py` — five injected coordination failures, before vs after ($0); `docs/wk21-failure-runs/`, `docs/wk21-primitive.md`, `docs/wk21-stretch.md`, `docs/wk21-defenses.md`, `docs/kpi/wk21-snapshot.md`
 
@@ -894,12 +895,14 @@ agent runs, and a second failure review.
   ([`docs/wk22-debug-runs/`](docs/wk22-debug-runs/README.md)): one goes in circles, the other is reading a long section.
 - **Failure taxonomy review #2** ([`docs/wk22-taxonomy-review.md`](docs/wk22-taxonomy-review.md)): 29 failure modes from
   W14–W22 in five categories, each with its defense and test, plus four gaps.
-- **KPIs** ([`docs/kpi/wk22-snapshot.md`](docs/kpi/wk22-snapshot.md)): KPI 5 is 20/20 live. KPIs 1–4 are carried, and task
-  success is still 0.40.
-- **DR #4 one-pager:** [`docs/dr/dr4-summary.md`](docs/dr/dr4-summary.md). Live spend for the week: $0.14.
+- **KPIs** ([`docs/kpi/wk22-snapshot.md`](docs/kpi/wk22-snapshot.md)): KPI 5 is 20/20 live. Task success of `/ask` is
+  0.65, up from 0.40 at DR #4 (below).
+- **DR #4:** scored **90/100**. The main point to improve is answer quality, so ADR 0001 §30 adds a measurable plan for task
+  success (carried out, below) and a table of failure and fallback paths. One-pager:
+  [`docs/dr/dr4-summary.md`](docs/dr/dr4-summary.md). Live spend for the week before the plan: $0.14.
 
 ```bash
-# 572 tests, offline (W22 adds test_replay.py 16, test_load.py 14); then eval: 27 passed, 1 skipped
+# 594 tests, offline (W22 adds test_replay.py 16, test_load.py 14, test_neighbours.py and others 22); then eval: 27 passed, 1 skipped
 python -m pytest tests -q
 python -m pytest eval -q
 
@@ -920,4 +923,36 @@ python -m scripts.replay_run cost data/recordings/feat.json
 - [x] Failure taxonomy review #2 (`docs/wk22-taxonomy-review.md`)
 - [x] ADR 0001 v4 (§29) and DR #4 one-pager
 - [x] Debugging drill: graded **Strong** (Part 1 3/3, Part 2 full, Part 3 Strong; Part 3 uses the week's results, so not blind) (`docs/wk22-debugging-drill.md`)
-- [ ] DR #4: peer dry run, then the review; ADR status marked "Defended"
+- [x] DR #4 peer dry run
+- [x] DR #4 held: **90/100**; ADR 0001 marked "Defended", scores, feedback and responses in §30
+
+### After DR #4: the task success plan
+
+The search often found the first line of a list while the items sat in the next chunk, which the model never saw. `/ask` now
+joins each passage with the chunk before it and the two after it (`src/rag/neighbours.py`, on by default). Rules were written
+before the runs ([`docs/kpi/task-success-rules.md`](docs/kpi/task-success-rules.md)); full result and limits:
+[`docs/kpi/task-success-snapshot.md`](docs/kpi/task-success-snapshot.md).
+
+| | Golden set | 20 new questions |
+|---|---|---|
+| Task success | 8 → **13 of 20** | 12 → **15 of 20** |
+| Judge accuracy (1–4) | 2.50 → **2.90** | 2.80 → **3.15** |
+
+```bash
+python scripts/label_coverage.py
+python scripts/compare_runs.py --a wk11-live-1,wk11-live-2 --b nb-1,nb-2
+PIPELINE_RAG_NEIGHBOURS=0,0 uvicorn api.main:app --port 8000
+```
+
+The first two are free: does the search return the whole answer, and what changed per question. The third runs the app without
+the change; clear the answer cache when switching (`python -m scripts.cache_admin clear`).
+
+- [x] Passages labelled for the 18 answerable questions (`data/passage_labels.json`): 10 of 11 failures are retrieval
+- [x] One change, tested against rules written first: adopted, 0 questions worse, $1.47
+- [x] Tested once on 20 unseen questions (`data/holdout_set.jsonl`)
+- [ ] Judge accuracy ≥ 3.0 on both sets: 3.15 on the new questions, 2.90 on the golden set. Next cause: ranking
+
+## Milestone 4 (M4) submission
+
+`M4_SUBMISSION.md` maps the five M4 deliverables of the Week 22 lab guide to the code and documents, and lists what is
+still open. The one-pager PDF is in the submission zip only.

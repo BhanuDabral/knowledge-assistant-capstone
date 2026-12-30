@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, field_validator
 
 
 def _openai_key_from_env() -> SecretStr | None:
@@ -42,6 +42,17 @@ def _rag_index_from_env() -> Path | None:
 
 def _rag_k_from_env() -> int:
     return int(os.getenv("PIPELINE_RAG_K", "3"))
+
+
+def _rag_neighbours_from_env() -> tuple[int, int]:
+    """PIPELINE_RAG_NEIGHBOURS="1,2": chunks added before and after each hit (src/rag/neighbours.py).
+    Default 1,2 (docs/kpi/task-success-snapshot.md); 0,0 = off."""
+    value = os.getenv("PIPELINE_RAG_NEIGHBOURS", "").strip() or "1,2"
+    try:
+        before, after = (int(x) for x in value.split(","))
+    except ValueError:
+        raise ValueError(f'PIPELINE_RAG_NEIGHBOURS must be "before,after", for example "1,2"; got {value!r}') from None
+    return before, after
 
 
 def _retrieval_mode_from_env() -> str:
@@ -111,6 +122,16 @@ class Settings(BaseModel):
     # W6 — naive RAG. rag_index is a path prefix: <prefix>.npy + <prefix>.json (scripts/build_index.py).
     rag_index: Path | None = Field(default_factory=_rag_index_from_env)
     rag_k:     int         = Field(default_factory=_rag_k_from_env, ge=1, le=20)
+
+    # Task success plan, step 2 — (before, after) chunks joined to each hit (src/rag/neighbours.py). (0, 0) = off.
+    rag_neighbours: tuple[int, int] = Field(default_factory=_rag_neighbours_from_env, validate_default=True)
+
+    @field_validator("rag_neighbours")
+    @classmethod
+    def _neighbours_in_range(cls, v: tuple[int, int]) -> tuple[int, int]:
+        if not all(0 <= n <= 3 for n in v):
+            raise ValueError(f"rag_neighbours must be 0 to 3 on each side, got {v}")
+        return v
 
     # W9 — how chunks are found (src/rag/retrieval.py). Literal + validate_default: a typo in
     # PIPELINE_RETRIEVAL fails at start-up (pydantic skips validating default_factory values otherwise).

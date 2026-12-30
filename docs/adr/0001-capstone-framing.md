@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** **v4 (M4)**, Phase 4 closed, prepared for DR #4 (not held yet): one agent, with the load test, the failure-defenses map and the M3 → M4 KPIs in section 29 · v3 (+W21): coordination defenses, an approval lease and explicit conflict rules, section 28 · v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools) · 2026-12-29 (W21 coordination) · 2026-12-29 (v4, M4)
+- **Status:** **v4 (M4) — Defended at DR #4** (score 90/100, section 30), Phase 4 closed: one agent, with the load test, the failure-defenses map and the M3 → M4 KPIs in section 29 · v3 (+W21): coordination defenses, an approval lease and explicit conflict rules, section 28 · v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools) · 2026-12-29 (W21 coordination) · 2026-12-29 (v4, M4) · 2026-12-30 (DR #4)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -174,6 +174,7 @@ evidence gaps to close").
 | 2026-12-29 | v3 (+W20) | Single-agent path, W20 Track B (section 27): `get_passage_context` (read-only, neighbours / section) and `escalate_to_human` (auto + audit, `data/escalations.db`) in `src/agents/better_tools.py`, behind `PIPELINE_AGENT_TOOLS`. The agent was run on the 20-question golden set for the first time, 2 runs per path (`eval_results.path`). Rules written first: B1 quality fails (accuracy −0.00, task success −0.5 of 18, 0 fixed / 0 broken), B4 cost fails (×1.60), B2/B3/B5 pass. **Default stays `base`.** The agent itself scores below `/ask` on the golden set (0.30–0.35 vs 0.40). Spend $3.13, plus $0.08 to re-score one RAGAS job timeout (600 s job timeout, `score --missing`; KPI 4 only) |
 | 2026-12-29 | v3 (+W21) | Coordination + communication (section 28): provenance check, repeat-call breaker and graceful step limit on the tool chain; an approval lease (15 min, fails closed, late approve → 410) replaces W17's unbounded wait; a `BEGIN IMMEDIATE` write lock stops duplicate escalation tickets; conflict rules R1–R6 written down (corpus beats web; plan advisory; first approval wins; expiry vs approver; one ticket per question; question beats memory). Injected failures 5/5 blocked or bounded (offline); KPI-5 live, base and seven tools: selection 20/20 both, 0 false-positive blocks, $0.024. Defaults unchanged |
 | 2026-12-29 | **v4 (M4)** | Phase 4 consolidated (section 29). The single-agent decision stands on W19–W22 numbers. First load test (Locust): 5 live users p95 3.8 s, 0% errors; it exposed a blocking Qdrant call on the event loop, fixed with `asyncio.to_thread` in `retrieve()` (50 live users: p95 7.1 → 3.5 s; 200 stub users: 6.8 → 28.5 req/s; same passages on 20/20 golden questions). Record/replay for the agent (`src/debug/replay.py`): W21's two open loops explained, no topic detector needed. Taxonomy review #2: 29 failure modes, each tested. KPI 5 live 20/20; KPIs 1–4 carried. KPIs in docs/kpi/wk22-snapshot.md |
+| 2026-12-30 | v4 (+DR #4) | DR #4 held; status changed to Defended. Score **90/100** and feedback recorded (section 30). Added: a measurable improvement plan for task success (§30.1) and the failure and fallback paths (§30.2). **Plan carried out:** neighbouring passages adopted for `/ask`, task success 8 → 13 of 20, accuracy 2.90 against the 3.0 target (not met) |
 
 ## 12. W6 — Naive RAG live
 
@@ -437,6 +438,7 @@ the week's section (and ADR 0003 for W7). This table is what DR #2 defends.
 | Ingestion | PyMuPDF + headings; PII scrubbed before embedding (narrow policy) | 761 flags in 371 chunks; retrieval unchanged | broad scrubbing (W8 decision: narrow policy, see §14) | §14 |
 | Retrieval mode | **dense** | hit@3 15/18, MRR 0.778 | hybrid (RRF) 14/18; hybrid + rerank 15/18 but MRR 0.680 and g001 broke; HyDE unstable | §15 |
 | Top-K | **k = 3** | W12: k = 5 fixed g011/g006, broke g001; task success +0.075 < the pre-set +0.10 | k = 5 (kept as a candidate: recall 0.47 → 0.66, cost +24 %) | §18 |
+| Neighbouring passages (after DR #4) | each `/ask` passage joined with **1 chunk before and 2 after** | task success 8 → 13 of 20, 0 worse; cost +$0.00004/query | 12 passages: whole answer present for 10 of 18, against 14 | §30.1 |
 | Prompt / model | prompt v2, gpt-4o-mini, tool-called Answer with cited chunk ids | pairwise 001; $0.00017/query | prompt v1 (pairwise 001); other models (ADR 0002) | §6, ADR 0002 |
 | Cache | semantic, SQLite, **0.95 + identifier guard**; evals bypass it | repeats −90 % latency, −99.8 % cost; look-alike false hits 3/8 → 0/8 | 0.95 alone; 0.97 (no paraphrase hits); results.db (tracked) | §16 |
 | KB lifecycle | tombstones (`deleted_at`, IsEmptyCondition), update → clear cache, history + rollback, kb_version | live update + rollback, hit@3 unchanged | hard delete; IsNullCondition (matched 0 of 5,230) | §16 |
@@ -1039,7 +1041,7 @@ and easier to debug (W22).
 
 | Part | At M4 | Decided in |
 |---|---|---|
-| `/ask` | fixed RAG: semantic cache → dense search (k = 3) → prompt v2 → `gpt-4o-mini`, streamed | §18; W22: the search runs in a thread |
+| `/ask` | fixed RAG: semantic cache → dense search (k = 3) → neighbouring passages (since 30/12, §30.1) → prompt v2 → `gpt-4o-mini`, streamed | §18; W22: the search runs in a thread |
 | `/agent` | one LangGraph agent, five tools; `think` is the only node that decides freely | ADR 0004, 0007, 0008 |
 | Two more tools | `get_passage_context`, `escalate_to_human`: built, measured, off by default | §27 |
 | Coordination | provenance check, repeat-call breaker, graceful step limit, approval lease, escalation lock, rules R1–R6 | §28 |
@@ -1069,6 +1071,7 @@ The conditions for reopening the decision are unchanged (§26).
 - **Capacity:** one process flattens at 45–48 requests/s on the stub. 200 users would need about 43, which is also about
   80% of the OpenAI account's token limit. So **about 200 users is the estimated edge**; 50 is what was measured live.
 - **Cost:** $1.34 per 10,000 `/ask` requests on the load-test questions.
+- These figures are from before the passage change of 30/12 (§30.1). The load test was not repeated after it.
 
 **Trade-off this creates.** `/ask` can scale by adding API processes. `/agent` cannot yet: paused approvals and their
 leases live in one process's memory (§28). Moving them to a shared store comes before a second process.
@@ -1102,21 +1105,84 @@ Regression tests should compare structure, not text: on 20 questions run at M3, 
 
 | # | KPI | M3 | M4 | |
 |---|---|---|---|---|
-| 1 | Task success | `/ask` 0.40 | `/ask` 0.40 · `/agent` 0.30–0.35 | carried (W11, W20) |
-| 2 | Grounded rate | `/ask` 0.66–0.69 | `/ask` 0.66–0.69 · `/agent` 0.51–0.60 | carried |
-| 3 | Hallucination (proxy) | `/ask` 0.31–0.34 | `/ask` 0.31–0.34 · `/agent` 0.40–0.49 | carried |
+| 1 | Task success | `/ask` 0.40 | `/ask` **0.65** · `/agent` 0.30–0.35 | `/ask` live, 30/12 (§30.1); 0.40 at DR #4 |
+| 2 | Grounded rate | `/ask` 0.66–0.69 | `/ask` **0.77–0.78** · `/agent` 0.51–0.60 | `/ask` live, 30/12 |
+| 3 | Hallucination (proxy) | `/ask` 0.31–0.34 | `/ask` **0.22–0.23** · `/agent` 0.40–0.49 | `/ask` live, 30/12 |
 | 4 | Retrieval hit@3 | 0.83 | 0.83 | carried |
 | 5 | Tool success | 20/20 | 20/20 | live |
-| 6 | Cost per query | `/agent` $0.00044 | `/agent` $0.00044 · `/ask` $0.00013 | live |
+| 6 | Cost per query | `/agent` $0.00044 | `/agent` $0.00044 · `/ask` $0.00019–0.00024 | live |
 | 7 | Latency p50 / p95 | `/agent` 2.90 / 6.05 s | `/agent` 2.83 / 5.52 s · `/ask` at 50 users 2.2 / 3.5 s | live |
 | 8 | Escalation | 0/20 | 0/20 | live |
 
 ### 29.7 Open at M4
 
-1. **Task success is still 0.40.** Retrieval targeting is the constraint, and DR #2's staged plan has not started.
+1. **Task success is 0.65, and judge accuracy 2.90 against a target of 3.0.** Ranking is the next constraint (§30.1).
 2. **A cut-off `/ask` answer looks like a success** (status 200, no closing error line).
 3. **Approvals and leases are in memory**, in one process (above).
 4. The W21 checks have not been run on the golden set.
 5. When the step budget runs out, a last must-answer call would beat a partial answer. It needs its own rules and run.
 6. **Two company documents that contradict each other** are not detected. The intended rule is to say so and send the
    question to a person; no code does this yet (W21 drill, Part 3).
+
+## 30. DR #4 defence
+
+DR #4 held, with written feedback recorded 30/12/2026. **Score 90/100 (Excellent):** "A technically mature, well-defended
+design review with answer quality as the primary improvement area."
+
+| Dimension | Score | Reviewer's feedback |
+|---|---|---|
+| Multi-agent decision and justification | 23/25 | Strong evidence-based justification, though the multi-agent comparison remains modelled. |
+| Architecture and design clarity | 13/15 | Clear separation of agentic and deterministic steps, with scope to clarify failure and fallback paths. |
+| Failure taxonomy and defenses | 14/15 | Comprehensive coverage of 29 failure modes with corresponding defenses and tests. |
+| Load testing and capacity planning | 14/15 | Strong measurable performance improvements, with live agent load testing still pending. |
+| KPI trajectory and interpretation | **12/15** | Transparent KPI reporting, but the 40% task success rate requires a measurable improvement plan. |
+| Presentation and storytelling | 9/10 | Professional, evidence-driven narrative with minor opportunities to simplify dense slides. |
+| Preparedness for reviewer challenges | 5/5 | Well-prepared backup slides, anticipated questions and honest acknowledgement of limitations. |
+
+**Decision after the review:** unchanged. The capstone stays one agent (§26, §29).
+
+| Point raised | Response | Status |
+|---|---|---|
+| The multi-agent comparison is modelled | Agreed. It is a call count on 26 real questions, not a run. I will build it only if one of the conditions in §26 is met; until then every use of the figure says "modelled". | No change |
+| Failure and fallback paths are not clear | Agreed: the one-pager's diagram showed the main path only. | Table in §30.2 |
+| `/agent` has not been load-tested live | Agreed: only `/ask` was loaded (§29.3). Next: the same Locust method on `/agent`, starting at 5 users, with rules written first. | Open |
+| 40% task success needs a measurable plan | Agreed. This is the main point of the review. | Plan carried out, §30.1: 8 → 13 of 20; the 3.0 accuracy target is still open |
+| Some slides are dense | One message and one table or chart per slide at the next review. | Next review |
+
+### 30.1 Improvement plan for task success, and its result
+
+**Starting point:** `/ask` succeeded on 8 of 20 golden questions, with judge accuracy 2.45–2.55. The steps are DR #2's staged
+plan (§19). The bar in step 2 is the one used in W12 and W20, and the target in step 3 was set on 19/12/2026 (§5). The plan
+was carried out on 30/12/2026, with its rules written before the paid runs (`docs/kpi/task-success-rules.md`).
+
+| Step | It passes when | Result |
+|---|---|---|
+| 1. Label the chunks that hold each answer | All 18 answerable questions are labelled, and each failure has a cause | **Done.** 10 of the 11 questions that do not always succeed are retrieval failures (`data/passage_labels.json`) |
+| 2. Fix one retrieval cause at a time | At least 2 more questions succeed (8 → 10 of 20) or accuracy rises by 0.25, and at most 1 question gets worse | **Passed.** 8 → **13 of 20**, accuracy 2.50 → **2.90**, 0 worse |
+| 3. Prove it on unseen questions | Judge accuracy ≥ 3.0 on both the golden set and the holdout | **Not met.** Holdout **3.15** (12 → 15 of 20), golden set 2.90 |
+
+**Decision:** `/ask` joins each of its 3 passages with the chunk before it and the two after it (`src/rag/neighbours.py`,
+`PIPELINE_RAG_NEIGHBOURS=1,2`, now the default; `0,0` turns it off).
+
+- **Why this change:** in 7 of the 10 retrieval failures, the missing chunk sat one or two places from one that was found.
+- **Alternative checked:** sending 12 passages instead costs slightly more text. The whole answer then reaches the model for 10 of
+  18 questions, against 14 with neighbours and 7 before.
+- **Cost:** about $0.00021 per query instead of $0.00017. The first read of a document adds about 0.1 s.
+- **Not changed:** the agent's search tool, k = 3, the prompt, the index and the eval gate's bars.
+
+**Still open:** the 3.0 target. In the five holdout questions that fail, the answering passage is not near the top, so the next
+cause is ranking. It needs its own rules and new unseen questions. Limits of this result, including who wrote the
+holdout: `docs/kpi/task-success-snapshot.md`.
+
+### 30.2 Failure and fallback paths
+
+| What goes wrong | What happens | What the user gets |
+|---|---|---|
+| `/agent`: a tool times out, or gets a 429 or 5xx | Repeatable tools: up to 3 attempts, then the step is marked degraded and the agent continues | An answer without that source |
+| `/agent`: 3 calls in a row to a network tool fail, retries included | The circuit breaker opens and calls fail at once for 30 s | An answer without that source |
+| `/agent`: wrong arguments, or an empty result | One more try with a note; no second retry | An answer, or a statement that nothing was found |
+| `/agent`: a call breaks a safety or coordination rule | The call is blocked and never runs | An answer without that call |
+| `/agent`: the 4-step or $0.002 budget is used up | No further model call | A partial answer: the last usable result, with the reason it stopped |
+| `/agent`: nobody approves an email within 15 minutes | The request expires as rejected, and the audit log records it | Nothing is sent; a late approval gets HTTP 410 |
+| `/agent`: the API restarts while an approval is waiting | **No fallback:** the paused run is lost (§29.7) | The question must be asked again |
+| `/ask`: the answer is cut off part-way | **No fallback:** it still looks like a success (§29.7) | An incomplete answer with no warning |

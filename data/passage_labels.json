@@ -1,0 +1,228 @@
+{
+ "_about": "Which chunks hold the answer to each answerable golden question. Each question has one or more sets; a set answers the question only when every chunk in it is retrieved. Chunk ids only, no corpus text. Labelled by Claude Code from the PDFs' text on 2026-12-30, before any run of the change; to be reviewed by Bhanu.",
+ "_kb": "capstone_chunks_v2 (data/index/v2-sentence-meta)",
+ "labels": {
+  "g001": {
+   "any_of": [
+    [
+     "feat-principles-final:p3:c7"
+    ],
+    [
+     "feat-principles-final:p1:c0"
+    ],
+    [
+     "guidelines-on-artificial-intelligence-risk-management:p3:c2"
+    ],
+    [
+     "mindforge-ai-risk-management-executive-handbook:p3:c2"
+    ],
+    [
+     "mindforge-ai-risk-management-executive-handbook:p12:c54"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p9:c13"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p29:c152"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p134:c936"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p148:c1031"
+    ],
+    [
+     "veritas-document-3a-feat-fairness-principles-assessment-methodology:p4:c6"
+    ],
+    [
+     "veritas-document-3c-feat-transparency-principles-assessment-methodology:p4:c5"
+    ],
+    [
+     "veritas-document-3c-feat-transparency-principles-assessment-methodology:p7:c22"
+    ]
+   ]
+  },
+  "g002": {
+   "any_of": [
+    [
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p5:c22"
+    ],
+    [
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p5:c21"
+    ],
+    [
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p3:c9"
+    ]
+   ]
+  },
+  "g003": {
+   "any_of": [
+    [
+     "advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p74:c441",
+     "advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p74:c442"
+    ],
+    [
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p9:c40",
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p9:c41"
+    ]
+   ]
+  },
+  "g004": {
+   "any_of": [
+    [
+     "mgf-for-agentic-ai-atx-release-july-2026:p3:c12",
+     "mgf-for-agentic-ai-atx-release-july-2026:p3:c14",
+     "mgf-for-agentic-ai-atx-release-july-2026:p3:c16",
+     "mgf-for-agentic-ai-atx-release-july-2026:p4:c18"
+    ],
+    [
+     "mgf-for-agentic-ai-atx-release-july-2026:p13:c78",
+     "mgf-for-agentic-ai-atx-release-july-2026:p13:c79"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p131:c914",
+     "mindforge-ai-risk-management-operationalisation-handbook:p131:c915"
+    ]
+   ]
+  },
+  "g005": {
+   "any_of": [
+    [
+     "safr-v1-1:p6:c15",
+     "safr-v1-1:p6:c17"
+    ]
+   ],
+   "note": "Less certain: the role is spread over two passages."
+  },
+  "g006": {
+   "any_of": [
+    [
+     "model-ai-governance-framework-for-generative-ai-19-june-2024:p1:c0"
+    ],
+    [
+     "large-language-model-starter-kit:p10:c38"
+    ]
+   ]
+  },
+  "g007": {
+   "any_of": [
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p23:c97"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p23:c99"
+    ],
+    [
+     "mindforge-ai-risk-management-executive-handbook:p15:c86"
+    ]
+   ]
+  },
+  "g008": {
+   "any_of": [
+    [
+     "mindforge-ai-risk-management-executive-handbook:p3:c2"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p9:c13"
+    ]
+   ],
+   "note": "The question asks what Veritas was created to do; these passages say it directly. The ideal answer in the golden set also expects the phases, which the question does not ask for."
+  },
+  "g009": {
+   "any_of": [
+    [
+     "advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p9:c45"
+    ],
+    [
+     "advisory-guidelines-on-key-concepts-in-the-pdpa-apr2026:p156:c965"
+    ]
+   ]
+  },
+  "g010": {
+   "any_of": [
+    [
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p20:c112"
+    ],
+    [
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p3:c11"
+    ]
+   ],
+   "note": "The second set is a shorter statement of the same two practices."
+  },
+  "g011": {
+   "any_of": [
+    [
+     "mgf-for-agentic-ai-atx-release-july-2026:p30:c178"
+    ],
+    [
+     "mgf-for-agentic-ai-atx-release-july-2026:p5:c24"
+    ]
+   ],
+   "note": "The second set only names the two indicators."
+  },
+  "g012": {
+   "any_of": [
+    [
+     "guide-to-data-protection-practices-for-ict-systems:p25:c112"
+    ]
+   ]
+  },
+  "g013": {
+   "any_of": [
+    [
+     "veritas-document-3c-feat-transparency-principles-assessment-methodology:p11:c44"
+    ]
+   ]
+  },
+  "g014": {
+   "any_of": [
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p115:c784"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p115:c789"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p117:c805"
+    ]
+   ]
+  },
+  "g015": {
+   "any_of": [
+    [
+     "mgf-for-agentic-ai-atx-release-july-2026:p24:c141"
+    ],
+    [
+     "mgf-for-agentic-ai-atx-release-july-2026:p24:c139"
+    ]
+   ]
+  },
+  "g016": {
+   "any_of": [
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p22:c88",
+     "mindforge-ai-risk-management-operationalisation-handbook:p22:c89",
+     "mindforge-ai-risk-management-operationalisation-handbook:p22:c92"
+    ]
+   ]
+  },
+  "g017": {
+   "any_of": [
+    [
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p13:c69",
+     "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p13:c70"
+    ]
+   ]
+  },
+  "g018": {
+   "any_of": [
+    [
+     "mgf-for-agentic-ai-atx-release-july-2026:p30:c185",
+     "mgf-for-agentic-ai-atx-release-july-2026:p31:c186",
+     "mgf-for-agentic-ai-atx-release-july-2026:p31:c187"
+    ]
+   ],
+   "note": "The third passage reads [PERSON] where the PDF says Bash: the PII step (W8) removed the word."
+  }
+ }
+}

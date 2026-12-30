@@ -27,7 +27,7 @@ from src.eval.golden import load_golden
 from src.eval.rag_metrics import nearest_rank
 
 COLS = ("golden_id", "task_success", "faithfulness", "context_recall", "context_precision", "latency_ms",
-        "cost_usd", "cache_hit")
+        "cost_usd", "cache_hit", "accuracy")
 
 
 def load_runs(db: Path, labels: list[str]) -> dict[str, dict[str, dict]]:
@@ -35,8 +35,10 @@ def load_runs(db: Path, labels: list[str]) -> dict[str, dict[str, dict]]:
     conn = sqlite3.connect(db)
     try:
         out = {}
+        have = {r[1] for r in conn.execute("PRAGMA table_info(eval_results)")}
+        select = ", ".join(c if c in have else f"NULL AS {c}" for c in COLS)      # a column an older DB lacks reads as empty
         for label in labels:
-            rows = conn.execute(f"SELECT {', '.join(COLS)} FROM eval_results WHERE run_label = ?", (label,)).fetchall()
+            rows = conn.execute(f"SELECT {select} FROM eval_results WHERE run_label = ?", (label,)).fetchall()
             if not rows:
                 raise SystemExit(f"no eval_results rows for run_label {label!r} in {db}")
             out[label] = {r[0]: dict(zip(COLS, r)) for r in rows}
@@ -63,6 +65,7 @@ def summarise(run: dict[str, dict], unanswerable: frozenset[str]) -> dict:
         "precision_ans": _mean([r["context_precision"] for r in ans]),
         "p50": nearest_rank(cold, 50), "p95": nearest_rank(cold, 95), "n_cold": len(cold),
         "cost": _mean([r["cost_usd"] for r in rows])[0],
+        "accuracy": _mean([r.get("accuracy") for r in rows]),
     }
 
 
@@ -116,7 +119,15 @@ def render(runs, a, b, name_a, name_b, unanswerable) -> str:
               f"({'—' if pp is None else f'{pp:+.1f} pp'}). Unanswerable (edge) excluded from 'answerable': "
               f"{', '.join(sorted(unanswerable)) or 'none'} (answerable n = {n_ans})."]
 
+    acc = {name: _mean([sums[l]["accuracy"][0] for l in labels])[0] for name, labels in ((name_a, a), (name_b, b))}
+    if None not in acc.values():
+        lines += ["", "Judge accuracy (1-4, mean over all questions): "
+                  + " · ".join(f"{l} {_f(sums[l]['accuracy'][0], 2)}" for l in a + b)
+                  + f". Mean of runs: {name_a} {_f(acc[name_a], 2)} → {name_b} {_f(acc[name_b], 2)} "
+                  f"({acc[name_b] - acc[name_a]:+.2f})."]
+
     rows = paired(runs, a, b)
+    broken = [r["id"] for r in rows if r["mean_a"] == 1 and r["mean_b"] == 0]
     hdr = " | ".join(a + b)
     lines += ["", "## Per-question task success (1 = success)", "",
               f"| Question | {hdr} | {name_a} mean | {name_b} mean | Movement |",
@@ -132,6 +143,8 @@ def render(runs, a, b, name_a, name_b, unanswerable) -> str:
     lines += ["", "## Movement", "",
               f"- Gained under {name_b}: {up} ({', '.join(by['gained']) or 'none'})",
               f"- Lost under {name_b}: {down} ({', '.join(by['lost']) or 'none'})",
+              f"- Got worse in every run (all {name_a} runs succeed, all {name_b} runs fail): {len(broken)} "
+              f"({', '.join(broken) or 'none'})",
               f"- Succeed in every run: {len(by['both succeed'])} ({', '.join(by['both succeed']) or 'none'})",
               f"- Fail in every run: {len(by['both fail'])} ({', '.join(by['both fail']) or 'none'})",
               f"- Same mean, mixed outcomes: {len(by['same (mixed)'])} ({', '.join(by['same (mixed)']) or 'none'})",

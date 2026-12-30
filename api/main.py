@@ -444,7 +444,7 @@ async def metrics():
         "total": sum(request_counts.values()),
         # W6: is retrieval on? (/health stays exactly {"status": "ok"}: the W3 contract test pins it)
         "retrieval": ({"chunks": len(_index), "k": _settings.rag_k, "index": str(_settings.rag_index),
-                       "mode": _settings.retrieval_mode}
+                       "mode": _settings.retrieval_mode, "neighbours": list(_settings.rag_neighbours)}
                       if _index is not None else None),
         # W10: semantic cache size and hits (None when off or retrieval is off)
         "cache": (_cache_stats() if _index is not None and _settings.cache_enabled else None),

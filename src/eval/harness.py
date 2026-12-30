@@ -79,7 +79,8 @@ async def live_rows(golden: list[GoldenEntry], index, settings, k: int = 3, use_
                      "ground_truth": e.ideal_answer, "bucket": bucket_of(e.notes), "notes": e.notes,
                      "cache_hit": r.cache_hit, "latency_ms": round(r.latency_s * 1000),
                      "cost_usd": round(r.answer.cost_usd, 7), "sources": list(r.answer.sources),
-                     "retrieved": [h.get("chunk_id") for h in r.hits], "kb_version": kb})
+                     "retrieved": [h.get("chunk_id") for h in r.hits],
+                     "neighbours": [n for h in r.hits for n in h.get("neighbours", [])], "kb_version": kb})
         progress(f"  {e.id}  hit={r.cache_hit!s:<5} {rows[-1]['latency_ms']:>5} ms  ${r.answer.cost_usd:.6f}")
     return rows
 

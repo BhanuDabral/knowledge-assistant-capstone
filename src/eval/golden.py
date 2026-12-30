@@ -20,7 +20,7 @@ BUCKETS = ("happy", "harder", "edge")
 
 class GoldenEntry(BaseModel):
     """One golden question with the facts a good answer must contain."""
-    id: str = Field(pattern=r"^g\d{3}$")                    # g001 … g999, stable and git-friendly
+    id: str = Field(pattern=r"^[gu]\d{3}$")                 # g001 … golden set, u001 … holdout set (unseen)
     question: str = Field(min_length=1)                     # as a real user would phrase it
     ideal_answer: str = Field(min_length=1)                 # the facts, not one fixed phrasing
     notes: str = Field(min_length=1)                        # bucket first, then why it is interesting

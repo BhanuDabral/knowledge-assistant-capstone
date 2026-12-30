@@ -37,6 +37,9 @@ Extensions: `kb_version` on every row, cache hit rate, cache-hit vs cache-miss t
 
 ## Running it
 
+Another question set: `rows --label <label> --questions data/holdout_set.jsonl`. The RAGAS step is optional; without it the report
+still has task success and judge accuracy. Runs from before 30/12/2026 used `PIPELINE_RAG_NEIGHBOURS=0,0`.
+
 ```bash
 # 1. answers (app venv)
 .venv/bin/python scripts/run_ragas_eval.py rows --label <label>            # add --limit 5 for a dry run

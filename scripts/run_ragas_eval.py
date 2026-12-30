@@ -77,8 +77,9 @@ def cmd_rows(args) -> int:
     load_dotenv(ROOT / ".env")
     from src.eval.golden import load_golden
     from src.eval.harness import GOLDEN_PATH, PARAPHRASES_PATH, build_rows, live_rows
-    golden = load_golden(GOLDEN_PATH)[: args.limit or None]
-    run = {"label": args.label, "created": time.strftime("%Y-%m-%d %H:%M"), "kind": "golden"}
+    golden = load_golden(args.questions or GOLDEN_PATH)[: args.limit or None]
+    run = {"label": args.label, "created": time.strftime("%Y-%m-%d %H:%M"),
+           "kind": args.questions.stem if args.questions else "golden"}
     if args.offline:
         run.update(mode="offline-proxy", rows=build_rows(offline=True, golden=golden))
     else:
@@ -88,8 +89,8 @@ def cmd_rows(args) -> int:
         settings = Settings()
         index = open_index(str(settings.rag_index))
         run.update(mode="live", settings={"index": str(settings.rag_index), "retrieval": settings.retrieval_mode,
-                                          "k": settings.rag_k, "model": settings.model,
-                                          "prompt": str(settings.system_prompt_file)})
+                                          "k": settings.rag_k, "neighbours": list(settings.rag_neighbours),
+                                          "model": settings.model, "prompt": str(settings.system_prompt_file)})
         t0 = time.perf_counter()
         if args.runtime == "agent":                       # W20: the same 20 questions through /agent's agent
             from src.agents.agent import build_agent
@@ -346,6 +347,8 @@ def render_report(run: dict, out: dict, metrics: dict, scored: bool) -> str:
                      if run.get("kind") != "cache-pass" else
                      f"- **app:** {s['index']}, retrieval {s['retrieval']}, k = {s['k']}, {s['model']}, cache ON "
                      f"(golden questions cached first, then the paraphrases asked)")
+        if any(s.get("neighbours") or []):
+            lines.append(f"\n- **neighbours:** {s['neighbours'][0]} chunk(s) before and {s['neighbours'][1]} after each hit")
         if run.get("path", "ask") != "ask":
             lines.append(f"\n- **path:** `{run['path']}` · runtime {s.get('runtime')} · planner {s.get('planner')} · "
                          f"router {s.get('router')} · web {s.get('web')} · tools: {', '.join(s.get('tools', []))}")
@@ -480,6 +483,8 @@ def parse_args(argv=None):
     r.add_argument("--offline", action="store_true")
     r.add_argument("--cache-pass", action="store_true")
     r.add_argument("--limit", type=int)
+    r.add_argument("--questions", type=Path, help="another question set in the golden-set format, for example "
+                   "data/holdout_set.jsonl (default: data/golden_set.jsonl)")
     r.add_argument("--runtime", choices=("ask", "agent"), default="ask",
                    help="W20: ask = rag_answer (/ask, the default); agent = the graph agent (/agent)")
     r.add_argument("--tools", choices=("base", "better"), default="base",
