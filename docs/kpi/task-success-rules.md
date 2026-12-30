@@ -64,3 +64,13 @@ further away). g018 may still fail: the PII step replaced "Bash" with [PERSON] i
 | `nb-1`, `nb-2`: RAGAS (only if T1 passes) | $1.30 |
 | `holdout-new`, `holdout-old`: answers and judge, no RAGAS | $0.15 |
 | **Total** | **about $1.60; I stop and ask at $2.00** |
+
+## Added after the runs: the label review (2026-12-30)
+
+The text above is unchanged. Bhanu then reviewed the labels and corrected two: for g005 and g008 one passage is enough, and the search had
+already returned one. With the corrected labels:
+
+- Step 1: 8 of the 11 questions are retrieval failures, and 3 are answered wrongly with the passage present (g002, g005, g008). In 6
+  of the 8 the missing chunk is one or two places away.
+- Whole answer present: 9 of 18 today, 12 with 12 passages, 15 with 1 before + 2 after. The order is the same.
+- The rules use task success and judge accuracy, not the labels, so T1, T2 and T3 are not affected.

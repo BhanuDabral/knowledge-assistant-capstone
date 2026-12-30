@@ -177,6 +177,7 @@ evidence gaps to close").
 | 2026-12-30 | v4 (+DR #4) | DR #4 held; status changed to Defended. Score **90/100** and feedback recorded (section 30). Added: a measurable improvement plan for task success (§30.1) and the failure and fallback paths (§30.2). **Plan carried out:** neighbouring passages adopted for `/ask`, task success 8 → 13 of 20, accuracy 2.90 against the 3.0 target (not met) |
 | 2026-12-30 | v4 (+ADR 0005) | The multi-agent version was built and run (`experiments/multi-agent/`): rules written first, the single agent is kept (p95 2.2×, no answer KPI shown to be better, cost +9% against the 1.9–2.4× modelled in W19). ADR 0005 is the decision record; the failure-oriented design moved from 0005 to **0009** to match the M4 brief. `/agent` KPIs 1–4 measured again. The team fails rules D1 (task success 6 against 9 of 20) and D3 (p95) |
 | 2026-12-30 | v4 (+DR #3 feedback) | DR #3 feedback recorded (18/20, average 3.6, passed; section 25.6). No decision changed. Confidence-based escalation, a filter on the user's input and a check for output-formatting attacks stay open (ADR 0004 §M3.9) |
+| 2026-12-30 | v4 (+label review) | I checked the passage labels and the 20 new ideal answers against the PDFs. All 20 answers confirmed; labels for g005 and g008 corrected, so 8 of 11 failures were retrieval (§30.1). No score and no decision changed |
 
 ## 12. W6 — Naive RAG live
 
@@ -440,7 +441,7 @@ the week's section (and ADR 0003 for W7). This table is what DR #2 defends.
 | Ingestion | PyMuPDF + headings; PII scrubbed before embedding (narrow policy) | 761 flags in 371 chunks; retrieval unchanged | broad scrubbing (W8 decision: narrow policy, see §14) | §14 |
 | Retrieval mode | **dense** | hit@3 15/18, MRR 0.778 | hybrid (RRF) 14/18; hybrid + rerank 15/18 but MRR 0.680 and g001 broke; HyDE unstable | §15 |
 | Top-K | **k = 3** | W12: k = 5 fixed g011/g006, broke g001; task success +0.075 < the pre-set +0.10 | k = 5 (kept as a candidate: recall 0.47 → 0.66, cost +24 %) | §18 |
-| Neighbouring passages (after DR #4) | each `/ask` passage joined with **1 chunk before and 2 after** | task success 8 → 13 of 20, 0 worse; cost +$0.00004/query | 12 passages: whole answer present for 10 of 18, against 14 | §30.1 |
+| Neighbouring passages (after DR #4) | each `/ask` passage joined with **1 chunk before and 2 after** | task success 8 → 13 of 20, 0 worse; cost +$0.00004/query | 12 passages: whole answer present for 12 of 18, against 15 | §30.1 |
 | Prompt / model | prompt v2, gpt-4o-mini, tool-called Answer with cited chunk ids | pairwise 001; $0.00017/query | prompt v1 (pairwise 001); other models (ADR 0002) | §6, ADR 0002 |
 | Cache | semantic, SQLite, **0.95 + identifier guard**; evals bypass it | repeats −90 % latency, −99.8 % cost; look-alike false hits 3/8 → 0/8 | 0.95 alone; 0.97 (no paraphrase hits); results.db (tracked) | §16 |
 | KB lifecycle | tombstones (`deleted_at`, IsEmptyCondition), update → clear cache, history + rollback, kb_version | live update + rollback, hit@3 unchanged | hard delete; IsNullCondition (matched 0 of 5,230) | §16 |
@@ -1187,21 +1188,22 @@ was carried out on 30/12/2026, with its rules written before the paid runs (`doc
 
 | Step | It passes when | Result |
 |---|---|---|
-| 1. Label the chunks that hold each answer | All 18 answerable questions are labelled, and each failure has a cause | **Done.** 10 of the 11 questions that do not always succeed are retrieval failures (`data/passage_labels.json`) |
+| 1. Label the chunks that hold each answer | All 18 answerable questions are labelled, and each failure has a cause | **Done, and reviewed by me.** 8 of the 11 questions that do not always succeed are retrieval failures (`data/passage_labels.json`) |
 | 2. Fix one retrieval cause at a time | At least 2 more questions succeed (8 → 10 of 20) or accuracy rises by 0.25, and at most 1 question gets worse | **Passed.** 8 → **13 of 20**, accuracy 2.50 → **2.90**, 0 worse |
 | 3. Prove it on unseen questions | Judge accuracy ≥ 3.0 on both the golden set and the holdout | **Not met.** Holdout **3.15** (12 → 15 of 20), golden set 2.90 |
 
 **Decision:** `/ask` joins each of its 3 passages with the chunk before it and the two after it (`src/rag/neighbours.py`,
 `PIPELINE_RAG_NEIGHBOURS=1,2`, now the default; `0,0` turns it off).
 
-- **Why this change:** in 7 of the 10 retrieval failures, the missing chunk sat one or two places from one that was found.
-- **Alternative checked:** sending 12 passages instead costs slightly more text. The whole answer then reaches the model for 10 of
-  18 questions, against 14 with neighbours and 7 before.
+- **Why this change:** in 6 of the 8 retrieval failures, the missing chunk sat one or two places from one that was found.
+- **Alternative checked:** sending 12 passages instead costs slightly more text. The whole answer then reaches the model for 12 of
+  18 questions, against 15 with neighbours and 9 before.
 - **Cost:** about $0.00021 per query instead of $0.00017. The first read of a document adds about 0.1 s.
 - **Not changed:** the agent's search tool, k = 3, the prompt, the index and the eval gate's bars.
 
-**Still open:** the 3.0 target. In the five holdout questions that fail, the answering passage is not near the top, so the next
-cause is ranking. It needs its own rules and new unseen questions. Limits of this result, including who wrote the
+**Still open:** the 3.0 target. Two causes are left. Ranking: in the five holdout questions that fail, and in g006 and g016, the
+answering passage is not among the three found. Answering: the other five golden questions that do not always succeed have the passage. Each
+cause needs its own rules and new unseen questions. Limits of this result, including who wrote the
 holdout: `docs/kpi/task-success-snapshot.md`.
 
 ### 30.2 Failure and fallback paths

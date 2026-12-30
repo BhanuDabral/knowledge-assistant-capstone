@@ -1,5 +1,5 @@
 {
- "_about": "Which chunks hold the answer to each answerable golden question. Each question has one or more sets; a set answers the question only when every chunk in it is retrieved. Chunk ids only, no corpus text. Labelled by Claude Code from the PDFs' text on 2026-12-30, before any run of the change; to be reviewed by Bhanu.",
+ "_about": "Which chunks hold the answer to each answerable golden question. Each question has one or more sets; a set answers the question only when every chunk in it is retrieved. Chunk ids only, no corpus text. Drafted by Claude Code from the PDFs' text on 2026-12-30, before any run of the change. Reviewed by Bhanu on 2026-12-30, after the runs: g005 and g008 were corrected, a note was added to g017, the other 15 were left as they were.",
  "_kb": "capstone_chunks_v2 (data/index/v2-sentence-meta)",
  "labels": {
   "g001": {
@@ -88,11 +88,16 @@
   "g005": {
    "any_of": [
     [
-     "safr-v1-1:p6:c15",
      "safr-v1-1:p6:c17"
+    ],
+    [
+     "safr-v1-1:p8:c38"
+    ],
+    [
+     "safr-v1-1:p6:c15"
     ]
    ],
-   "note": "Less certain: the role is spread over two passages."
+   "note": "p6:c17 explains the check before execution; p6:c15 and p8:c38 describe runtime governance. See p6:c16 for the regulatory status."
   },
   "g006": {
    "any_of": [
@@ -124,9 +129,27 @@
     ],
     [
      "mindforge-ai-risk-management-operationalisation-handbook:p9:c13"
+    ],
+    [
+     "mindforge-ai-risk-management-executive-handbook:p12:c55"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p19:c66"
+    ],
+    [
+     "mindforge-ai-risk-management-executive-handbook:p12:c60"
+    ],
+    [
+     "mindforge-ai-risk-management-operationalisation-handbook:p19:c70"
+    ],
+    [
+     "veritas-document-3a-feat-fairness-principles-assessment-methodology:p4:c7"
+    ],
+    [
+     "veritas-document-3a-feat-fairness-principles-assessment-methodology:p7:c32"
     ]
    ],
-   "note": "The question asks what Veritas was created to do; these passages say it directly. The ideal answer in the golden set also expects the phases, which the question does not ask for."
+   "note": "p3:c2 and p9:c13 state the purpose in the MindForge handbooks. Veritas 3A shows how FEAT became practical assessments. For the phases see Veritas 3A p7:c32, p7:c28 and p6:c27."
   },
   "g009": {
    "any_of": [
@@ -212,7 +235,8 @@
      "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p13:c69",
      "advisory-guidelines-on-the-use-of-personal-data-in-ai-recommendation-and-decision-systems:p13:c70"
     ]
-   ]
+   ],
+   "note": "The question asks for three elements, but section 9.5 lists four. p13:c70 supplies item (d)."
   },
   "g018": {
    "any_of": [

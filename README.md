@@ -949,10 +949,10 @@ PIPELINE_RAG_NEIGHBOURS=0,0 uvicorn api.main:app --port 8000
 The first two are free: does the search return the whole answer, and what changed per question. The third runs the app without
 the change; clear the answer cache when switching (`python -m scripts.cache_admin clear`).
 
-- [x] Passages labelled for the 18 answerable questions (`data/passage_labels.json`): 10 of 11 failures are retrieval
+- [x] Passages labelled for the 18 answerable questions (`data/passage_labels.json`) and reviewed by me: 8 of 11 failures were retrieval
 - [x] One change, tested against rules written first: adopted, 0 questions worse, $1.47
-- [x] Tested once on 20 unseen questions (`data/holdout_set.jsonl`)
-- [ ] Judge accuracy ≥ 3.0 on both sets: 3.15 on the new questions, 2.90 on the golden set. Next cause: ranking
+- [x] Tested once on 20 unseen questions (`data/holdout_set.jsonl`); I checked all 20 ideal answers against the PDFs
+- [ ] Judge accuracy ≥ 3.0 on both sets: 3.15 on the new questions, 2.90 on the golden set. Two causes left: ranking, and answers that go wrong with the right passage
 
 ## Milestone 4 (M4) submission
 

@@ -66,7 +66,8 @@ must first move out of memory. Cost: **$1.34 per 10,000 requests**. Measured bef
 ## 6. Where I expect to be challenged
 
 - **"Task success is still only 0.65."** Correct, up from 0.40 at the review: each passage now comes with its neighbours. New questions
-  went from 12 to 15 of 20. Judge accuracy is 2.90, still under the 3.0 target; ranking is the next cause.
+  went from 12 to 15 of 20. Judge accuracy is 2.90, still under the 3.0 target. Two causes are left: ranking,
+  and answers that go wrong with the right passage.
 - **"Did you test multi-agent, or only model it?"** I built and ran it. Cost rose only 9%, not the double I
   modelled; latency and no better answers rule it out.
 - **"Is 200 users real?"** No, it is an estimate from a stub and the account's limits. 50 is measured.

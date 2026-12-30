@@ -42,15 +42,35 @@ T1 and T2 pass, so the change is kept. T3 fails on the golden set, so the 3.0 ta
 - **Predicted not to (3):** g006, g008 and g016 still fail, as expected.
 - **New questions:** u003, u008 and u015 were gained. u005, u006, u014, u016 and u018 fail before and after.
 
+## Review of the labels and the new questions
+
+Bhanu checked the labels and the 20 new ideal answers against the PDFs on 2026-12-30, after the runs.
+
+- **Ideal answers:** all 20 confirmed. No answer changed, so no score changes.
+- **Labels:** 15 of 18 unchanged, g005 and g008 corrected, a note added to g017. For g005 and g008 one passage is enough, and the
+  search had already returned one before the change.
+
+| Why the golden questions did not always succeed | Before the change | After it |
+|---|---|---|
+| Not retrieved, or only partly | 8: g003, g004, g006, g010, g011, g016, g017, g018 | 2: g006, g016 |
+| Retrieved, but answered wrongly or marked down | 3: g002, g005, g008 | 5: g002, g005, g008, g017, g018 |
+
+The whole answer now reaches the model for **15 of 18** questions, against 9 before the change and 12 with 12 passages. A smaller
+window, no passage before and two after, also covers 15 with about 790 tokens instead of 1,030. It has not been run.
+
 ## What this does not show
 
-- **The new questions are not independent.** Claude Code wrote the change, the labels, the new questions and their ideal
-  answers. The questions were written before any run, and the files did not change during the test. They
+- **The new questions are not independent.** Claude Code wrote the change, the new questions and their ideal answers. Bhanu checked
+  the answers after the runs. The questions were written before any run, and the files did not change during the test. They
   succeed more often than the golden set even without the change (12 against 8), so they are easier. The gain is the evidence, not the 3.15.
 - **One run per version on the new questions, and three gains there** (sign test p = 0.25). The golden set is stronger: six
   gains, no losses (p = 0.03).
-- **The judge is strict in places.** It marks g008 down for project phases that its question does not ask about, and one g018 answer
-  that is correct for citing its source. The scores are kept as given; no ideal answer was changed after the runs.
+- **The judge is strict in places.** It marks g008 down for project phases that its question does not ask about, and calls its
+  "toolkit and case studies" invented, although the LLM Starter Kit (p.101) states them. It also calls a real
+  citation in one g018 answer non-existent. The scores are kept as given; no ideal answer was changed after the runs.
+- **u020 counts as a pass (Bhanu's decision, the same as the judge's score).** The answer declines and names no bank, before and after the
+  change. Its pointer is weak: the FSM-N05 Notice lists no penalties. The judge failed g020 in all four runs for a similar pointer, so it
+  is not consistent on this. No score was changed.
 - **The W22 load test was not repeated.** Its figures are from before this change. The first read of a document adds about 0.1 s, and the
   prompts are longer, so capacity may be a little lower.
 - **Redirects are still wrong.** Three of the four g019 and g020 answers point to an unrelated document, as at DR #2.
@@ -59,9 +79,11 @@ T1 and T2 pass, so the change is kept. T3 fails on the golden set, so the 3.0 ta
 
 ## What to fix next
 
-In the five new questions that fail, the search finds passages in the wrong place, so neighbours cannot help. The next cause is
-therefore **ranking**: the passage that answers is not near the top. It needs its own rules, and a fresh set of
-questions, because these have now been seen.
+Two causes are left, and each needs its own rules and a fresh set of questions, because these have now been seen.
+
+- **Ranking:** in the five new questions that fail, and in g006 and g016, the passage that answers is not among the three found.
+- **Answering:** in the other five golden questions that do not always succeed, the model has the passage. It misses a detail, adds
+  one, or is marked down by the judge. A ranking fix cannot help these.
 
 **Spend:** $1.47 (golden set with judge $0.15, RAGAS $1.18, new questions $0.14). Approved: about $1.60, with a stop at $2.00.
 

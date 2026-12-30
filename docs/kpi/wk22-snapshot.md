@@ -48,7 +48,7 @@ they are higher than in the table above.
 
 | # | Observations | Trend | Recommendation |
 |---|---|---|---|
-| 1 | `/ask` answers 13 of 20, and 15 of 20 new questions. Judge accuracy is 2.90 against a target of 3.0. `/agent` is lower and varies by 4 questions between runs | Flat from W12 to DR #4, then 8 → 13 for `/ask` | Work on ranking, the next cause of failures. Give the agent the same joined passages, with rules written first |
+| 1 | `/ask` answers 13 of 20, and 15 of 20 new questions. Judge accuracy is 2.90 against a target of 3.0. `/agent` is lower and varies by 4 questions between runs | Flat from W12 to DR #4, then 8 → 13 for `/ask` | Work on ranking, then on answers that go wrong with the right passage. Give the agent the same joined passages, with rules written first |
 | 2 | Joining neighbouring passages gave `/ask` more to cite | Up for `/ask`; `/agent` was 0.51–0.60 in W20 | Measure `/agent` again after it gets the joined passages |
 | 3 | The mirror of KPI 2, so a proxy. It misses a false claim that comes from a source | Down for `/ask` | Hand-label false statements on a sample |
 | 4 | The search is unchanged; what reaches the model changed. The agent words its own queries and sometimes searches the web first (`g007`) | Flat since W12 | Try reranking or better queries on the 5 failing new questions |
@@ -64,7 +64,7 @@ steps ran, so they blocked nothing.
 
 1. **The decision stands on measurement:** the single agent answers at least as well as the team, and is much faster at the slow end.
 2. **The largest gain in Phase 4 came from context, not from architecture.** Giving the model the text around each passage took `/ask` from 8 to 13 of 20.
-3. **Next is ranking,** then the agent's own document answers.
+3. **Next is ranking,** then answers that go wrong with the right passage, then the agent's own document answers.
 
 ## Rules (written before the runs: [wk22-rules.md](wk22-rules.md), [m4-rules.md](../experiments/m4-rules.md))
 
