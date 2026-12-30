@@ -2,7 +2,7 @@
 
 2026-12-22 23:36 · agent runtime **graph** · router **llm** (gpt-4o-mini) · index Qdrant (read only) · `python -m scripts.live_failure_check --label w16-graph-live`
 
-Failures are injected by wrapping the live index (429, 401, timeouts) or come from the question itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0005.
+Failures are injected by wrapping the live index (429, 401, timeouts) or come from the question itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0009.
 
 | Measure | Value |
 |---|---|

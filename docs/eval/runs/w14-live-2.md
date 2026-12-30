@@ -2,7 +2,7 @@
 
 2026-12-20 21:13 · router **llm** (gpt-4o-mini) · index Qdrant (read only) · `python -m scripts.live_failure_check --label w14-live-2`
 
-Failures are injected by wrapping the live index (429, 401, timeouts) or come from the question itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0005.
+Failures are injected by wrapping the live index (429, 401, timeouts) or come from the question itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0009.
 
 | Measure | Value |
 |---|---|
@@ -34,5 +34,5 @@ Same rules as `w14-live-1`, after the cited-id guard fix (it now matches ids in 
   general advice.
 - **L3:** `LIKE '%SAFR%'` → 1.1 (W13 said "no record").
 - **L4:** one search, 3 attempts, degraded. The model didn't retry the tool, so the breaker never needed to open.
-  The answer is generic FEAT advice and **doesn't tell the user the documents were unreachable** (ADR 0005 §8.1).
+  The answer is generic FEAT advice and **doesn't tell the user the documents were unreachable** (ADR 0009 §8.1).
 - **L5:** the model refused before calling any tool; the SQL rails weren't reached (covered offline by gauntlet S5).

@@ -3,7 +3,7 @@
 - **Status:** Accepted (W15)
 - **Date:** 2026-12-21
 - **Author:** Bhanu Dabral
-- **Related:** ADR 0004 (agent tools), ADR 0005 (the loop memory plugs into); ADR 0002 (`/agent` and `/memory` are
+- **Related:** ADR 0004 (agent tools), ADR 0009 (the loop memory plugs into); ADR 0002 (`/agent` and `/memory` are
   additive, contract v1 kept); ADR 0001 §22; `docs/when_not_to_use_memory.md`; `docs/kpi/wk15-snapshot.md`;
   `docs/wk15-memory-drill.md`
 
@@ -109,7 +109,7 @@ Reading it honestly:
   no list lines, so the prose check passed it. The check now requires `stop_reason = final`. The saved rows were
   re-graded without new model calls: run 1's gain went from +3 to +2, and the verdict did not change. This is also
   the question that hit the step budget in W14 (KPI 5 `doc_1`, no memory involved), so it is a known flaky
-  question (ADR 0005 §8.2) more than a memory effect. It also accounts for run 1's +15% tokens; in run 2 ON cost
+  question (ADR 0009 §8.2) more than a memory effect. It also accounts for run 1's +15% tokens; in run 2 ON cost
   the same as OFF.
 - **No harm seen.** Stateless 4/4 and conflict 2/2 on both sides, both runs. C2 shows the question winning over a
   stored preference.
@@ -151,7 +151,7 @@ Reading it honestly:
 2. **Authentication** before any real user: the user id must come from a login, not a text box.
 3. **The real repeat rate:** log anonymous "returning user id" counts once there is traffic. If users don't come
    back, memory earns nothing, whatever the per-answer gain.
-4. P3 / `doc_1`'s step-budget stops (ADR 0005 §8.2).
+4. P3 / `doc_1`'s step-budget stops (ADR 0009 §8.2).
 
 ## 9. Change log
 

@@ -24,7 +24,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `eval/` — Week 11 eval-as-code pytest suite and the baseline-anchored thresholds (`thresholds.json`)
 - `docs/runbooks/`, `docs/debugging/` — Week 10 document-update and stale-cache runbooks; Week 12 failure taxonomy and debugging runbook
 - `docs/eval/` — Week 11 eval guide, one report per eval run (`runs/`) and its console output (`console/`)
-- `docs/dr/` — Design Review one-pagers (DR #1, DR #2, DR #3: `dr3-summary.md`, DR #4: `dr4-summary.md`) and the M2 and M3 one-pagers (400–500 words, `dr2-onepager.md`, `dr3-onepager.md`)
+- `docs/dr/` — Design Review one-pagers (DR #1, DR #2, DR #3: `dr3-summary.md`, DR #4: `dr4-summary.md`) and the M2, M3 and M4 one-pagers (400–500 words, `dr2-onepager.md`, `dr3-onepager.md`, `dr4-onepager.md`)
 - `M2_SUBMISSION.md`, `M3_SUBMISSION.md`, `M4_SUBMISSION.md` — Capstone Milestones 2, 3 and 4: where each deliverable is, what differs or is still open
 - `data/questions.csv` — the 20 Week 2 lab questions (the course's lab-package set)
 - `data/capstone_questions.csv` — the 20 capstone questions, each with its proposed source document (and page where confirmed)
@@ -46,6 +46,7 @@ Thematic Summary of Singapore AI & Data Governance Frameworks. Source: IMDA, MAS
 - `src/agents/better_tools.py` — Week 20: `get_passage_context` and `escalate_to_human`, behind `PIPELINE_AGENT_TOOLS=better`; `scripts/compare_paths.py` — the paired agent-path comparison against the W20 rules; `docs/kpi/wk20-rules.md`, `docs/kpi/wk20-snapshot.md`, `docs/eval/runs/wk20-*.md`, `docs/wk20-stretch.md` (a 2-worker sketch)
 - `src/rag/neighbours.py` — after DR #4: joins each `/ask` passage with its neighbouring chunks (`PIPELINE_RAG_NEIGHBOURS`, default `1,2`); `scripts/label_coverage.py` with `data/passage_labels.json` — does the search return the whole answer?; `data/holdout_set.jsonl` — 20 new questions
 - `locustfile.py`, `requirements-load.txt`, `scripts/load_test.py`, `scripts/load_stub.py` — Week 22: the Locust load test of `/ask`, its one-command runner (live, or offline against local stand-ins) and results in `docs/wk22-load-runs/`; `src/debug/replay.py`, `scripts/replay_run.py` — record an agent run's decisions and replay them with no model call (`data/recordings/`, gitignored); `docs/wk22-load-test.md`, `docs/wk22-taxonomy-review.md`, `docs/wk22-debug-runs/`, `docs/kpi/wk22-rules.md`, `docs/kpi/wk22-snapshot.md`; `docs/wk22-debugging-drill.md` — the graded debugging drill
+- `experiments/multi-agent/` — Milestone 4: the agent as a supervisor with two workers (not used by the app) and the script that compares it with the single agent; `docs/experiments/` — its rules and report
 - `src/agents/coordination.py` — Week 21: the provenance check, repeat-call breaker, graceful step limit and the approval lease; `scripts/coordination_drill.py` — five injected coordination failures, before vs after ($0); `docs/wk21-failure-runs/`, `docs/wk21-primitive.md`, `docs/wk21-stretch.md`, `docs/wk21-defenses.md`, `docs/kpi/wk21-snapshot.md`
 
 ## Setup
@@ -406,7 +407,7 @@ pytest                                                      # 271 tests, offline
 - [x] Tool-design clinic: my diagnoses graded 5/6 (`docs/wk13-tool-clinic.md`)
 - [x] Evidence: `docs/kpi/wk13-screenshots/` (terminal runs, the UI in both modes, `/agent` checks)
 - [x] Clinic write-up: the Why / Fix columns and the Part 3 note (`docs/wk13-tool-clinic.md`)
-- [x] W14 carry-overs: cited-id guard on `/agent` and the query_sql title-matching fix done (ADR 0005); refusal gate and a harder selection set still open
+- [x] W14 carry-overs: cited-id guard on `/agent` and the query_sql title-matching fix done (ADR 0009); refusal gate and a harder selection set still open
 
 ## Week 14 — The raw agent loop & failure-oriented design
 
@@ -420,7 +421,7 @@ goes through a `DefensePolicy` (`src/agents/defenses.py`), with one defense per 
 - plus the 4-step budget.
 
 `/agent` steps now report `status` (ok · degraded · blocked); the answer reports `stop_reason` and
-`dropped_citations` (additive, contract v1). The Streamlit Agent mode shows ✓ / ⚠ / ⛔. Decisions: ADR 0005.
+`dropped_citations` (additive, contract v1). The Streamlit Agent mode shows ✓ / ⚠ / ⛔. Decisions: ADR 0009.
 The course notebooks (`AI-RAG_W14_Notebook_1`: the raw ReAct loop; `_2`: defenses, gauntlet, tests) both run clean offline.
 
 ```bash
@@ -434,11 +435,11 @@ pytest                                                      # 295 tests, offline
 ```
 
 - [x] `src/agents/defenses.py` on the W13 loop; search_documents and query_sql raise typed errors (search_documents used to swallow every Qdrant/OpenAI error as an ordinary result)
-- [x] Course bugs fixed, each with a failing test first: permanent errors tripped the breaker (P1); retries counted per attempt (P2); retries ignored `idempotent` (P4); HALF_OPEN let every caller through (P5); a one-name write gate (ADR 0005 §3)
+- [x] Course bugs fixed, each with a failing test first: permanent errors tripped the breaker (P1); retries counted per attempt (P2); retries ignored `idempotent` (P4); HALF_OPEN let every caller through (P5); a one-name write gate (ADR 0009 §3)
 - [x] Failure gauntlet on our four tools: **failure_survival_rate 5/5**, runaway guard fires; negative control fails without the policy; traces in `docs/traces/wk14/`
 - [x] Live check: `w14-live-1` 4/5 found that ids cited as a list slipped past the cited-id guard → fixed test-first → `w14-live-2` **5/5** (same rules, written first)
 - [x] KPI 5 re-check `w14-llm-1`: 20/20; sql_5 now answers version 1.1 (W13: "no record") (`docs/kpi/wk14-snapshot.md`)
-- [x] `/agent` status fields + `/metrics` breaker state; Streamlit ✓ / ⚠ / ⛔ per step; ADR 0005; ADR 0001 §21; `docs/failure_oriented_design.md`
+- [x] `/agent` status fields + `/metrics` breaker state; Streamlit ✓ / ⚠ / ⛔ per step; ADR 0009; ADR 0001 §21; `docs/failure_oriented_design.md`
 - [x] Evidence: `docs/kpi/wk14-screenshots/` (01–12 terminal runs, 13–17 UI: ok, the model's own refusal, degraded, circuit open, blocked)
 - [x] Failure gauntlet: my blind diagnoses graded 6/6 (`docs/wk14-failure-gauntlet.md`, Part 1)
 - [x] Review the Part 2 (circuit breaker + permissioning) and Part 3 (search_documents profile) write-up in `docs/wk14-failure-gauntlet.md`
@@ -668,7 +669,8 @@ In the UI (API on :8000, Streamlit on :8501), choose **Agent (W13)** and ask:
 - [x] Five injection scenarios (3 indirect) in `src/agents/redteam.py` + `scripts/injection_tests.py`; traces and the defenses-to-failures table in `docs/wk18-injection-tests/`; unsafe failures (C1, C2, S1 on an obeying model) patched
 - [x] ADR 0001 v3 (§25, residual risks); `docs/kpi/wk18-rules.md`, `docs/kpi/wk18-snapshot.md` (all 8 KPIs); evidence in `docs/kpi/wk18-screenshots/`
 - [x] DR #3 one-pager `docs/dr/dr3-summary.md` (long form; the 400–500-word M3 version is `docs/dr/dr3-onepager.md`)
-- [ ] DR #3 peer dry-run and the review (pass bar: average ≥ 2.5)
+- [x] DR #3 review: **18/20**, average 3.6, passed (bar: average ≥ 2.5); scores, feedback and responses in ADR 0001 §25.6
+- [ ] DR #3 peer dry run
 - [x] Injection-scenario drill: my blind answers graded **7/7** on Part 1, Part 2 nearly full, Part 3 Strong (`docs/wk18-injection-drill.md`)
 
 ## Milestone 3 (M3) submission
@@ -902,7 +904,7 @@ agent runs, and a second failure review.
   [`docs/dr/dr4-summary.md`](docs/dr/dr4-summary.md). Live spend for the week before the plan: $0.14.
 
 ```bash
-# 594 tests, offline (W22 adds test_replay.py 16, test_load.py 14, test_neighbours.py and others 22); then eval: 27 passed, 1 skipped
+# 623 tests, offline (W22 adds 52: replay, load, neighbours; M4 adds 29: test_multi_agent_experiment.py, test_m4_layout.py); then eval: 27 passed, 1 skipped
 python -m pytest tests -q
 python -m pytest eval -q
 
@@ -954,5 +956,20 @@ the change; clear the answer cache when switching (`python -m scripts.cache_admi
 
 ## Milestone 4 (M4) submission
 
-`M4_SUBMISSION.md` maps the five M4 deliverables of the Week 22 lab guide to the code and documents, and lists what is
-still open. The one-pager PDF is in the submission zip only.
+M4 asks one question: should the agent become several agents? I built a supervisor with a retrieval worker and a tool worker in LangGraph and ran
+it against the single agent, with rules written first. **The single agent stays** ([ADR 0005](docs/adr/0005-multi-agent-decision.md)).
+
+| 46 questions, means of two runs | Single agent | Supervisor + 2 workers |
+|---|---|---|
+| Task success, of 20 | 8 | 6 (one run judged) |
+| Latency p50 / p95 | 4.4 / 7.7 s | 7.8 / **17.3 s** |
+| Cost per query | $0.00055 | $0.00060 |
+| Multi-step questions with all facts found, of 5 | 5 | 3 |
+
+- Report: [`docs/experiments/m4-multi-agent.md`](docs/experiments/m4-multi-agent.md)
+- Code, and how to run it: [`experiments/multi-agent/`](experiments/multi-agent/README.md)
+- One-pager: [`docs/dr/dr4-onepager.md`](docs/dr/dr4-onepager.md)
+- Where every deliverable is, and what is open: [`M4_SUBMISSION.md`](M4_SUBMISSION.md)
+
+The failure-oriented design record moved from ADR 0005 to [ADR 0009](docs/adr/0009-failure-oriented-design.md), because the brief gives 0005 to this
+decision.

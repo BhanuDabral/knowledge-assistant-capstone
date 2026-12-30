@@ -15,7 +15,7 @@ What the brief asks of the loop, and where it is:
   Timeout                  run_with_timeout: each attempt gets tool.timeout_s (20 s); a timeout is transient (M3)
   Circuit breaker          CircuitBreaker: CLOSED → OPEN after 3 failed calls → HALF_OPEN after 30 s, one trial call
   Max iteration guard      MAX_STEPS = 4 (Agent.run max_steps): the step budget; the graph adds a $0.002 cost cap
-  Failure-oriented design  five categories → five defenses (ADR 0005): transient → retry, permanent → fast-fail,
+  Failure-oriented design  five categories → five defenses (ADR 0009): transient → retry, permanent → fast-fail,
                            silent → validation + the cited-id guard, cascading → breaker, adversarial → permissioning
                            + the W18 injection layers
 """

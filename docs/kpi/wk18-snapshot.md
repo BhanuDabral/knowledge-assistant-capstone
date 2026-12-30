@@ -80,7 +80,6 @@ notebooks run green offline (10 + 12 code cells, 0 tracebacks). Evidence: `docs/
 - Paused approvals are lost on an API restart (MemorySaver, W17).
 - `user_id` is typed, not authenticated (demo).
 - Shortened chunk ids (`[7:31]`) still pass the cited-id guard (W17 finding).
-- The DR #3 peer dry-run and the review itself are yours.
 
 ---
 
@@ -129,7 +128,7 @@ comparable with the KPI-5 set. `/ask` cost and latency are unchanged since W12 (
 | Week | Decision | Evidence | Record |
 |---|---|---|---|
 | W13 | Four tools behind one contract; gpt-4o-mini function calling; SQL rails hardened | KPI 5 20/20 × 2 | ADR 0004 Part B |
-| W14 | One loop with a DefensePolicy: retry idempotent tools only, circuit breaker, fast-fail, permissioning | gauntlet 6/6, live failures 5/5 | ADR 0005 |
+| W14 | One loop with a DefensePolicy: retry idempotent tools only, circuit breaker, fast-fail, permissioning | gauntlet 6/6, live failures 5/5 | ADR 0009 |
 | W15 | Keep a limited memory (answer format only); drop publisher_focus | ON vs OFF +2 / +3, no harm | ADR 0006 |
 | W16 | LangGraph becomes the default runtime; loop kept as fallback | switch rule 6/6 | ADR 0007 |
 | W17 | Advisory plan, deterministic reflection, human approval for side effects | R1 20/20, R2 tie 4/6, R3 approve/reject | ADR 0008 |

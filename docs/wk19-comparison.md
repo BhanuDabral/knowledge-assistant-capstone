@@ -1,5 +1,9 @@
 # W19 · Cost + complexity comparison · Singapore AI-governance knowledge assistant
 
+> **Run on 30/12/2026:** a supervisor with two workers was built and measured
+> ([m4-multi-agent.md](experiments/m4-multi-agent.md)). The call count below was right (1.9×). The cost was not: it rose 9%, not 1.9–2.4 times,
+> because this model charges every call the same and the team's calls are shorter.
+
 Lab step 3. **Honest numbers, on the capstone's own traces.** `python -m scripts.multiagent_compare` applies W19
 Notebook 1's call-count method to the questions the agent actually ran: 20 single-tool KPI-5 questions (M3) and 6
 multi-step questions (W17). It costs $0 because it makes no model calls. Full tables, including per question and

@@ -22,7 +22,7 @@ W13: POST /agent — the four-tool agent (src/agents): it picks a tool (search_d
 search_web), runs it, and answers, returning every step. Additive: /ask and /ask_batched are unchanged, and
 /agent uses its own response model. Real router: gpt-4o-mini function calling; with PIPELINE_USE_FAKE the
 offline StubRouter. The side-DB the SQL tool reads is built from data/document_metadata.csv if missing.
-W14: the agent is hardened (ADR 0005): every tool call runs under a DefensePolicy. Each step now carries a
+W14: the agent is hardened (ADR 0009): every tool call runs under a DefensePolicy. Each step now carries a
 status (ok · degraded · blocked), and the answer a stop_reason (final · max_steps) and any dropped_citations.
 Additive fields: contract v1 unchanged.
 W15: long-term memory, LIMITED (ADR 0006). /agent takes an optional user_id; with one, the agent loads that user's

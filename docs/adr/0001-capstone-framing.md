@@ -1,7 +1,7 @@
 # ADR-0001: Capstone Framing — Singapore AI & Data Governance Assistant
 
-- **Status:** **v4 (M4) — Defended at DR #4** (score 90/100, section 30), Phase 4 closed: one agent, with the load test, the failure-defenses map and the M3 → M4 KPIs in section 29 · v3 (+W21): coordination defenses, an approval lease and explicit conflict rules, section 28 · v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25 · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
-- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools) · 2026-12-29 (W21 coordination) · 2026-12-29 (v4, M4) · 2026-12-30 (DR #4)
+- **Status:** **v4 (M4) — Defended at DR #4** (score 90/100, section 30), Phase 4 closed: one agent, with the load test, the failure-defenses map and the M3 → M4 KPIs in section 29 · v3 (+W21): coordination defenses, an approval lease and explicit conflict rules, section 28 · v3 (+W20): better tools built and measured, default unchanged, section 27 · v3 (+W19): the W20–22 path is the **single-agent path**, section 26 · **v3 (M3)**, Phase 3 closed: retrieval as a tool, the three injection-defense layers, the defenses-to-failures map and residual risks in section 25; DR #3 feedback recorded (reviewer score 18/20, section 25.6) · v2 (M2) — Phase 2 closed; decisions consolidated in section 18; DR #2 feedback recorded (reviewer score 18/20, section 19) · v1 (Locked) at M1 — DR #1 held; feedback recorded (reviewer score 18/20, section 10)
+- **Date:** 2026-10-12 (v0 draft) · 2026-10-18 (v1) · 2026-11-08 (DR #1 feedback) · 2026-12-18 (v2, M2) · 2026-12-19 (DR #2 feedback) · 2026-12-20 (W13) · 2026-12-26 (v3, M3) · 2026-12-29 (W19 path decision) · 2026-12-29 (W20 better tools) · 2026-12-29 (W21 coordination) · 2026-12-29 (v4, M4) · 2026-12-30 (DR #4) · 2026-12-30 (DR #3 feedback)
 - **Author:** Bhanu Dabral
 
 > Sections 1–3 and 7 are the W1 text, unchanged. From here on this file changes only through
@@ -168,13 +168,15 @@ evidence gaps to close").
 | 2026-12-19 | v2 (+prompt v3.1 measured) | Decline labels backfilled (one classifier error: wk11-live-2 g006, a partial answer). v3.1: refusals fixed (4/4 declines with a sensible pointer, hand check pending) but over-refuses: 5/18 answerable declined in both runs, answerable 12/36, refusal gate failed. Pre-set rule not met → not adopted; v2 stays default (§19) |
 | 2026-12-19 | v2 (+hand checks) | My hand check: v3.1's four refusals pass (decline + sensible pointer). wk11-live-2 g006 decline label corrected by hand to answered (eval/decline_overrides.json) |
 | 2026-12-20 | v2 (+W13) | Agent tools (section 20, ADR 0004): four tools (search_documents, query_sql over the real corpus metadata, calculate, search_web on offline placeholders), gpt-4o-mini function-calling router, `POST /agent` + Streamlit mode. **KPI 5 (tool success) live**: tool-selection accuracy 20/20 in two runs (n = 20, at the ceiling); answer checks reported separately (sql_5 wrong). SQL rails hardened; five course bugs fixed |
-| 2026-12-26 | **v3 (M3)** | Phase 3 consolidated (section 25): the W13–W17 decisions are in sections 20–24 and ADRs 0004–0008; W18 adds the retrieval-as-a-tool check (10/10 retrieve-or-skip), the three prompt-injection layers (separation + quarantine, allow-list before approval, output filter incl. a prompt-leak check), a 5-scenario red-team (offline worst case 0/5 → 5/5; live 5/5), the defenses-to-failures map and residual risks. KPIs 1–4 carried (the `/ask` path is unchanged since W12); KPIs 5–8 re-measured. KPIs in docs/kpi/wk18-snapshot.md |
+| 2026-12-26 | **v3 (M3)** | Phase 3 consolidated (section 25): the W13–W17 decisions are in sections 20–24 and ADRs 0004 and 0006–0009; W18 adds the retrieval-as-a-tool check (10/10 retrieve-or-skip), the three prompt-injection layers (separation + quarantine, allow-list before approval, output filter incl. a prompt-leak check), a 5-scenario red-team (offline worst case 0/5 → 5/5; live 5/5), the defenses-to-failures map and residual risks. KPIs 1–4 carried (the `/ask` path is unchanged since W12); KPIs 5–8 re-measured. KPIs in docs/kpi/wk18-snapshot.md |
 | 2026-12-29 | v3 (+cloud lifecycle run) | The §19 promise kept before DR #3: `tests/test_tombstones.py` run against the Qdrant Cloud cluster on throwaway collections (`scripts/cloud_lifecycle_check.py`): 18/18, 7/7 failed-update tests; live collection unchanged (5,254 / 5,230 live). Faults still injected in code |
 | 2026-12-29 | v3 (+W19 path) | Phase 4 path decision (section 26): **single-agent path** for W20–22, one agent with better tools. Measured on the agent's own traces (`scripts/multiagent_compare.py`, $0): a supervisor + 3 workers would cost 1.9–2.4× the LLM calls (4.38–5.46 vs 2.31 per question), roughly double the latency, and add 3 agents and 6 message paths; 24 of 26 questions need one worker. Capstone is Tier 1 |
 | 2026-12-29 | v3 (+W20) | Single-agent path, W20 Track B (section 27): `get_passage_context` (read-only, neighbours / section) and `escalate_to_human` (auto + audit, `data/escalations.db`) in `src/agents/better_tools.py`, behind `PIPELINE_AGENT_TOOLS`. The agent was run on the 20-question golden set for the first time, 2 runs per path (`eval_results.path`). Rules written first: B1 quality fails (accuracy −0.00, task success −0.5 of 18, 0 fixed / 0 broken), B4 cost fails (×1.60), B2/B3/B5 pass. **Default stays `base`.** The agent itself scores below `/ask` on the golden set (0.30–0.35 vs 0.40). Spend $3.13, plus $0.08 to re-score one RAGAS job timeout (600 s job timeout, `score --missing`; KPI 4 only) |
 | 2026-12-29 | v3 (+W21) | Coordination + communication (section 28): provenance check, repeat-call breaker and graceful step limit on the tool chain; an approval lease (15 min, fails closed, late approve → 410) replaces W17's unbounded wait; a `BEGIN IMMEDIATE` write lock stops duplicate escalation tickets; conflict rules R1–R6 written down (corpus beats web; plan advisory; first approval wins; expiry vs approver; one ticket per question; question beats memory). Injected failures 5/5 blocked or bounded (offline); KPI-5 live, base and seven tools: selection 20/20 both, 0 false-positive blocks, $0.024. Defaults unchanged |
 | 2026-12-29 | **v4 (M4)** | Phase 4 consolidated (section 29). The single-agent decision stands on W19–W22 numbers. First load test (Locust): 5 live users p95 3.8 s, 0% errors; it exposed a blocking Qdrant call on the event loop, fixed with `asyncio.to_thread` in `retrieve()` (50 live users: p95 7.1 → 3.5 s; 200 stub users: 6.8 → 28.5 req/s; same passages on 20/20 golden questions). Record/replay for the agent (`src/debug/replay.py`): W21's two open loops explained, no topic detector needed. Taxonomy review #2: 29 failure modes, each tested. KPI 5 live 20/20; KPIs 1–4 carried. KPIs in docs/kpi/wk22-snapshot.md |
 | 2026-12-30 | v4 (+DR #4) | DR #4 held; status changed to Defended. Score **90/100** and feedback recorded (section 30). Added: a measurable improvement plan for task success (§30.1) and the failure and fallback paths (§30.2). **Plan carried out:** neighbouring passages adopted for `/ask`, task success 8 → 13 of 20, accuracy 2.90 against the 3.0 target (not met) |
+| 2026-12-30 | v4 (+ADR 0005) | The multi-agent version was built and run (`experiments/multi-agent/`): rules written first, the single agent is kept (p95 2.2×, no answer KPI shown to be better, cost +9% against the 1.9–2.4× modelled in W19). ADR 0005 is the decision record; the failure-oriented design moved from 0005 to **0009** to match the M4 brief. `/agent` KPIs 1–4 measured again. One of the two team runs is not judged yet |
+| 2026-12-30 | v4 (+DR #3 feedback) | DR #3 feedback recorded (18/20, average 3.6, passed; section 25.6). No decision changed. Confidence-based escalation, a filter on the user's input and a check for output-formatting attacks stay open (ADR 0004 §M3.9) |
 
 ## 12. W6 — Naive RAG live
 
@@ -637,7 +639,7 @@ Tool-design clinic (the W13 activity): my blind diagnoses graded 5/6 by `tool_cl
 responsibility principle", which the grader does not accept as one of its four words (`docs/wk13-tool-clinic.md`).
 
 
-## 21. W14 — Failure-oriented design (decisions in ADR 0005)
+## 21. W14 — Failure-oriented design (decisions in ADR 0009)
 
 The agent now survives tool failures instead of passing them on. Every tool call runs under a `DefensePolicy`:
 retries for transient errors (idempotent tools only), fast-fail for permanent ones, a circuit breaker on the two
@@ -649,10 +651,10 @@ the cited-id guard, which `/ask` already had. Each `/agent` step reports ok · d
 written as a list; it was fixed test-first and re-run under the same rule. KPI 5 re-checked live: **20/20**, and
 sql_5 now answers version 1.1 (W13: "no record").
 
-The course's defense code had five bugs, each fixed with a failing test first (ADR 0005 §3). The most serious
+The course's defense code had five bugs, each fixed with a failing test first (ADR 0009 §3). The most serious
 for us was P3: `search_documents` turned every Qdrant/OpenAI exception into an ordinary observation, so a revoked
 key looked like an empty search. Open: a degraded search lets the model answer from general knowledge without
-saying so (ADR 0005 §8.1).
+saying so (ADR 0009 §8.1).
 
 ## 22. W15 — Memory, limited to stable preferences (decisions in ADR 0006)
 
@@ -721,7 +723,7 @@ LangGraph graph (ADR 0007) that decides which source to use. The decisions, by w
 | Week | Decision | Where |
 |---|---|---|
 | W13 | Five tools behind one contract (name, schema, description, idempotency); gpt-4o-mini function calling picks them | §20, ADR 0004 |
-| W14 | Every call through a DefensePolicy: retry only idempotent tools, circuit breaker, fast-fail, permissioning by `has_side_effects`; cited-id guard | §21, ADR 0005 |
+| W14 | Every call through a DefensePolicy: retry only idempotent tools, circuit breaker, fast-fail, permissioning by `has_side_effects`; cited-id guard | §21, ADR 0009 |
 | W15 | Memory only for stable answer-format preferences, as template text | §22, ADR 0006 |
 | W16 | The agent as a graph with PII check, step and cost gates; graph is the default runtime | §23, ADR 0007 |
 | W17 | Meta-decision + advisory plan, deterministic reflection, human approval on side-effecting tools, audit log, typed streaming | §24, ADR 0008 |
@@ -822,6 +824,29 @@ Open trade-offs for DR #3:
 - The quarantine trades a few quoted sentences for a deterministic stop.
 - Paused approvals live in memory (MemorySaver).
 
+### 25.6 DR #3 defence
+
+Written feedback recorded 30/12/2026. **Reviewer score 18/20 (Excellent), average 3.6: passed** (bar: average ≥ 2.5).
+Scored on five areas, 1–4 each. The course's DR #3 rubric file was not available, so the rubric was recreated from the
+DR #2 rubric and the Milestone 3 brief.
+
+| Area | Score | Reviewer's feedback |
+|---|---|---|
+| Problem framing and agent architecture | **3/4** | Well-designed LangGraph architecture with deterministic guardrails, but confidence-based escalation remains unimplemented and the PDF lacks the architecture diagram. |
+| Trade-off articulation | 4/4 | Excellent justification of framework, memory, planner and defence choices, supported by measured results and rejected alternatives. |
+| KPI reporting | 4/4 | All eight KPIs are documented with measurement methods, weekly trends, observations and improvement actions in the supporting evidence. |
+| Failure handling and injection defence | **3/4** | Strong layered defences and 5/5 attack-test results, but direct input filtering and output-formatting attack protection remain incomplete. |
+| ADR quality | 4/4 | Comprehensive, versioned decision records demonstrate architectural evolution, alternatives, trade-offs and changes following DR #2 feedback. |
+
+**Decision after the review:** unchanged. The three missing parts were already listed as open in ADR 0004 §M3.9.
+
+| Point raised | Response | Status |
+|---|---|---|
+| No confidence-based escalation | Agreed. W20 added `escalate_to_human`, but it is off by default, the model decides when to use it, and it never did in the W20 runs (§27). The route should be code that acts on a low retrieval score, not on the model's own confidence, which was 0.85–0.95 on wrong answers in W4 (§8). The target is set before measuring. | Open (ADR 0004 §M3.9 item 1) |
+| The PDF has no architecture diagram | Agreed. The diagram is in the long version, `docs/dr/dr3-summary.md` §1. The PDF follows the brief's list of contents, which does not include one. | Diagram available; PDF unchanged |
+| Direct input filtering is incomplete | Agreed. Instructions typed by the user are left to the model and the prompt-leak check; no pattern filter runs on the question. | Open (ADR 0004 §M3.9 item 2) |
+| Protection against output-formatting attacks is incomplete | Agreed. The final answer is checked for a prompt leak, not for markdown links or images. | Open (ADR 0004 §M3.9 item 3) |
+
 ## 26. W19 — Phase 4 path decision: single agent (one agent with better tools)
 
 **Decision (29/12/2026):** W20–22 take the **single-agent path**: deepen the tools and the reliability of the one
@@ -880,6 +905,10 @@ written before any run):
   it.
 
 Any of these reopens this section with numbers, not by preference.
+
+**Tested on 30/12/2026:** a supervisor with two workers was built and run (ADR 0005). The decision holds, for a different reason: the
+number of calls came out as modelled (1.9×), but the cost rose only 9%, because each call is shorter. What rules the team out is latency (p95 2.2×)
+with no better answers. **ADR 0005 is now the current record, including the conditions for revisiting.**
 
 ## 27. W20 — One agent with better tools: built, measured, not adopted as default
 
@@ -1055,12 +1084,13 @@ locks or a lease where API requests share state.
 
 | Week | Question | Measured |
 |---|---|---|
-| W19 | What would a supervisor and workers cost? | 1.9–2.4× the model calls, about 2× the latency; 24 of 26 questions need one worker |
+| W19 | What would a supervisor and workers cost? (model) | 1.9–2.4× the model calls, about 2× the latency; 24 of 26 questions need one worker |
 | W20 | Do better tools help the one agent? | No: judge accuracy 1.97 → 1.97, cost ×1.60. Off by default |
 | W21 | Can one agent still have coordination failures? | Yes: 5 injected, 5 blocked or bounded; 0 false blocks in 40 live runs |
 | W22 | Does it hold up under load, and can it be debugged? | 50 live users at p95 3.5 s after one fix; past failures replay identically with no model call |
+| M4 | Built and run: does a supervisor with two workers do better? (ADR 0005) | No. 1.9× the calls, cost +9%, p95 7.7 → 17.3 s; no answer KPI shown to be better |
 
-The conditions for reopening the decision are unchanged (§26).
+The conditions for reopening the decision are in ADR 0005 §7.
 
 ### 29.3 Load test (`docs/wk22-load-test.md`)
 
@@ -1105,9 +1135,9 @@ Regression tests should compare structure, not text: on 20 questions run at M3, 
 
 | # | KPI | M3 | M4 | |
 |---|---|---|---|---|
-| 1 | Task success | `/ask` 0.40 | `/ask` **0.65** · `/agent` 0.30–0.35 | `/ask` live, 30/12 (§30.1); 0.40 at DR #4 |
-| 2 | Grounded rate | `/ask` 0.66–0.69 | `/ask` **0.77–0.78** · `/agent` 0.51–0.60 | `/ask` live, 30/12 |
-| 3 | Hallucination (proxy) | `/ask` 0.31–0.34 | `/ask` **0.22–0.23** · `/agent` 0.40–0.49 | `/ask` live, 30/12 |
+| 1 | Task success | `/ask` 0.40 | `/ask` **0.65** · `/agent` 0.30–0.50 | live, 30/12; `/ask` was 0.40 at DR #4 (§30.1) |
+| 2 | Grounded rate | `/ask` 0.66–0.69 | `/ask` **0.77–0.78** · `/agent` 0.57–0.68 | live, 30/12 |
+| 3 | Hallucination (proxy) | `/ask` 0.31–0.34 | `/ask` **0.22–0.23** · `/agent` 0.32–0.43 | live, 30/12 |
 | 4 | Retrieval hit@3 | 0.83 | 0.83 | carried |
 | 5 | Tool success | 20/20 | 20/20 | live |
 | 6 | Cost per query | `/agent` $0.00044 | `/agent` $0.00044 · `/ask` $0.00019–0.00024 | live |
@@ -1119,7 +1149,7 @@ Regression tests should compare structure, not text: on 20 questions run at M3, 
 1. **Task success is 0.65, and judge accuracy 2.90 against a target of 3.0.** Ranking is the next constraint (§30.1).
 2. **A cut-off `/ask` answer looks like a success** (status 200, no closing error line).
 3. **Approvals and leases are in memory**, in one process (above).
-4. The W21 checks have not been run on the golden set.
+4. **No fallback model for `/agent`:** if OpenAI is unavailable, it stops (ADR 0005 §6).
 5. When the step budget runs out, a last must-answer call would beat a partial answer. It needs its own rules and run.
 6. **Two company documents that contradict each other** are not detected. The intended rule is to say so and send the
    question to a person; no code does this yet (W21 drill, Part 3).
@@ -1139,11 +1169,11 @@ design review with answer quality as the primary improvement area."
 | Presentation and storytelling | 9/10 | Professional, evidence-driven narrative with minor opportunities to simplify dense slides. |
 | Preparedness for reviewer challenges | 5/5 | Well-prepared backup slides, anticipated questions and honest acknowledgement of limitations. |
 
-**Decision after the review:** unchanged. The capstone stays one agent (§26, §29).
+**Decision after the review:** unchanged. The capstone stays one agent (ADR 0005).
 
 | Point raised | Response | Status |
 |---|---|---|
-| The multi-agent comparison is modelled | Agreed. It is a call count on 26 real questions, not a run. I will build it only if one of the conditions in §26 is met; until then every use of the figure says "modelled". | No change |
+| The multi-agent comparison is modelled | Agreed. The supervisor-worker version was built and run on the same questions (ADR 0005, `docs/experiments/m4-multi-agent.md`). The decision holds; my cost estimate was too high. | Done; one team run still to be judged |
 | Failure and fallback paths are not clear | Agreed: the one-pager's diagram showed the main path only. | Table in §30.2 |
 | `/agent` has not been load-tested live | Agreed: only `/ask` was loaded (§29.3). Next: the same Locust method on `/agent`, starting at 5 users, with rules written first. | Open |
 | 40% task success needs a measurable plan | Agreed. This is the main point of the review. | Plan carried out, §30.1: 8 → 13 of 20; the 3.0 accuracy target is still open |

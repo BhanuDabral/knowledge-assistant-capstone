@@ -2,7 +2,7 @@
 
 > The RAG path is unchanged in W14: dense retrieval, k = 3, prompt v2, gpt-4o-mini, semantic cache 0.95 + identifier
 > guard, `kb_version = capstone_chunks_v2@2026-Q4`. KPIs 1–4 and 6–7 for `/ask` carry over from wk12/wk13 (same
-> configuration, not re-run). The agent (`/agent`) is now hardened (ADR 0005). New metric: **failure_survival_rate**.
+> configuration, not re-run). The agent (`/agent`) is now hardened (ADR 0009). New metric: **failure_survival_rate**.
 > KPI 5 was re-checked live (`w14-llm-1`) after the query_sql description change.
 
 ## The 8-KPI dashboard
@@ -45,7 +45,7 @@ Reading it honestly:
 - **The live run earned its cost.** It found a real gap: ids cited as a list got past the cited-id guard. That is
   fixed and tested.
 - **"Survived" is not "answered well."** L4's answer is plausible general advice, not grounded, and doesn't flag
-  it. Next fix (ADR 0005 §8.1).
+  it. Next fix (ADR 0009 §8.1).
 - **L5 shows the model's own refusal, not the rails.** The rails are tested offline (S5, W13 rail tests).
 
 ## KPI 5 re-check (`w14-llm-1`)
@@ -63,7 +63,7 @@ Reading it honestly:
 | | Result |
 |---|---|
 | Course notebooks (every code cell, top to bottom) | Notebook 1: 13 code cells, Notebook 2: 17, no errors (offline, $0) |
-| Course bugs | P1, P2, P4, P5 in `defenses.py` plus the one-name write gate, each with a failing test first; P3 (errors returned as "ok") fixed in the capstone's own tools (ADR 0005 §3) |
+| Course bugs | P1, P2, P4, P5 in `defenses.py` plus the one-name write gate, each with a failing test first; P3 (errors returned as "ok") fixed in the capstone's own tools (ADR 0009 §3) |
 | Defenses | `src/agents/defenses.py` on the one W13 loop; typed errors from search_documents and query_sql; cited-id guard on `/agent` |
 | Gauntlet | `scripts/failure_gauntlet.py` on our four tools; traces `docs/traces/wk14/S1–S6.json` |
 | Tests | `pytest tests`: 295 (+24: 10 defenses, 14 gauntlet/three-level) |

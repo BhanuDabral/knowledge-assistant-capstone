@@ -1,56 +1,59 @@
-# Capstone Milestone 4 — where each deliverable is
+# Capstone Milestone 4: where each deliverable is
 
-**Bhanu Dabral** · Enterprise Knowledge Assistant, scoped to Singapore AI & data governance (15 public IMDA, PDPC
-and MAS publications) · Phase 4, W19–W22 · **Single-agent path** · DR #4 held: **90/100**
+**Bhanu Dabral** · Singapore AI & Data Governance Assistant (15 public IMDA, PDPC and MAS publications) · Phase 4, W19–W22 ·
+DR #4 held: **90/100**
 
-Phase 4 asked whether this assistant should become a multi-agent system. The measurements said no (ADR 0001 §26–§29), so
-M4 is one agent, made safer, load-tested and easier to debug. The deliverables below are the five steps of Part B in the Week 22
-lab guide.
+**The decision: the capstone stays a single agent** (outcome B, justified absence). A supervisor with two workers was built and run on the same questions.
+Its slowest answers took 2.2 times as long, and no answer KPI was shown to be better.
 
 ## Deliverables
 
-| # | Lab guide | File(s) | What is there | Tests |
-|---|---|---|---|---|
-| 1 | M4 artifact: justified single agent | ADR 0001 §26, `docs/wk19-comparison.md`, `docs/wk19-single-agent-refactor.md` | A supervisor with 3 workers, costed on 26 real questions: 1.9–2.4× the model calls; 24 of 26 questions need one worker | `tests/test_multiagent_compare.py` |
-| 1 | 2–3 better tools | `src/agents/better_tools.py`, ADR 0001 §27, `docs/kpi/wk20-snapshot.md` | Two tools built and measured: accuracy unchanged, cost ×1.60, so they are **off by default** (`PIPELINE_AGENT_TOOLS=better` turns them on) | `tests/test_better_tools.py` |
-| 1 | Defenses | `src/agents/coordination.py` and `src/agents/approvals.py` (W21), `src/agents/injection.py` (W18), `docs/wk21-defenses.md`, `docs/wk18-defenses.md` | Provenance check, repeat-call breaker, approval lease and lock; three injection layers | `tests/test_coordination.py`, `tests/test_injection_defence.py` |
-| 1 | All 8 KPIs | `docs/kpi/wk22-snapshot.md` | M2 → M3 → M4, with how each value was obtained | — |
-| 2 | Load test with Locust | `locustfile.py`, `scripts/load_test.py`, `docs/wk22-load-test.md`, `docs/wk22-load-runs/` | Required run (5 users, 60 s, live): 0% errors, p95 3.8 s. At 50 live users it exposed a bug that froze the API; after the fix p95 went from 7.1 to 3.5 s. Answers "where would it break at 50? 200?" | `tests/test_load.py` |
-| 3 | Failure taxonomy review #2 | `docs/wk22-taxonomy-review.md` | 29 failure modes from W14–W22 in 5 categories, each with its defense and test, and 4 gaps | named in the file |
-| 4 | ADR v4 and KPI trajectory | `docs/adr/0001-capstone-framing.md` §29–§30 | Architecture, load result, defenses map, KPIs M3 → M4; status "v4 (M4) — Defended at DR #4"; the review's scores and my responses | — |
-| 5 | DR #4 one-pager | `DR4_OnePager.pdf` (source `docs/dr/dr4-summary.md`) | The decision, diagram, defenses, capacity and 8 KPIs, with the KPIs updated after the review | — |
+| # | The brief asks for | File | What is there |
+|---|---|---|---|
+| 1 | A working multi-agent experiment | `experiments/multi-agent/` | A LangGraph supervisor with a retrieval worker and a tool worker (194 lines), and the script that runs and compares both versions. Tests: `tests/test_multi_agent_experiment.py` |
+| 2 | KPI comparison | `docs/experiments/m4-multi-agent.md` | Side-by-side table, observations, conclusion, limits. Rules written before the runs: `docs/experiments/m4-rules.md`. Numbers per question: `docs/eval/runs/m4-compare.md` |
+| 3 | KPI snapshot | `docs/kpi/wk22-snapshot.md` | All 8 KPIs: value, comparison with the alternative, observations, M2 → M3 → M4 trend, recommendations |
+| 4 | ADR 0005 | `docs/adr/0005-multi-agent-decision.md` | Context, decision, rationale, results, alternatives, trade-offs, conditions for revisiting |
+| 5 | DR #4 one-pager | `DR4_OnePager.pdf` (source `docs/dr/dr4-onepager.md`) | One page, 467 words |
 
-Also from the Week 22 lab: record and replay of agent runs (`src/debug/replay.py`, `docs/wk22-debug-runs/`,
-`tests/test_replay.py`) and the debugging drill (`docs/wk22-debugging-drill.md`).
+Also required: ADRs `0001` to `0004` in `docs/adr/`. The longer review summary is `docs/dr/dr4-summary.md`.
 
-## "Done when" checklist
+## Success criteria
 
-| Item | Evidence |
+| Criterion | Evidence |
 |---|---|
-| Both notebooks run green, all 4 exercises in each | Done; the notebooks are course material and are not included here |
-| M4 artifact passes `eval/`; 8 KPIs committed | `pytest eval`: 27 passed, 1 skipped (that test only applies to a new golden-set run) |
-| Real Locust run, with interpretation | `docs/wk22-load-test.md` |
-| Failure taxonomy review #2 | `docs/wk22-taxonomy-review.md` |
-| ADR v4, one-pager, peer dry run, DR #4 held | All done; 90/100 (ADR 0001 §30) |
-
-## After DR #4
-
-The review's main point was answer quality: `/ask` succeeded on only 8 of 20 golden questions. ADR 0001 §30.1 has the plan and its
-result: **13 of 20** now succeed, and 15 of 20 new questions (12 before the change). Full result and limits:
-`docs/kpi/task-success-snapshot.md`.
-
-The one-pager and `docs/kpi/wk22-snapshot.md` show the new figures. The scores and feedback in ADR 0001 §30 refer to the version
-presented at the review, when task success was 0.40.
+| The experiment runs | Four runs of 46 questions, none crashed (`docs/eval/runs/m4-*.md`) |
+| Same questions for both versions | 20 golden, 20 tool and 6 multi-step |
+| A decision based on evidence | Three rules fixed first; the team fails the latency rule |
+| The three conditions for multi-agent | ADR 0005 §3: cross-domain routing, no; parallel tools, rarely; distinct reasoning chains, no |
+| Failure modes on both sides, with defenses | ADR 0005 §6; all 29 failure modes: `docs/wk22-taxonomy-review.md` |
+| Concrete conditions for revisiting | ADR 0005 §7 |
 
 ## Open, and known limits
 
-- **Accuracy target of 3.0 not met:** 2.90 on the golden set, 3.15 on the new questions. The next cause is ranking.
-- **The multi-agent cost is modelled** on 26 real traces. The multi-agent version was not built.
-- **Capacity:** 50 live users are measured. About 200 per process is an estimate. `/agent` has not been load-tested live.
-  The load test was run before the answer fix and not repeated.
-- **Load rule L3 was missed as written:** before the fix, throughput levelled off at 6.8 requests/s, just below the predicted 7–11.
-- **KPIs 1–3 of `/agent` are carried** from W20. For `/ask` they were measured again on 30/12/2026.
-- The remaining open items are in ADR 0001 §29.7.
+- **One of the two team runs has no judge score.** The OpenAI account ran out of credit at the last step. The team's task success is therefore from
+  one run. The decision does not depend on it, because the latency rule fails without the judge.
+- **The question sets are small.** The single agent's own two runs differ by 4 successes, so the report claims only that the team is not shown to be better.
+- **Judge accuracy target of 3.0 not met by `/ask`:** 2.90 on the golden set, 3.15 on new questions. The next cause is ranking.
+- **`/agent` has no fallback model** and has not been load-tested live. For `/ask`, 50 live users are measured and about 200 is an estimate.
+- **The scores in ADR 0001 §30 refer to the version presented at the review,** when `/ask` task success was 0.40 (now 0.65) and the multi-agent cost was modelled.
+- Other open items: ADR 0001 §29.7.
+
+## What differs from the brief
+
+- **ADR 0005** was the failure-oriented design until M4. It is now **ADR 0009**, so that 0005 is the multi-agent decision.
+- **The single-agent column** comes from runs on the same day as the team's, not from M3, so both versions met the same conditions.
+
+## Also in this milestone (Week 22 lab)
+
+| Item | Where |
+|---|---|
+| Load test: 50 live users, p95 7.1 → 3.5 s after one fix | `docs/wk22-load-test.md`, `locustfile.py` |
+| Failure taxonomy review #2 | `docs/wk22-taxonomy-review.md` |
+| Two better tools, measured and left off | `src/agents/better_tools.py`, ADR 0001 §27 |
+| Coordination defenses | `src/agents/coordination.py`, `docs/wk21-defenses.md` |
+| Record and replay of agent runs | `src/debug/replay.py`, `docs/wk22-debug-runs/` |
+| After DR #4: `/ask` task success 8 → 13 of 20 | `docs/kpi/task-success-snapshot.md`, ADR 0001 §30.1 |
 
 ## Run it
 
@@ -62,8 +65,7 @@ cp .env.example .env
 uvicorn api.main:app --port 8000
 ```
 
-The tests need no API key: 594 pass, then 27 pass and 1 is skipped. For the live system, add `OPENAI_API_KEY`, `QDRANT_URL` and
-`QDRANT_API_KEY` to `.env`, then run `streamlit run ui/app.py` in a second terminal. The load test uses its own environment
-(`requirements-load.txt`; commands in the README, Week 22).
+The tests need no API key: 623 pass, then 27 pass and 1 is skipped. For the live system, add `OPENAI_API_KEY`, `QDRANT_URL` and `QDRANT_API_KEY` to
+`.env`, then run `streamlit run ui/app.py` in a second terminal. To run the experiment, see `experiments/multi-agent/README.md`.
 
 The corpus PDFs are public but not included (official URLs in `data/corpus/SOURCES.md`). No keys are included.

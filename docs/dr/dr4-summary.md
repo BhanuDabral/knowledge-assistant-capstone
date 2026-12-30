@@ -1,15 +1,16 @@
 # DR #4 — Singapore AI & Data Governance Assistant — One agent, on the evidence
 
-**Bhanu Dabral** · Milestone 4 · DR #4: 90/100 · `/ask` KPIs updated after the review, 30/12/2026 · Evidence: ADR 0001 §26–§30
+**Bhanu Dabral** · Milestone 4 · DR #4: 90/100 · KPIs and multi-agent test updated after the review, 30/12/2026 · Evidence: ADR 0005, ADR 0001 §26–§30
 
 ## 1. The multi-agent decision: I chose one agent
 
 | Week | What I tested | Result |
 |---|---|---|
-| W19 | A supervisor with 3 workers, costed on 26 real questions | **1.9–2.4×** the model calls, about 2× the latency. 24 of 26 questions need only one worker |
+| W19 | A supervisor with 3 workers, modelled on 26 real questions | **1.9–2.4×** the model calls, about 2× the latency. 24 of 26 questions need only one worker |
 | W20 | The same agent with two better tools | Accuracy unchanged (1.97 → 1.97), cost **×1.60**. Left off by default |
 | W21 | Coordination failures injected into the one agent | 5 of 5 blocked or bounded; **0** false blocks in 40 live runs |
 | W22 | Load and debuggability | 50 live users, p95 **3.5 s**, 0 errors |
+| M4 | A supervisor with 2 workers, built and run on 46 questions | No answer KPI shown to be better; p95 **2.2×** (7.7 → 17.3 s), cost +9% |
 
 **What would change my mind:** questions that routinely need two sources at once, a role that needs a different model, or
 an injection that gets past all three layers.
@@ -53,7 +54,7 @@ must first move out of memory. Cost: **$1.34 per 10,000 requests**. Measured bef
 
 | KPI | M2 | M3 | M4 |
 |---|---|---|---|
-| 1 Task success (`/ask`) | 0.40 | 0.40 | **0.65** · `/agent` 0.30–0.35 |
+| 1 Task success (`/ask`) | 0.40 | 0.40 | **0.65** · `/agent` 0.30–0.50 |
 | 2 Grounded rate (`/ask`) | 0.66–0.69 | 0.66–0.69 | **0.77–0.78** |
 | 3 Hallucination (`/ask`) | 0.31–0.34 | 0.31–0.34 | **0.22–0.23** |
 | 4 Retrieval hit@3 | 0.83 | 0.83 | 0.83 (same passages, 20/20) |
@@ -66,6 +67,6 @@ must first move out of memory. Cost: **$1.34 per 10,000 requests**. Measured bef
 
 - **"Task success is still only 0.65."** Correct, up from 0.40 at the review: each passage now comes with its neighbours. New questions
   went from 12 to 15 of 20. Judge accuracy is 2.90, still under the 3.0 target; ranking is the next cause.
-- **"You never built the multi-agent version."** Correct: its cost is modelled on 26 real traces, not run. Shorter
-  worker prompts could narrow the 1.9–2.4× gap, but not close it on questions that need one worker.
+- **"Did you test multi-agent, or only model it?"** I built and ran it. Cost rose only 9%, not the double I
+  modelled; latency rules it out. One of its two runs is not judged yet.
 - **"Is 200 users real?"** No, it is an estimate from a stub and the account's limits. 50 is measured.

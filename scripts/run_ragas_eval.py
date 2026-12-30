@@ -137,7 +137,7 @@ def cmd_rows(args) -> int:
 def missing_by_metric(rows: list[dict]) -> dict[str, list[str]]:
     """{metric: [row ids]} for scores a scored run left empty (judge timeout or parse failure). Rows never
     scored at all are not "missing": run `score` first."""
-    out = {m: [r["id"] for r in rows if r.get("scores") and r["scores"].get(m) is None] for m in METRICS}
+    out = {m: [r["id"] for r in rows if r.get("scores") and m in r["scores"] and r["scores"][m] is None] for m in METRICS}
     return {m: ids for m, ids in out.items() if ids}
 
 
@@ -183,15 +183,15 @@ def cmd_score(args) -> int:
             load_dotenv(ROOT / ".env")
         except ImportError:
             pass
-        print(f"RAGAS on {len(rows)} rows (4 metrics, one pass)…", flush=True)
-        results, info = score_live(rows)
+        print(f"RAGAS on {len(rows)} rows ({len(args.metrics)} metric(s), one pass)…", flush=True)
+        results, info = score_live(rows, metrics=tuple(args.metrics))
     for r in rows:
-        r["scores"] = {m: results[m].per_row.get(r["id"]) for m in METRICS}
+        r["scores"] = {m: results[m].per_row.get(r["id"]) for m in METRICS if m in results}
         r["ragas_version"] = info.get("ragas_version")
     run["rows"] = rows
     run["score_info"] = info
     save_run(run)
-    for m in METRICS:
+    for m in results:
         print(f"  {results[m]}")
     print(f"  {info}")
     return 0
@@ -370,6 +370,9 @@ def render_report(run: dict, out: dict, metrics: dict, scored: bool) -> str:
         lines += ["\n## RAG metrics\n\n| Metric | Reads on | All 20 | 18 answerable | judge failures |\n|---|---|---|---|---|\n"]
         from src.eval.ragas_metrics import LAYER
         for m in METRICS:
+            if not any(m in (r.get("scores") or {}) for r in run["rows"]):      # M4: score --metrics left it out
+                lines.append(f"| {m} | {LAYER[m]} | — (not scored) | — | — |\n")
+                continue
             lines.append(f"| {m} | {LAYER[m]} | {_fmt(metrics[m].aggregate)} | {_fmt(a[m])} | {metrics[m].n_failed} |\n")
     lines += ["\n## 8-KPI dashboard\n\n| # | KPI | Value |\n|---|---|---|\n",
               (f"| 1 | Task success rate (offline rule: faithfulness ≥ 0.65 AND relevance ≥ 0.40) | {_fmt(k['1_task_success_rate'])} |\n"
@@ -492,6 +495,8 @@ def parse_args(argv=None):
     s = sub.add_parser("score")
     s.add_argument("--label", required=True)
     s.add_argument("--limit", type=int)
+    s.add_argument("--metrics", nargs="+", choices=METRICS, default=list(METRICS),
+                   help="M4: score only these (default: all four)")
     s.add_argument("--missing", action="store_true",
                    help="W20: re-score only the (row, metric) pairs left empty by a judge failure")
     rp = sub.add_parser("report")

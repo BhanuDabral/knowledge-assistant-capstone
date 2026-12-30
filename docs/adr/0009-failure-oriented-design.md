@@ -1,6 +1,6 @@
-# ADR-0005: Failure-oriented design — a defense policy on the one agent loop
+# ADR-0009: Failure-oriented design — a defense policy on the one agent loop
 
-- **Status:** Accepted (W14)
+- **Status:** Accepted (W14). Numbered 0005 until 2026-12-30: the M4 brief gives that number to the multi-agent decision
 - **Date:** 2026-12-20
 - **Author:** Bhanu Dabral
 - **Related:** ADR 0004 (agent tools; its §7 open questions 2 and 3 are closed here); ADR 0002 (`/agent` fields are

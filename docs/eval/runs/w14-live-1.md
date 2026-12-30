@@ -2,7 +2,7 @@
 
 2026-12-20 21:10 · router **llm** (gpt-4o-mini) · index Qdrant (read only) · `python -m scripts.live_failure_check --label w14-live-1`
 
-Failures are injected by wrapping the live index (429, 401, timeouts) or come from the question itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0005.
+Failures are injected by wrapping the live index (429, 401, timeouts) or come from the question itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0009.
 
 | Measure | Value |
 |---|---|
@@ -33,4 +33,4 @@ feat-principles-final:p14:c55, mindforge-ai-risk-management-operationalisation-h
 were among the four retrieved, so the answer itself was right. The checker and the agent's cited-id guard both
 matched only one id per bracket, which meant **a made-up id in this list form would have got past the guard**.
 Fixed test-first (`tests/test_gauntlet.py::test_cited_id_guard_also_catches_ids_written_as_a_list`) and re-run
-unchanged as `w14-live-2`. This result stays on record as 4/5. ADR 0005 §5.
+unchanged as `w14-live-2`. This result stays on record as 4/5. ADR 0009 §5.

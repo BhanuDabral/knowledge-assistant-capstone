@@ -10,7 +10,7 @@ router produces a final answer or the step budget runs out. Built by hand, no fr
 W13: cost and latency per run (router tokens + tool costs, so KPIs 6 and 7 cover the agent too), the router's name
 in the result, and default_tools() built around the app's own index and settings.
 
-W14 (failure-oriented design, ADR 0005): every tool call goes through a DefensePolicy (permissioning, circuit
+W14 (failure-oriented design, ADR 0009): every tool call goes through a DefensePolicy (permissioning, circuit
 breaker, retry for idempotent tools, fast-fail), so a failing tool degrades the answer instead of crashing the
 run; each step carries a status (ok · degraded · blocked); the step budget (`max_steps`, the course's max_iter
 guard) stops a runaway loop; and a cited-id guard removes any chunk id the final answer cites that no

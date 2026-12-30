@@ -12,7 +12,7 @@ Five failure categories, five defenses:
 (observation, status) with status ∈ {ok, degraded, blocked}. It never raises.
 
 Ported from the course (AI-RAG W14 Notebook 2), with five changes, each pinned by a test that failed first on
-the course code (tests/test_defenses.py, ADR 0005 §4):
+the course code (tests/test_defenses.py, ADR 0009 §4):
   P1  only transient failures count against the breaker — the model's bad arguments say nothing about the
       health of the service behind the tool (course: 3 bad calls locked a healthy database out for 30 s)
   P2  the breaker wraps the whole retry sequence: one tool call = one breaker failure (course: every retry

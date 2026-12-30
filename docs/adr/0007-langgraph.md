@@ -4,7 +4,7 @@
   `/agent` runs on the graph by default and `PIPELINE_AGENT_RUNTIME=loop` falls back to the loop.
 - **Date:** 2026-12-22
 - **Author:** Bhanu Dabral
-- **Related:** ADR 0004 (agent tools), ADR 0005 (failure-oriented design: the defenses moved into nodes here), ADR 0006
+- **Related:** ADR 0004 (agent tools), ADR 0009 (failure-oriented design: the defenses moved into nodes here), ADR 0006
   (memory, now a node); ADR 0002 (`/agent` additions are optional fields, contract v1 kept); ADR 0001 §23;
   `docs/wk16-agent-graph.md` (the diagram); `docs/kpi/wk16-snapshot.md`
 
@@ -47,14 +47,14 @@ fallback.**
 | `pii_check` | deterministic | A safety rule must run every time and be testable; a model that "decides" whether to redact can decide not to |
 | `memory` | deterministic | Allowlisted preferences rendered as our template text (ADR 0006 B3); `remember`/`forget` parsed, not interpreted |
 | `think` | **agentic** | Which tool, with which arguments, or answer now: the open-ended choice a model is for (KPI 5 measures it) |
-| `tool` | deterministic | Running a tool, retrying, blocking side effects and failing fast are policy, not judgement (ADR 0005) |
+| `tool` | deterministic | Running a tool, retrying, blocking side effects and failing fast are policy, not judgement (ADR 0009) |
 | gate (edges) | deterministic | Step budget and cost cap are limits; a limit the model can argue with is not a limit |
 | `step_limit`, `cost_limit` | deterministic | Fixed messages; the cost-limit partial answer is the last good tool result, no model call |
 | `finish` | deterministic | Cited-id guard (W14) + the PII note |
 
 ### 3.2 Where each W14 defense moved
 
-| W14 defense (ADR 0005) | Loop | Graph |
+| W14 defense (ADR 0009) | Loop | Graph |
 |---|---|---|
 | Permissioning (side-effect block) | `DefensePolicy.guard` | inside the `tool` node (same object) |
 | Circuit breaker | `DefensePolicy.guard` | inside the `tool` node |

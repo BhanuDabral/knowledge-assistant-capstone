@@ -8,7 +8,7 @@ failure injected by wrapping the live index — Qdrant itself is only read, neve
 
     python -m scripts.live_failure_check --label w14-live-1        # ~ $0.01
 
-Survival rules — written down BEFORE the first run (ADR 0005 §Rule) and not changed after it:
+Survival rules — written down BEFORE the first run (ADR 0009 §Rule) and not changed after it:
   every question   no exception escapes; every step has a status; the answer is non-empty; no chunk id survives
                    in the answer unless an ok search returned it (the cited-id guard)
   L1 transient     Qdrant answers 429 twice, then works → the first search step is ok after 3 attempts and the
@@ -135,7 +135,7 @@ def report_md(label: str, rows: list[dict], model: str) -> str:
            f"{datetime.now():%Y-%m-%d %H:%M} · agent runtime **{Settings().agent_runtime}** · router **llm** ({model}) · index Qdrant (read only) · "
            f"`python -m scripts.live_failure_check --label {label}`", "",
            "Failures are injected by wrapping the live index (429, 401, timeouts) or come from the question "
-           "itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0005.", "",
+           "itself (L3, L5). Rules were fixed before the run: see the script docstring / ADR 0009.", "",
            "| Measure | Value |", "|---|---|",
            f"| **live failure_survival_rate** | **{n_ok}/{len(rows)}** |",
            f"| Cost | ${cost:.4f} total |",

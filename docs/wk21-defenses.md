@@ -20,7 +20,7 @@ The capstone is one agent (ADR 0001 §26), so the "agents" in the W21 failure mo
 | **Double decision** | two Approve clicks on one paused run | **Lock** (W17): one atomic pop; the second click gets 404 | `graph.resume_events` | `test_hitl.py::test_two_clicks_on_approve_cannot_send_twice` |
 | **Silent conflict** between sources | a web result disagrees with a corpus passage | **Explicit rule**: corpus wins; say that a web source differs (prompt, ADR §28) | `router.SYSTEM_PROMPT` | `test_coordination.py::test_the_conflict_rule_is_in_the_system_prompt` (wording only: no live conflicting case yet) |
 
-## W14 — tool failures (ADR 0005)
+## W14 — tool failures (ADR 0009)
 
 | Failure mode | Defense | Tested where |
 |---|---|---|

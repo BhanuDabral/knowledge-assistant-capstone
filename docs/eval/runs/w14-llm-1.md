@@ -71,8 +71,8 @@
 
 ## Hand check (after the run)
 
-Rule written first (ADR 0005 §4): strict stays 20/20 and sql_5 answers 1.1. **Met.** sql_5 now queries
+Rule written first (ADR 0009 §4): strict stays 20/20 and sql_5 answers 1.1. **Met.** sql_5 now queries
 `title LIKE '%SAFR%'` and answers "version 1.1" (in `w13-llm-2`: `'%SAFR white paper%'`, 0 rows, "no record"). New this
 run: doc_1 searched four times and hit the step budget, so it gave no answer. In W13 it answered after 3 searches.
 Neither the budget nor the search description changed, so this is run-to-run variance, but it is a failure a user would
-see (ADR 0005 §8.2).
+see (ADR 0009 §8.2).

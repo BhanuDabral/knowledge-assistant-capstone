@@ -5,7 +5,7 @@
 - **Date:** 2026-12-20 (v1) · 2026-12-28 (v2, M3)
 - **Author:** Bhanu Dabral
 - **Related:** ADR 0001 §20–§25 (framing, KPIs, DR defences; §25 = M3 injection defence); ADR 0002 (API contract:
-  every `/agent` field is additive, contract v1); ADR 0003 (retrieval); ADR 0005 (failure-oriented design);
+  every `/agent` field is additive, contract v1); ADR 0003 (retrieval); ADR 0009 (failure-oriented design);
   ADR 0006 (memory); ADR 0007 (LangGraph); ADR 0008 (planning + HITL); `docs/kpi/wk18-snapshot.md`;
   runbook `docs/runbooks/sql_as_a_tool_safety.md`
 - **File name:** renamed from `0004-agent-tools.md` at M3, to the brief's name. Part B is the W13 record, unchanged.
@@ -14,7 +14,7 @@
 
 # Part A — M3: the tool and agent architecture (2026-12-28)
 
-ADRs 0005–0008 each recorded one week's decision. This part puts them in one place, in the order the M3 brief asks
+ADRs 0006–0009 each recorded one week's decision. This part puts them in one place, in the order the M3 brief asks
 for. Each section gives the decision, the evidence, and where the detail lives.
 
 ## M3.1 Context
@@ -64,7 +64,7 @@ One definition exports to OpenAI and Anthropic schemas, and `scripts/tool_clinic
 | `Tool.invoke()` → `ToolResult` envelope: `ok`, `text`, `data`, `error_type` ∈ validation · permanent · transient · timeout, `cost_usd`, `duration_s` | the brief's structured error handling as a typed object. The loop keeps `call()` under the DefensePolicy, which needs the exceptions to choose retry vs fast-fail |
 | Per-attempt wall-clock **timeout** (20 s) in `DefensePolicy`, idempotent tools only; a timeout is transient (retried, counted by the breaker) | before M3 only the Qdrant client had a timeout. A side-effecting call is never abandoned mid-way: its outcome (was the email queued?) would be unknown |
 | Input validation before any run: the `Args` model; query_sql's rails (keyword check, SQLite authorizer, read-only connection); the W18 allow-list and output filter before the approval gate | a bad call fails before it touches anything, and a person never sees an injected one |
-| Idempotency declared, not inferred: the four readers are retried on transient errors; `send_answer_email` is never retried | ADR 0005 P4: the course retried a non-idempotent tool 3× |
+| Idempotency declared, not inferred: the four readers are retried on transient errors; `send_answer_email` is never retried | ADR 0009 P4: the course retried a non-idempotent tool 3× |
 
 ## M3.3 Agent framework selection
 
@@ -321,5 +321,5 @@ agent can no longer `SELECT` the audit log, which holds every user's requests.
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-20 | Accepted | W13: four tools, LLM router, SQL rails + hardening, `/agent` + UI, KPI 5 live (20/20 × 2), five course bugs fixed |
-| 2026-12-20 | Amended | W14: §6's missing cited-id guard and §7.2–7.3 (query_sql description, idempotency-aware retries) are done in ADR 0005; §7.1 still open |
+| 2026-12-20 | Amended | W14: §6's missing cited-id guard and §7.2–7.3 (query_sql description, idempotency-aware retries) are done in ADR 0009; §7.1 still open |
 | 2026-12-28 | v2 (M3) | Renamed from `0004-agent-tools.md`; Part A consolidates tools (typed outputs, `ToolResult`, timeouts: new at M3), framework, memory, planner-executor + HITL, injection defence, alternatives, trade-offs and open items for Capstone Milestone 3 |

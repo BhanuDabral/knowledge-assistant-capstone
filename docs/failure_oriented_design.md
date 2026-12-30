@@ -2,7 +2,7 @@
 
 Every tool call can fail, and the agent should still return something reasonable instead of crashing or
 pretending. This page maps the course's five-category taxonomy onto the capstone's four tools and shows where each
-defense is wired. Decisions and evidence: ADR 0005. Activity: `scripts/failure_gauntlet.py`.
+defense is wired. Decisions and evidence: ADR 0009. Activity: `scripts/failure_gauntlet.py`.
 
 ## The taxonomy and its defenses
 

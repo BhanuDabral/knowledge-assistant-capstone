@@ -4,7 +4,7 @@
   passed (§6). R2 passed on a tie, which is weak evidence.
 - **Date:** 2026-12-26
 - **Author:** Bhanu Dabral
-- **Related:** ADR 0007 (the graph these nodes join), ADR 0005 (DefensePolicy: permissioning now has an "approved"
+- **Related:** ADR 0007 (the graph these nodes join), ADR 0009 (DefensePolicy: permissioning now has an "approved"
   path), ADR 0004 (tools; the 5th tool follows the same contract), ADR 0002 (all `/agent` additions are optional
   fields; contract v1 kept); ADR 0001 §24; `docs/wk17-agent-graph.md`; `docs/kpi/wk17-snapshot.md`
 

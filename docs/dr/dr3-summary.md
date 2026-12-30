@@ -1,7 +1,9 @@
 # DR #3 — Singapore AI & Data Governance Assistant — Agent architecture + failure defense
 
 > Evidence: ADR 0001 §25 (v3, M3) · `docs/kpi/wk18-snapshot.md` · `docs/wk18-defenses.md` ·
-> `docs/wk18-injection-tests/` · ADRs 0004–0008 (W13–W17).
+> `docs/wk18-injection-tests/` · ADRs 0004 and 0006–0009 (W13–W17).
+
+> **DR #3 result:** 18/20, average 3.6, passed. Feedback and responses: ADR 0001 §25.6.
 
 ## 1. Architecture
 `/ask` is still the fixed RAG pipeline (dense, k = 3, prompt v2). `/agent` is a LangGraph graph in which
@@ -31,10 +33,10 @@ retrieve-or-skip decision was right **10/10**: knowledge questions retrieved, ma
 ## 2. Defenses-to-failures map
 | Failure (W14 category) | Defense | Evidence |
 |---|---|---|
-| Transient: 429, timeout | retry only idempotent tools, backoff | ADR 0005 |
-| Cascading: service down | circuit breaker (one call = one failure) | ADR 0005 |
+| Transient: 429, timeout | retry only idempotent tools, backoff | ADR 0009 |
+| Cascading: service down | circuit breaker (one call = one failure) | ADR 0009 |
 | Permanent: bad arguments | fast-fail; one reflection retry | ADR 0008 |
-| Silent: wrong but plausible | cited-id guard; quarantine flags | ADR 0005, §25 |
+| Silent: wrong but plausible | cited-id guard; quarantine flags | ADR 0009, §25 |
 | Runaway | step limit; $0.002 cost cap | ADR 0007 |
 | Irreversible action | human approval + audit log | ADR 0008 |
 | **Adversarial: injection** | **separation + quarantine · allow-list before approval · output filter + leak check** | §25 |
