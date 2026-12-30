@@ -47,8 +47,8 @@ rules fixed before the runs.
 | Multi-step questions with all facts found, of 5 | 5 | 3 |
 
 - **The rules reject the team.** It had to be better, no worse elsewhere, and at most 1.5 times the cost and p95. Its p95 is 2.2 times.
-- **Quality is not shown to be better.** The second team run is not judged yet, because the API account ran out of credit. That cannot change
-  the decision, since the latency rule fails without it.
+- **Quality did not improve either.** The team succeeded on 6 questions in both runs. The rule asked for at least 2 more than the single agent, and it got
+  3 fewer. The sets are small, so I claim only that the team is not shown to be better.
 - **Cost is not the reason.** It rose 9%, not the 1.9–2.4 times I modelled in W19.
 
 ## 5. Alternatives considered

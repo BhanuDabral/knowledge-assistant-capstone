@@ -14,7 +14,7 @@ Its slowest answers took 2.2 times as long, and no answer KPI was shown to be be
 | 2 | KPI comparison | `docs/experiments/m4-multi-agent.md` | Side-by-side table, observations, conclusion, limits. Rules written before the runs: `docs/experiments/m4-rules.md`. Numbers per question: `docs/eval/runs/m4-compare.md` |
 | 3 | KPI snapshot | `docs/kpi/wk22-snapshot.md` | All 8 KPIs: value, comparison with the alternative, observations, M2 → M3 → M4 trend, recommendations |
 | 4 | ADR 0005 | `docs/adr/0005-multi-agent-decision.md` | Context, decision, rationale, results, alternatives, trade-offs, conditions for revisiting |
-| 5 | DR #4 one-pager | `DR4_OnePager.pdf` (source `docs/dr/dr4-onepager.md`) | One page, 467 words |
+| 5 | DR #4 one-pager | `DR4_OnePager.pdf` (source `docs/dr/dr4-onepager.md`) | One page, 463 words |
 
 Also required: ADRs `0001` to `0004` in `docs/adr/`. The longer review summary is `docs/dr/dr4-summary.md`.
 
@@ -24,15 +24,13 @@ Also required: ADRs `0001` to `0004` in `docs/adr/`. The longer review summary i
 |---|---|
 | The experiment runs | Four runs of 46 questions, none crashed (`docs/eval/runs/m4-*.md`) |
 | Same questions for both versions | 20 golden, 20 tool and 6 multi-step |
-| A decision based on evidence | Three rules fixed first; the team fails the latency rule |
+| A decision based on evidence | Three rules fixed first; the team fails two, answer quality and latency |
 | The three conditions for multi-agent | ADR 0005 §3: cross-domain routing, no; parallel tools, rarely; distinct reasoning chains, no |
 | Failure modes on both sides, with defenses | ADR 0005 §6; all 29 failure modes: `docs/wk22-taxonomy-review.md` |
 | Concrete conditions for revisiting | ADR 0005 §7 |
 
 ## Open, and known limits
 
-- **One of the two team runs has no judge score.** The OpenAI account ran out of credit at the last step. The team's task success is therefore from
-  one run. The decision does not depend on it, because the latency rule fails without the judge.
 - **The question sets are small.** The single agent's own two runs differ by 4 successes, so the report claims only that the team is not shown to be better.
 - **Judge accuracy target of 3.0 not met by `/ask`:** 2.90 on the golden set, 3.15 on new questions. The next cause is ranking.
 - **`/agent` has no fallback model** and has not been load-tested live. For `/ask`, 50 live users are measured and about 200 is an estimate.

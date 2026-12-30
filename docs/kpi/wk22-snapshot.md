@@ -33,7 +33,7 @@ they are higher than in the table above.
 
 | # | KPI | Single agent (chosen) | Supervisor + 2 workers | Δ |
 |---|---|---|---|---|
-| 1 | Task success, corrected as above | 8 / 20 | 6 / 20, one run judged | −2 |
+| 1 | Task success, corrected as above | 8 / 20 | 6 / 20 | −2 |
 | 2 | Grounded response rate | 0.63 | 0.66 | +0.03 |
 | 3 | Hallucination rate | 0.37 | 0.34 | −0.03 |
 | 4 | Retrieval hit rate | 13.5 / 18 | 12.5 / 18 | −1 |
@@ -62,7 +62,7 @@ steps ran, so they blocked nothing.
 
 ## Conclusions
 
-1. **The decision stands on measurement:** the single agent is as good as the team within noise, and much faster at the slow end.
+1. **The decision stands on measurement:** the single agent answers at least as well as the team, and is much faster at the slow end.
 2. **The largest gain in Phase 4 came from context, not from architecture.** Giving the model the text around each passage took `/ask` from 8 to 13 of 20.
 3. **Next is ranking,** then the agent's own document answers.
 
@@ -74,10 +74,10 @@ steps ran, so they blocked nothing.
 | L3 · ceiling where predicted | nearly flat, at 6.8 req/s against a predicted 7–11 | ✗ as written |
 | L4 · the fix | 4.2× throughput at 200 stub users; same passages | ✓ |
 | K1 · KPI 5 ≥ 19/20, 0 false blocks | 20/20, 0 | ✓ |
-| D1 · team answers better | 6 against a mean of 9 as judged; second team run not judged | open |
+| D1 · team answers better | 6 against 9 as judged; accuracy 2.17 against 2.55 | ✗ |
 | D2 · team loses nothing elsewhere | faithfulness +0.03, page hits −1, tool choice 0 | ✓ |
 | D3 · team is affordable | cost 1.09×, p95 2.2× | ✗ |
 
-**Spend:** W22 before DR #4 $0.14; the neighbour change $1.47; the multi-agent experiment about $1.25.
+**Spend:** W22 before DR #4 $0.14; the neighbour change $1.47; the multi-agent experiment $1.33.
 
 `pytest eval`: 27 passed, 1 skipped (it gates a new golden-set run). `pytest tests`: **623 passed**.

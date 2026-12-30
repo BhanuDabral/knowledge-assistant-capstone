@@ -73,11 +73,11 @@ W20 single-agent runs, as a check that the baseline repeats.
 | Smoke test | $0.007 |
 | Answers: 4 runs of 46 questions | $0.112 |
 | RAGAS faithfulness: 4 runs | $0.909 |
-| Judge: 3 of 4 runs | $0.225 |
-| **Total** | **$1.25** |
+| Judge: 4 runs of 20 | $0.302 |
+| **Total** | **$1.33** |
 
-The API account ran out of credit during the judge's pass on `m4-team-2`. That pass costs at most $0.08 more, and any part of it already
-charged is not in the total.
+An interrupted first attempt at the last judge pass may have added up to $0.08; it is not in the total.
 
-**Predictions against results:** model calls 4.2 (predicted 4.05–5.05, right). Cost 1.09 times (predicted 1.9–2.4, wrong). No golden-set gain (right so
-far; one run open). The multi-step questions were where I expected a gain, and the team did worse on them. Full report: [m4-multi-agent.md](m4-multi-agent.md).
+**Rules:** D1 fails (task success 6 against 9, accuracy 2.17 against 2.55), D2 passes, D3 fails (p95 2.2 times). The single agent is kept.
+
+**Predictions against results:** model calls 4.2 (predicted 4.05–5.05, right). Cost 1.09 times (predicted 1.9–2.4, wrong). No golden-set gain (right). The multi-step questions were where I expected a gain, and the team did worse on them. Full report: [m4-multi-agent.md](m4-multi-agent.md).

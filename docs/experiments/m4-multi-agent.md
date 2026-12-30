@@ -7,16 +7,12 @@ Run on 2026-12-30, two runs of each version, 46 questions per run. Code: [`exper
 Rules, written before the runs: [m4-rules.md](m4-rules.md). All numbers, per run and per question:
 [m4-compare.md](../eval/runs/m4-compare.md). Decision: [ADR 0005](../adr/0005-multi-agent-decision.md).
 
-> **One gap.** The OpenAI account ran out of credit before the last step, so the judge has scored **one** of the two team runs. Task
-> success for the team is therefore from one run. The decision does not depend on it: rule D3 fails without the judge, and all
-> three rules had to pass.
-
 ## Side by side
 
 | KPI | Single agent | Supervisor + 2 workers | Δ |
 |---|---|---|---|
-| 1. Task success (judge) | 9 / 20 (7 and 11) | 6 / 20 (one run judged) | −3 |
-| · without wrong refusals (see below) | 8 / 20 (6 and 10) | 6 / 20 (one run judged) | −2 |
+| 1. Task success (judge) | 9 / 20 (7 and 11) | 6 / 20 (6 and 6) | −3 |
+| · without wrong refusals (see below) | 8 / 20 (6 and 10) | 6 / 20 (6 and 6) | −2 |
 | 2. Grounded response rate (RAGAS faithfulness) | 0.63 | 0.66 | +0.03, within noise |
 | 3. Hallucination rate (1 − faithfulness) | 0.37 | 0.34 | −0.03, within noise |
 | 4. Retrieval hit rate (right page read) | 13.5 / 18 | 12.5 / 18 | −1 |
@@ -36,11 +32,11 @@ questions. Cost, latency and calls use both sets. The single agent's figures are
 
 | Rule | Needed | Measured | Result |
 |---|---|---|---|
-| D1: better answers | +2 task successes, or +0.25 judge accuracy | first team run: 6 against a mean of 9; accuracy 2.20 against 2.55 | **Open.** To pass, the second team run would need 16 of 20, or accuracy 3.40 |
+| D1: better answers | +2 task successes, or +0.25 judge accuracy | 6 against 9; accuracy 2.17 against 2.55; one question worse in both runs (`g014`) | **Fail** |
 | D2: no loss elsewhere | faithfulness, page hits and tool selection hold | +0.03, −1, 0 | Pass, with page hits exactly at the limit |
 | D3: affordable | cost and p95 at most 1.5× | cost 1.09×, **p95 2.2×** | **Fail** |
 
-**Decision by the rules: keep the single agent.**
+**Decision by the rules: keep the single agent.** Two of the three rules fail, and all three had to pass.
 
 ## Observations
 

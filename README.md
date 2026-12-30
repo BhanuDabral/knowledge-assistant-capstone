@@ -670,7 +670,7 @@ In the UI (API on :8000, Streamlit on :8501), choose **Agent (W13)** and ask:
 - [x] ADR 0001 v3 (§25, residual risks); `docs/kpi/wk18-rules.md`, `docs/kpi/wk18-snapshot.md` (all 8 KPIs); evidence in `docs/kpi/wk18-screenshots/`
 - [x] DR #3 one-pager `docs/dr/dr3-summary.md` (long form; the 400–500-word M3 version is `docs/dr/dr3-onepager.md`)
 - [x] DR #3 review: **18/20**, average 3.6, passed (bar: average ≥ 2.5); scores, feedback and responses in ADR 0001 §25.6
-- [ ] DR #3 peer dry run
+- [x] DR #3 peer dry run
 - [x] Injection-scenario drill: my blind answers graded **7/7** on Part 1, Part 2 nearly full, Part 3 Strong (`docs/wk18-injection-drill.md`)
 
 ## Milestone 3 (M3) submission
@@ -961,7 +961,7 @@ it against the single agent, with rules written first. **The single agent stays*
 
 | 46 questions, means of two runs | Single agent | Supervisor + 2 workers |
 |---|---|---|
-| Task success, of 20 | 8 | 6 (one run judged) |
+| Task success, of 20 | 8 | 6 |
 | Latency p50 / p95 | 4.4 / 7.7 s | 7.8 / **17.3 s** |
 | Cost per query | $0.00055 | $0.00060 |
 | Multi-step questions with all facts found, of 5 | 5 | 3 |

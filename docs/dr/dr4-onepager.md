@@ -18,7 +18,7 @@ better, lose nothing elsewhere, and stay within 1.5 times the cost and p95 laten
 
 | KPI | Single agent | Supervisor + 2 workers |
 |---|---|---|
-| Task success | 8 / 20 | 6 / 20 * |
+| Task success | 8 / 20 | 6 / 20 |
 | Grounded · hallucination rate | 0.63 · 0.37 | 0.66 · 0.34 |
 | Retrieval hit rate | 13.5 / 18 | 12.5 / 18 |
 | Tool success | 20 / 20 | 20 / 20 |
@@ -27,12 +27,12 @@ better, lose nothing elsewhere, and stay within 1.5 times the cost and p95 laten
 | Escalation | 0 / 20 | 0 / 20 |
 | Multi-step, all facts found | 5 / 5 | 3 / 5 |
 
-Means of two runs. * One team run is not judged yet. Single-agent successes exclude one wrong refusal per run that the judge passed.
+Means of two runs. Single-agent successes exclude one wrong refusal per run that the judge passed.
 
 ## The decision
 
-**I keep the single agent.** The team's p95 is 2.2 times as long, which fails my rule whatever the missing score is. The quality differences are
-within noise, so I claim only that the team is not shown to be better. Cost rose just 9%; I had predicted about double.
+**I keep the single agent.** The team fails two of my three rules: it does not answer better, and its p95 is 2.2 times as long. The question
+sets are small, so I claim only that the team is not shown to be better. Cost rose just 9%; I had predicted about double.
 
 ## What the rejected alternative would have meant
 
